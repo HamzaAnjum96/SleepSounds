@@ -1,3 +1,7 @@
+/* Reserve the scroll margin above Saved so the last preview button
+   cannot peek out from under the pinned header. */
+.feature + #Saved { margin-top: 24px; }
+
 /* Fanned prints use the same bundled miniatures as the scene gallery. */
 .collection .empty-saved {
   padding-block: clamp(12px, 8svh, 106px) 12px;

@@ -3,24 +3,13 @@ import { PaintedLight } from './PaintedLight';
 import { lighting, type Lighting } from './lightMaps';
 import './Atmosphere.css';
 
-const counts = { stars: 12, mist: 10, snow: 24, rain: 28 };
+const counts = { snow: 24, rain: 28 };
 
 // Rain on indoor window panes stays in the painting.
 const weather: Partial<Record<string, keyof typeof counts>> = {
-  'builtin-moonlit-lake': 'stars',
-  'builtin-desert-moon': 'stars',
-  'builtin-deep-rest': 'stars',
-  'builtin-starfall': 'stars',
-  'builtin-windy-forest': 'mist',
-  'builtin-evening-porch': 'mist',
   'builtin-snowfall': 'snow',
   'builtin-rainfall': 'rain',
   'builtin-distant-storm': 'rain',
-  'cover-windmill': 'stars',
-  'cover-greenhouse': 'mist',
-  'cover-viaduct': 'mist',
-  'alt-northern-lights': 'stars',
-  'alt-starfall': 'stars',
   'alt-snowfall': 'snow',
   'alt-rainfall': 'rain',
 };
@@ -55,8 +44,9 @@ function Weather({ sceneId, effect, light }: {
     };
   }, []);
 
+  const lightingEffect = light?.stars ? 'stars' : light?.motes ? 'mist' : 'light';
   return (
-    <div ref={layer} className="atmosphere" data-effect={effect ?? 'light'} data-scene={sceneId} aria-hidden="true">
+    <div ref={layer} className="atmosphere" data-effect={effect ?? lightingEffect} data-scene={sceneId} aria-hidden="true">
       {light && <PaintedLight map={light} />}
       {effect && (
         <div className="particles">

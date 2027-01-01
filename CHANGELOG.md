@@ -12,6 +12,19 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.18.0
+
+- The newest hearts lead Explore. Its compact row leaves out the featured
+  scene. Saved takes the place of Explore when opened, so a favourite only
+  appears once. View all still includes all 16 scenes. Named mixes remain
+  accessible on the home screen.
+- Stars now stay in the sky through rotation and changes to the clock
+  layout. The two Starfall meteors follow the painted streaks. Drifting
+  lights pass through gaps around the chime, trees, glasshouse and arches.
+- Browser checks cover the observatory silhouette, meteor movement, a
+  switch from portrait to landscape, and saving and removing favourites
+  across reloads without starting playback.
+
 ### 0.17.0
 
 - The Android media player shows the name and painting of the current

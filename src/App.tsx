@@ -46,7 +46,8 @@ const sceneArtKey = 'starlight-alternate-art';
 function loadSceneIds(key: string): string[] {
   try {
     const ids: unknown = JSON.parse(localStorage.getItem(key) || '[]');
-    if (Array.isArray(ids)) return SCENES.filter(s => ids.includes(s.preset.id)).map(s => s.preset.id);
+    // Preserve the order of heart taps, including across a reload.
+    if (Array.isArray(ids)) return [...new Set(ids)].filter(id => SCENES.some(scene => scene.id === id));
   } catch { /* Storage may be unavailable. */ }
   return [];
 }
@@ -109,6 +110,7 @@ export default function App() {
   const [sheetMounted, setSheetMounted] = useState(false);
   const [driftMounted, setDriftMounted] = useState(false);
   const [favorites, setFavorites] = useState(() => loadSceneIds(savedKey));
+  const savedScenes = useMemo(() => favorites.map(id => SCENES.find(s => s.id === id)!).reverse(), [favorites]);
   const [alternateIds, setAlternateIds] = useState(() => loadSceneIds(sceneArtKey));
   const sceneArt = useMemo<SceneArt>(() => Object.fromEntries(
     ALTERNATE_ART.filter(art => alternateIds.includes(art.sceneId)).map(art => [art.sceneId, art])
@@ -393,6 +395,7 @@ export default function App() {
   handlePlayPresetRef.current = handlePlayPreset;
   const stablePlayPreset = useCallback((preset: Preset) => {
     handlePlayPresetRef.current(preset);
+    setVisitSaved(false);
     const app = appScrollRef.current;
     if (app && app.scrollTop > 0) {
       app.scrollTo({ top: 0, behavior: scrollBehavior() });
@@ -793,6 +796,9 @@ export default function App() {
     const el = e.currentTarget;
     setScrolled(el.scrollTop > 24);
     if (navigating.current) return;
+    // Scrolling all the way back to the banner restores Explore, just
+    // like tapping Scenes. The saved view uses the same space as Explore.
+    if (visitSaved && el.scrollTop <= 1) setVisitSaved(false);
     const edge = el.querySelector('header')!.getBoundingClientRect().bottom + 40;
     const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
     if (el.querySelector('#Sounds')!.getBoundingClientRect().top < edge || atEnd) setSection('Sounds');
@@ -955,7 +961,6 @@ export default function App() {
     try {
       localStorage.setItem(savedKey, JSON.stringify(next));
       announce(msg);
-      showToast(msg);
     } catch {
       showToast('Changes to saved scenes will only last this session.');
     }
@@ -1019,9 +1024,12 @@ export default function App() {
             onPlay={() => hasPlayer ? stableMasterToggle() : stablePlayPreset(preview.preset)}
             onMix={() => { prepareMix(); stableOpenSheet(); }}
             onFavorite={() => scene ? toggleFavorite(scene.id) : handleSaveIntent()} />
-          <SceneGallery sceneArt={sceneArt} favorites={favorites} onFavorite={toggleFavorite} currentId={activeMixId} playing={isPlaying} onPlay={stablePlayPreset} />
+          {!visitSaved && (
+            <SceneGallery sceneArt={sceneArt} favorites={savedScenes} onFavorite={toggleFavorite}
+              featuredId={scene?.id} currentId={activeMixId} playing={isPlaying} onPlay={stablePlayPreset} />
+          )}
 
-          <SavedCollection sceneArt={sceneArt} visiting={visitSaved} favorites={favorites} presets={presets}
+          <SavedCollection sceneArt={sceneArt} visiting={visitSaved} favorites={savedScenes} presets={presets}
             currentId={hasPlayer ? activeMixId : null} isPlaying={isPlaying} navigate={navigate}
             onFavorite={toggleFavorite} onPlay={stablePlayPreset} onEdit={handleEditMix} onDelete={stableDeletePreset} />
 

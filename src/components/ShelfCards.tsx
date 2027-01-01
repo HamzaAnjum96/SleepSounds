@@ -1,7 +1,7 @@
 import { memo, useRef, useState } from 'react';
 import { AudioLines, Heart, Mountain, Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import type { Preset } from '../types';
-import { artworkFor, SCENES, presetSoundIds, type Artwork, type SceneArt } from '../lib/scenes';
+import { artworkFor, presetSoundIds, type Artwork, type Scene, type SceneArt } from '../lib/scenes';
 import CoverPicker from './CoverPicker';
 import { SceneCard } from './Landscape';
 import './ShelfCards.css';
@@ -17,7 +17,7 @@ interface MixActions {
 }
 
 interface CollectionProps extends MixActions {
-  favorites: string[];
+  favorites: Scene[];
   sceneArt: SceneArt;
   presets: Preset[];
   currentId: string | null;
@@ -29,7 +29,8 @@ interface CollectionProps extends MixActions {
 export function SavedCollection({
   favorites, sceneArt, presets, currentId, visiting, onFavorite, navigate, ...actions
 }: CollectionProps) {
-  const scenes = SCENES.filter(scene => favorites.includes(scene.preset.id));
+  // On the home screen the favourites are already in Explore.
+  const scenes = visiting ? favorites : [];
   const total = scenes.length + presets.length;
   const empty = total === 0;
   if (!visiting && empty) return null;
@@ -40,9 +41,9 @@ export function SavedCollection({
   );
 
   return (
-    <section id="Saved" className={`section collection${empty ? ' empty' : ''}`} aria-labelledby="saved-title">
+    <section id={visiting ? 'Saved' : 'mixes'} className={`section collection${empty ? ' empty' : ''}`} aria-labelledby="saved-title">
       <div className="section-head">
-        <h2 id="saved-title" className="section-title">Saved</h2>
+        <h2 id="saved-title" className="section-title">{visiting ? 'Saved' : 'Your mixes'}</h2>
         {!empty && mixButton}
       </div>
       {empty && (
@@ -61,8 +62,8 @@ export function SavedCollection({
       )}
       {presets.length > 0 && (
         <>
-          {total > 1 && <h3 className="saved-heading" id="saved-mixes">Your mixes <span>{presets.length}</span></h3>}
-          <div className="mix-list" role="list" aria-labelledby={total > 1 ? 'saved-mixes' : 'saved-title'}>
+          {visiting && total > 1 && <h3 className="saved-heading" id="saved-mixes">Your mixes <span>{presets.length}</span></h3>}
+          <div className="mix-list" role="list" aria-labelledby={visiting && total > 1 ? 'saved-mixes' : 'saved-title'}>
             {presets.map(preset => (
               <MixCard key={preset.id} preset={preset} current={currentId === preset.id} {...actions} />
             ))}

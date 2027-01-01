@@ -93,6 +93,56 @@ test('aurora light follows the different crops and stops when the painting is hi
   await expect(page.locator('.painted-light')).toHaveCount(0);
 });
 
+test('Starfall keeps the stars off the observatory and fixed to the sky through rotation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.getByRole('button', { name: 'Play scene Starfall' }).click();
+  await page.locator('.expand-art').click();
+  const sky = page.locator('.drift-sky .atmosphere[data-effect="stars"][data-visible]');
+  // Project the rendered centres back into the 1536 × 1024 painting.
+  // The portrait image starts 625 pixels into the original landscape.
+  const positions = () => sky.evaluate(el => {
+    const img = el.closest('.drift-sky')!.querySelector('img')!;
+    const rect = img.getBoundingClientRect();
+    const [x, y] = getComputedStyle(img).objectPosition.split(' ').map(parseFloat);
+    const scale = Math.max(rect.width / img.naturalWidth, rect.height / img.naturalHeight);
+    const left = rect.left + (rect.width - img.naturalWidth * scale) * x / 100;
+    const top = rect.top + (rect.height - img.naturalHeight * scale) * y / 100;
+    const crop = img.naturalWidth === 900 ? 625 : 0;
+    const project = (x: number, y: number) => [crop + (x - left) / scale, (y - top) / scale];
+    const stars = Array.from(el.querySelectorAll('i'), star => {
+      const box = star.getBoundingClientRect();
+      return project(box.left + box.width / 2, box.top + box.height / 2);
+    });
+    const path = el.querySelector<SVGPathElement>('.meteor path');
+    const tip = path?.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM()!);
+    return tip ? [project(tip.x, tip.y), ...stars] : stars;
+  });
+  await expect(sky.locator('i').first()).toBeVisible();
+  const portrait = await positions();
+  expect(portrait.filter(([x, y]) => x > 1050 && x < 1260 && y > 235)).toEqual([]);
+  // The bright tip of the meteor in the painting is at (827, 270).
+  expect(Math.hypot(portrait[0][0] - 827, portrait[0][1] - 270)).toBeLessThan(3);
+  // At the brightest point, the head should be partway along the stroke.
+  // Mixing unitless and calculated offsets made the meteor jump to the end.
+  const offset = await sky.locator('.meteor path:last-child').evaluate(head => {
+    const animation = head.getAnimations()[0];
+    const { duration, delay } = animation.effect!.getComputedTiming();
+    animation.pause();
+    animation.currentTime = delay + Number(duration) * .014;
+    return parseFloat(getComputedStyle(head).strokeDashoffset);
+  });
+  expect(offset).toBeCloseTo(-.24, 2);
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(() => page.locator('.drift-art').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBe(1536);
+  await expect.poll(async () => {
+    const wide = await positions();
+    if (wide.length !== portrait.length) return Infinity;
+    return Math.max(...wide.map(([x, y], i) => Math.hypot(x - portrait[i][0], y - portrait[i][1])));
+  }).toBeLessThan(2);
+});
+
 test('the train, waterfall, fire and underwater use painted light without particle overlays', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   for (const [scene, accent] of [

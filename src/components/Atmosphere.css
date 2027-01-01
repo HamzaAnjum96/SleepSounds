@@ -1,5 +1,5 @@
-/* Light stays registered to the whole image. Particles are clipped to the
-   sky, foliage or weather above the playback controls. */
+/* Keep stars, motes and highlights registered to the painting. Only
+   precipitation uses a particle field relative to the viewport. */
 .atmosphere, .particles, .painted-light {
   position: absolute;
   inset: 0;
@@ -23,10 +23,8 @@
   .atmosphere { display: none; }
 }
 
-.atmosphere[data-effect="stars"] .particles {
-  inset: 2% 6% 68%;
-  color: #effbff;
-}
+.painted-points { position: absolute; color: #effbff; }
+.painted-points i { translate: -50% -50%; }
 .atmosphere[data-effect="stars"] i {
   --size: calc(1px + 1.4px * var(--depth));
   --motion-name: star-shimmer;
@@ -39,30 +37,40 @@
   43% { opacity: .87; }
   65% { opacity: .23; }
 }
-.atmosphere:is([data-scene="builtin-starfall"], [data-scene="builtin-moonlit-lake"], [data-scene="alt-starfall"], [data-scene="alt-northern-lights"]) .particles::after {
-  content: '';
+.meteor {
   position: absolute;
-  top: 39%;
-  left: 66%;
-  width: clamp(46px, 13vw, 128px);
-  height: 1px;
-  background: linear-gradient(90deg, white, #befdff8a 22%, transparent);
-  animation: star-trail 32s linear 3s infinite;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: #e5fbff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
   opacity: 0;
+  animation: meteor-pass 32s linear 3s infinite;
 }
-/* Leave the observatory dome clear. Match the angle of its painted meteor. */
-.atmosphere:is([data-scene="builtin-starfall"], [data-scene="alt-starfall"]) .particles { right: 36%; }
-.atmosphere:is([data-scene="builtin-starfall"], [data-scene="alt-starfall"]) .particles::after {
-  --angle: -32deg;
-  left: 76%;
-  background: linear-gradient(90deg, #fff5e2, #f5bdff8a 22%, transparent);
+.atmosphere:is([data-scene="builtin-starfall"], [data-scene="alt-starfall"]) .meteor {
+  stroke: #ffefdb;
   animation-duration: 16s;
   animation-delay: 1s;
 }
-@keyframes star-trail {
-  0% { transform: rotate(var(--angle, -19deg)); opacity: 0; }
+/* Each dash ends at the same point along the hand-traced path.
+   With a gap longer than the path, no second streak enters the frame. */
+.meteor path {
+  --tail: .34px;
+  stroke-dasharray: var(--tail) 2;
+  opacity: .23;
+  animation: inherit;
+  animation-name: meteor-travel;
+}
+.meteor path:nth-child(2) { --tail: .15px; opacity: .47; }
+.meteor path:last-child { --tail: .04px; opacity: 1; stroke-width: 2.4; }
+@keyframes meteor-travel {
+  from { stroke-dashoffset: var(--tail); }
+  5%, 100% { stroke-dashoffset: calc(var(--tail) - 1px); }
+}
+@keyframes meteor-pass {
+  0%, 5%, 100% { opacity: 0; }
   1.4% { opacity: .8; }
-  5%, 100% { transform: rotate(var(--angle, -19deg)) translateX(-240%); opacity: 0; }
 }
 
 /* The green pavilion has vertical rain. The red maple and the storm
@@ -97,18 +105,18 @@
   100% { transform: translate(-23px,88px); }
 }
 
-.atmosphere[data-effect="mist"] .particles { inset: 18% 4% 34% 32%; color: #fff5c8; }
 .atmosphere[data-effect="mist"] i {
+  color: #fff5c8;
   --motion-name: sun-mote;
   --period: calc(6s + 6s * var(--depth));
   --size: calc(1px + 2px * var(--depth));
   box-shadow: 0 0 4px 1px #ffe79788;
 }
 @keyframes sun-mote {
-  0% { transform: translate(-30px, 28px); }
+  0% { transform: translate(-.2em, .19em); }
   35% { opacity: .78; }
   62% { opacity: .3; }
-  100% { transform: translate(24px, -25px); }
+  100% { transform: translate(.18em, -.17em); }
 }
 @media (max-width: 920px) and (orientation: portrait) {
   .particles { bottom: 45%; }

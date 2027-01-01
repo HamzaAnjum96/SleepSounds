@@ -5,8 +5,15 @@ type Light = 'beacon' | 'haze' | 'swell' | 'surf' | 'ribbon' | 'reflection'
   | 'lamp' | 'flame' | 'firelight' | 'foam' | 'shaft' | 'steam' | 'glimmer';
 type Patch = [light: Light, area: Area, delay?: number];
 
+// Point lights and meteor paths are in pixels on the original 1536 × 1024
+// paintings. Keep them clear of silhouettes on the full canvas. Each phone
+// crop then reveals just its own portion of the same sky.
+type Point = [x: number, y: number];
 export interface Lighting {
-  wide: Patch[];
+  wide?: Patch[];
+  stars?: Point[];
+  motes?: Point[];
+  trail?: string;
   // Most phone paintings are full-height crops of a 1536px wide canvas.
   // Keep the crop origin here, so their highlights use the same coordinates.
   cropLeft?: number;
@@ -37,6 +44,11 @@ export const lighting: Partial<Record<string, Lighting>> = {
   },
   'builtin-moonlit-lake': {
     cropLeft: 599, bedsideLeft: 498,
+    stars: [
+      [128, 159], [206, 285], [467, 93], [557, 141], [717, 89], [799, 59],
+      [864, 121], [956, 40], [1113, 55], [1065, 251], [1224, 239], [1329, 217],
+    ],
+    trail: 'M1060 28 Q854 54 648 158',
     wide: [
       ['ribbon', [38, 16, 28, 20]], ['ribbon', [54, 5, 25, 23], 1.85],
       ['ribbon', [69, 0, 30, 22], 3.9], ['reflection', [46, 63, 34, 20], 2.9],
@@ -44,16 +56,86 @@ export const lighting: Partial<Record<string, Lighting>> = {
   },
   'alt-northern-lights': {
     cropLeft: 544,
+    stars: [
+      [117, 184], [351, 361], [549, 98], [650, 47], [821, 198],
+      [874, 74], [1017, 136], [1072, 109], [1158, 60], [997, 222],
+    ],
+    trail: 'M1179 43 Q948 64 742 169',
     wide: [
       ['ribbon', [4, 0, 27, 28]], ['ribbon', [19, 10, 30, 23], 1.7],
       ['ribbon', [31, 20, 25, 21], 3.5], ['reflection', [27, 63, 41, 20], 3.8],
     ],
   },
+  // Each Starfall trail follows the streak already in the painting.
+  'builtin-starfall': {
+    cropLeft: 625,
+    stars: [
+      [164, 149], [302, 218], [411, 143], [471, 58], [568, 327], [659, 266],
+      [716, 187], [786, 148], [842, 164], [960, 92], [1101, 53], [1365, 172],
+    ],
+    trail: 'M1268 96 C1031 154.8 884 228.5 827 270',
+  },
+  'alt-starfall': {
+    cropLeft: 629,
+    stars: [
+      [132, 121], [283, 185], [461, 98], [659, 134], [781, 153],
+      [842, 64], [988, 113], [975, 248], [1104, 52], [1212, 95],
+    ],
+    trail: 'M1140 142 C1001 180.8 893 223.1 815 266',
+  },
+  'builtin-desert-moon': {
+    cropLeft: 607,
+    stars: [
+      [133, 218], [338, 100], [497, 276], [630, 206], [780, 108],
+      [884, 162], [973, 57], [1093, 129], [1212, 194], [1330, 145], [1436, 80],
+    ],
+  },
+  'cover-windmill': {
+    cropLeft: 632,
+    stars: [
+      [172, 77], [329, 110], [517, 81], [636, 169], [729, 226],
+      [795, 104], [944, 64], [940, 160], [1057, 95], [1110, 42],
+    ],
+  },
   'builtin-deep-rest': {
     cropLeft: 593,
+    stars: [
+      [133, 197], [208, 293], [361, 91], [480, 238], [541, 129], [613, 162],
+      [696, 195], [723, 42], [729, 100], [816, 22], [995, 86], [1070, 51],
+    ],
     wide: [
       ['ribbon', [29, 24, 29, 22]], ['ribbon', [44, 5, 25, 30], 2.1],
       ['ribbon', [74, 3, 26, 27], 4.2],
+    ],
+  },
+  // Warm motes drift in the openings between trees, beside the porch
+  // chime, above the garden path and through the gaps between the arches.
+  'builtin-windy-forest': {
+    cropLeft: 630,
+    motes: [
+      [357, 506], [490, 412], [578, 486], [638, 359], [738, 397],
+      [1060, 374], [1101, 439], [1158, 330], [1175, 392], [1125, 484],
+    ],
+  },
+  'builtin-evening-porch': {
+    cropLeft: 630,
+    motes: [
+      [411, 433], [583, 351], [713, 467], [795, 344], [875, 418],
+      [970, 366], [1240, 267], [1290, 351], [1208, 424],
+    ],
+  },
+  'cover-greenhouse': {
+    cropLeft: 665,
+    motes: [
+      [445, 539], [621, 486], [754, 548], [892, 678], [988, 721],
+      [1068, 676], [1160, 752], [1210, 693], [1311, 672],
+    ],
+  },
+  'cover-viaduct': {
+    cropLeft: 632,
+    motes: [
+      [413, 486], [542, 397], [900, 417], [925, 486], [1083, 522],
+      [1078, 428], [1068, 633], [1215, 493], [1132, 691],
     ],
   },
   'builtin-fireside': {

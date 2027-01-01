@@ -36,7 +36,9 @@ The repository is `SleepSounds`. Earlier releases were called *drift away*.
 - **One player on every screen.** Set the master volume, balance layers
   and adjust each sound with character presets and fine-tune controls.
   Hold and drag a library card or use its keyboard grip to change the order.
-- **Saved scenes and mixes.** Tap the heart to save a scene. Give a custom
+- **Saved scenes and mixes.** Tap a heart to put that scene first in Explore.
+  The featured scene stays in the banner. View all includes all 16 scenes.
+  Open Saved to see only favourites and your mixes. Give a custom
   mix a name to keep its settings and artwork. Use the pencil on a saved
   mix to rename it or choose another cover. All 29 paintings work offline,
   including eight additional mix covers. The last session returns paused.

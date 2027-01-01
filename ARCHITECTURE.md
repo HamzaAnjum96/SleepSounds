@@ -39,6 +39,9 @@ wind so existing favourites still work.
 Use the URLs Vite returns for each file, since the production filenames
 include independent content hashes. `Landscape.tsx` uses thumbnails for the
 shelf and switches between portrait and wide artwork for every scene.
+Explore omits the featured scene in its compact view. The saved ID list
+preserves the order of heart taps. Both Explore and Saved use the most
+recent first, with only one gallery mounted at a time.
 The expanded gallery uses the wide compositions. Its filters read enabled
 sound IDs from presets. When stepping between scenes, App checks the
 selected preset against each live layer's tuning and volume. The transport
@@ -50,7 +53,9 @@ During playback, `Atmosphere.tsx` manages visibility and particles.
 `PaintedLight.tsx` aligns small regions from `lightMaps.ts` with the
 decoded painting and animates their opacity. A resize observer recalculates
 their bounds after a rotation, a change to the clock layout or a new crop.
-The portrait crops retain the full height of the 1536 × 1024 originals.
+Star centres, meteor paths and the paths of drifting points of light use
+the master painting’s pixel coordinates. The portrait crops of these
+paintings retain the full height of the 1536 × 1024 originals.
 When replacing a painting, update its crop origin or supply separate
 portrait coordinates as for Ocean Night. Respect reduced motion and leave
 the window interiors still.

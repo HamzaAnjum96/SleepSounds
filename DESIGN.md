@@ -1,6 +1,6 @@
 # Design
 
-## Starlight 0.17.0
+## Starlight 0.18.0
 
 **Start with the place.** Northern Lights fills the opening view. Each of the
 sixteen scenes pairs a sound mix with an original AI-generated landscape.
@@ -20,7 +20,9 @@ starts playback. Keep the six preview buttons stationary during selection.
 small highlights matched to each painting. Pause them when offscreen and
 honour reduced motion. In Fireside, give the flame and lit stones two
 to three seconds between peaks. Let the tip brighten on its own rhythm.
-Draw the transport accent from the current sky.
+Anchor stars to open sky in the painting. Check the complete meteor path
+against both the phone and wide crops, including Drift mode with the clock
+hidden. Draw the transport accent from the current sky.
 In the expanded gallery, position the text along the dark edge of each
 panorama. Keep the full image behind the play target.
 
@@ -33,7 +35,9 @@ focus in the dialog until it closes.
 
 **Sound tiles and Saved.** Keep each sound tile still, with a shaded
 painting behind the glyph and a small speaker for playback. The image
-recedes when the slider appears. A single saved scene uses a compact row.
+recedes when the slider appears. Put recently hearted scenes first in
+Explore. Leave the banner scene out of the compact row. Saved replaces
+Explore in the same space. A single saved scene uses a compact row.
 Let the library follow a short list without a full screen of empty space.
 Move the player to the bottom before the play ring touches the header.
 Leave the in-app bar free of artwork so the title and timer have space.

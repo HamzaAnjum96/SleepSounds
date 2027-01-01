@@ -41,7 +41,7 @@ export function SceneCard({ scene, artwork = scene, onPlay, current, playing, on
 }
 
 const [lake, ...others] = SCENES;
-// Keep the featured scene within reach without repeating its artwork in the first row.
+// Base order for the full catalogue and unsaved scenes.
 const gallery = [...others.slice(0, -1), lake, others[others.length - 1]];
 
 const collections = {
@@ -53,17 +53,26 @@ const collections = {
 };
 type Collection = keyof typeof collections;
 
-export function SceneGallery({ currentId, playing, onPlay, favorites, onFavorite, sceneArt }: {
+export function SceneGallery({ currentId, featuredId, playing, onPlay, favorites, onFavorite, sceneArt }: {
   sceneArt: SceneArt;
-  favorites: string[]; onFavorite: (id: string) => void;
+  featuredId?: string;
+  favorites: Scene[]; onFavorite: (id: string) => void;
   currentId: string | null; playing: boolean; onPlay: OnPlay;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [category, setCategory] = useState<Collection>('All');
-  const scenes = category === 'All' ? gallery : gallery.filter(({ preset }) =>
-    collections[category].some(id => preset.state[id]?.enabled));
+  // The compact shelf offers other scenes. View all always includes
+  // the banner scene so that category results remain complete.
+  const scenes = [...favorites, ...gallery.filter(scene => !favorites.includes(scene))]
+    .filter(scene => expanded
+      ? category === 'All' || collections[category].some(id => scene.preset.state[id]?.enabled)
+      : scene.id !== featuredId);
   const strip = useRef<HTMLDivElement>(null);
   useListMotion(strip, expanded ? category : 'shelf');
+  const newest = favorites[0]?.id;
+  useLayoutEffect(() => {
+    if (!expanded) strip.current?.scrollTo({ left: 0, behavior: scrollBehavior() });
+  }, [newest, expanded, featuredId]);
   const toggleGallery = () => {
     setCategory('All');
     setExpanded(!expanded);
@@ -106,7 +115,7 @@ export function SceneGallery({ currentId, playing, onPlay, favorites, onFavorite
       )}
       <div className={`scene-row${expanded ? ' expanded' : ''}`} ref={strip} id="scenes" role="list">
         {scenes.map((scene) => <SceneCard detailed={expanded} key={scene.preset.id} scene={scene} artwork={sceneArt[scene.id]} onPlay={onPlay}
-          current={currentId === scene.preset.id} playing={playing} saved={favorites.includes(scene.preset.id)} onFavorite={onFavorite} />)}
+          current={currentId === scene.preset.id} playing={playing} saved={favorites.includes(scene)} onFavorite={onFavorite} />)}
       </div>
     </section>
   );
