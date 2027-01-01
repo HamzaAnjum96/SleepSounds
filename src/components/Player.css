@@ -37,13 +37,14 @@
   backdrop-filter: blur(28px) saturate(1.1);
   box-shadow: 0 24px 90px rgb(0 3 12 / 48%), inset 0 1px rgb(255 255 255 / 5%);
   color: var(--player-paper);
-  transition: transform .29s var(--sheet-settle), opacity .17s ease-out;
+  transition: transform .29s var(--sheet-settle);
 }
 /* Entry and release share one resting position. A new drag can interrupt
    either transition without waiting for a keyframe animation to finish. */
 @starting-style {
   .sheet-backdrop { opacity: 0; }
-  .sheet { transform: var(--sheet-rise); opacity: 0; }
+  /* Fade the backdrop only. Labels stay at full contrast as the sheet rises. */
+  .sheet { transform: var(--sheet-rise); }
 }
 .sheet-root.dragging :is(.sheet, .sheet-backdrop) { transition: none; }
 .sheet-root.closing .sheet-backdrop,

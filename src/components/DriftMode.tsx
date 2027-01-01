@@ -108,7 +108,7 @@ function DriftMode({
   useEffect(() => {
     if (!open) return;
     const keyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { onClose(); return; }
+      if (event.key === 'Escape') return; // Handled by the app, including during load.
       // Intercept the first key before the app's Space shortcut or the Tab
       // trap can activate a hidden control or focus the disappearing overlay.
       if (quiet && ['Enter', ' ', 'Tab'].includes(event.key)) {
@@ -121,7 +121,7 @@ function DriftMode({
     };
     window.addEventListener('keydown', keyDown, true);
     return () => window.removeEventListener('keydown', keyDown, true);
-  }, [open, onClose, quiet, showControls, wake]);
+  }, [open, quiet, showControls, wake]);
 
   if (!open) return null;
   const Transport = isPlaying ? Pause : Play;

@@ -12,6 +12,12 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.10.1
+
+- Mixer controls stay legible throughout the opening animation.
+- Escape closes drift mode even while its interface is loading. The
+  browser bar returns to the selected scene colour immediately.
+
 ### 0.10.0
 
 - Separate privacy and terms pages explain local data, deletion, web hosting,

@@ -607,9 +607,15 @@ export default function App() {
   // leaves the same undo as "stop mix" (the toast waits on the main screen).
   const stableDriftStop = useCallback(() => { haptic(10); stopMixRef.current(); }, []);
 
-  // Space plays/pauses when no control has focus.
+  // Handle Escape here so a quick dismissal works before the lazy drift
+  // bundle mounts its focus and wake handlers. Space toggles idle playback.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (driftOpen && e.key === 'Escape') {
+        e.preventDefault();
+        setDriftOpen(false);
+        return;
+      }
       if (e.code !== 'Space' || e.repeat || timerDialog.current?.open) return;
       const target = e.target as HTMLElement | null;
       if (target && target !== document.body) return;
@@ -619,7 +625,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleMasterToggle, activeSounds.length, stablePlayPreset, preview]);
+  }, [driftOpen, handleMasterToggle, activeSounds.length, stablePlayPreset, preview]);
 
   useListMotion(soundsGridRef, category);
 
