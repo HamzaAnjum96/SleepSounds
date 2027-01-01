@@ -36,7 +36,7 @@
   .scene-expand { display: flex; align-items: center; gap: 3px; min-width: 60px; font-size: clamp(13px, .84rem, 18px); }
   .scene-expand svg { display: inline-block; width: 15px; height: 15px; transition: transform .3s var(--motion); }
   .scene-expand[aria-expanded=true] svg { transform: rotate(-90deg); }
-  .scene-row .scene-item .scene-card, .mix-row .scene-card, .mix-row .mix-card {
+  .scene-row .scene-item .scene-card {
     border-radius: 20px;
     aspect-ratio: .92;
     min-height: 140px;
@@ -55,7 +55,7 @@
     text-shadow: 0 1px 5px #0008;
   }
   .scene-item .scene-action { display: none; }
-  .scene-row .card-heart, .mix-row .remove-fav {
+  .scene-row .card-heart {
     width: 44px;
     height: 44px;
     background: none;
@@ -65,7 +65,7 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  .scene-row .card-heart::before, .mix-row .remove-fav::before {
+  .scene-row .card-heart::before {
     content: '';
     position: absolute;
     inset: 6px;
@@ -101,9 +101,7 @@
   nav button[aria-current] { font-weight: 700; }
   nav button[aria-current] svg { filter: drop-shadow(0 0 8px #73eadd70); stroke-width: 2; }
   /* A single indicator glides between the three equally wide targets. */
-  nav { --tab: 0; --axis: 1; }
-  nav[data-section="Sounds"] { --tab: 1; }
-  nav[data-section="Saved"] { --tab: 2; }
+  nav { --axis: 1; }
   [dir="rtl"] nav { --axis: -1; }
   nav::before {
     content: '';

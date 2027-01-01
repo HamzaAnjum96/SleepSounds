@@ -32,13 +32,16 @@ import java.io.InputStream;
 /** The existing Web Audio graph owns sound and audio focus. This service keeps
  * its process foreground during playback and routes system controls back to it. */
 public final class PlaybackService extends Service {
-    static final int PLAY = 1, PAUSE = 2, STOP = 3, PREVIOUS = 4, NEXT = 5;
+    static final int PLAY = 1, PAUSE = 2, STOP = 3, PREVIOUS = 4, NEXT = 5, VOLUME = 6;
     private static final int NOTIFICATION = 1;
     private static final String CHANNEL = "mix";
+    private static final String SHOW_VOLUME = "rest.starlight.app.SHOW_VOLUME";
+    private static final String VOLUME_LABEL = "Media volume";
     private static final String STOP_MIX = "rest.starlight.app.STOP_MIX";
     private static final long ACTIONS = PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_PLAY
         | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_STOP
         | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SKIP_TO_NEXT;
+    private AudioManager audio;
     private MediaSession session;
     private NotificationManager notifications;
     private Messenger transport;
@@ -59,6 +62,7 @@ public final class PlaybackService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        audio = getSystemService(AudioManager.class);
         notifications = getSystemService(NotificationManager.class);
         notifications.createNotificationChannel(new NotificationChannel(
             CHANNEL, "Sleep sounds", NotificationManager.IMPORTANCE_LOW));
@@ -73,7 +77,8 @@ public final class PlaybackService extends Service {
             @Override public void onSkipToNext() { send(NEXT); }
             @Override public void onStop() { send(STOP); }
             @Override public void onCustomAction(String action, Bundle extras) {
-                if (STOP_MIX.equals(action)) send(STOP);
+                if (SHOW_VOLUME.equals(action)) send(VOLUME);
+                else if (STOP_MIX.equals(action)) send(STOP);
             }
         });
         BitmapFactory.Options options = new BitmapFactory.Options();
@@ -89,6 +94,15 @@ public final class PlaybackService extends Service {
     private void send(int command) {
         if (transport == null || !transport.getBinder().isBinderAlive()) {
             stopSelf();
+            return;
+        }
+        if (command == VOLUME) {
+            // System UI owns the media timeline. Ask for the active output's
+            // real media slider without changing its level or the mix.
+            try {
+                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME,
+                    AudioManager.FLAG_SHOW_UI);
+            } catch (SecurityException ignored) { /* Restricted device audio policy. */ }
             return;
         }
         try {
@@ -118,7 +132,10 @@ public final class PlaybackService extends Service {
         PlaybackState.Builder state = new PlaybackState.Builder().setActions(ACTIONS)
             .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
                 PlaybackState.PLAYBACK_POSITION_UNKNOWN, playing ? 1f : 0f);
-        if (Build.VERSION.SDK_INT >= 33) state.addCustomAction(STOP_MIX, "Stop mix", R.drawable.media_stop);
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (!audio.isVolumeFixed()) state.addCustomAction(SHOW_VOLUME, VOLUME_LABEL, R.drawable.media_volume);
+            state.addCustomAction(STOP_MIX, "Stop mix", R.drawable.media_stop);
+        }
         session.setPlaybackState(state.build());
         session.setActive(true);
 
@@ -173,8 +190,9 @@ public final class PlaybackService extends Service {
             .addAction(playing
                 ? action(PAUSE, android.R.drawable.ic_media_pause, "Pause")
                 : action(PLAY, android.R.drawable.ic_media_play, "Play"))
-            .addAction(action(NEXT, android.R.drawable.ic_media_next, "Next"))
-            .addAction(action(STOP, R.drawable.media_stop, "Stop mix"));
+            .addAction(action(NEXT, android.R.drawable.ic_media_next, "Next"));
+        if (!audio.isVolumeFixed()) builder.addAction(action(VOLUME, R.drawable.media_volume, VOLUME_LABEL));
+        builder.addAction(action(STOP, R.drawable.media_stop, "Stop mix"));
         if (Build.VERSION.SDK_INT >= 31) {
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         }

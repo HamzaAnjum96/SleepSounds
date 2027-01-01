@@ -221,6 +221,7 @@
   font-size: .8125rem;
 }
 .layer-row {
+  --player-accent: var(--glyph-color);
   display: flex;
   align-items: center;
   gap: 14px;
@@ -233,10 +234,10 @@
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: rgba(var(--cat), .13);
+  background: color-mix(in srgb, currentColor 13%, transparent);
   color: var(--player-accent);
-  color: color-mix(in srgb, rgb(var(--cat)) 72%, white);
 }
+.layer-row .layer-pct { color: var(--player-accent); }
 .layer-main { flex: 1; min-width: 0; }
 .layer-name { font-weight: 570; overflow-wrap: anywhere; }
 .sheet .drift-slider {
@@ -249,9 +250,6 @@
   margin: -5px 0 -4px;
 }
 .sheet .layer-remove { margin-inline-end: -12px; }
-.sheet .layer-main .drift-slider {
-  --fill: color-mix(in srgb, rgb(var(--cat)) 72%, white);
-}
 .sheet-empty { color: var(--player-muted); }
 .layer-toggles { display: flex; gap: 4px; }
 .sheet .layer-toggle {

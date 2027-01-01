@@ -19,7 +19,7 @@ export default function CookieNotice({ show, onDismiss }: CookieNoticeProps) {
   return (
     <div className="cookie-notice" role="region" aria-label="Storage notice">
       <p className="cookie-text">
-        Your saved scenes, mixes and settings stay on this device.
+        Your favourites, mixes and settings stay on this device.
       </p>
       <div className="cookie-actions">
         <a

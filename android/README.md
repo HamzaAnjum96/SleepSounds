@@ -50,7 +50,11 @@ updates over an existing installation.
   and later use `PlaybackState` to build the controls. Earlier releases
   use the actions in `Notification.MediaStyle`. Both let you skip back,
   pause or resume, skip ahead and stop the mix. Continuous soundscapes
-  have no seek bar. Tapping the card returns to the existing player.
+  have no seek bar. On variable-volume devices the expanded controls
+  include a speaker button. It requests Android’s media volume slider for
+  the current output without changing the level. The OS controls which
+  buttons and panels are available when locked. Tapping the card returns
+  to the existing player.
   During a pause, the activity keeps a connection to the session and
   the service leaves the foreground.
 - The web player calls `StarlightAndroid.playback(title, playing, active,

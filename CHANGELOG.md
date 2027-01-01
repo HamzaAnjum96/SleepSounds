@@ -12,6 +12,21 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.20.0
+
+- The tabs follow the page order of Scenes, Mixes and Sounds. Mixes
+  contains only named mixes. Hearts put scenes first in Explore. Existing
+  favourites keep their order and use the same storage key.
+- Selected sounds keep their icon colour through the tile, editor and
+  mixer. White, Pink and Brown Noise each have their own tint.
+- The install offer fits on one row on small phones. With large text the
+  button can use a full row. The close control has a 44px touch target.
+- In the Android APK, use the speaker in the expanded system player to
+  bring up the phone’s media volume slider. The OS chooses which actions
+  to show on the lock screen. Playback remains continuous without seeking.
+- Browser checks cover the tab indicator, favourite ordering, named mixes,
+  colour consistency and both installation paths.
+
 ### 0.19.0
 
 - Lock screen controls now receive a square painting that fills small

@@ -18,7 +18,7 @@ test('a named mix keeps its scene, playback and settings through an edit and rel
   await page.locator('.preset-save-btn').click();
   await page.locator('.sheet-close').click();
   await expect(page.locator('.sheet')).toBeHidden();
-  await page.getByRole('navigation').getByRole('button', { name: 'Saved' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Mixes' }).click();
 
   const readMix = () => page.evaluate(() => JSON.parse(localStorage.getItem('sleep-mixer-presets-v2')!)[0]);
   const before = await readMix();
@@ -67,45 +67,54 @@ test('a named mix keeps its scene, playback and settings through an edit and rel
   await expect(page.locator('[data-sound-id="rain"] input')).toHaveValue(String(before.state.rain.volume));
 });
 
-test('empty Saved lets listeners browse scenes or mix sounds without starting playback', async ({ page }) => {
+test('empty Mixes leads to the sound library without starting playback', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('./');
-  const saved = page.getByRole('navigation').getByRole('button', { name: 'Saved' });
-  await saved.click();
-  const collection = page.locator('#Saved');
-  const explore = collection.getByRole('button', { name: 'Explore scenes' });
+  const nav = page.getByRole('navigation');
+  await expect(nav.getByRole('button', { name: 'Saved' })).toHaveCount(0);
+  await nav.getByRole('button', { name: 'Mixes' }).click();
+  const collection = page.locator('#Mixes');
+  await expect(collection.locator('.empty-mixes')).toContainText(/sav(e|ing).*mix/i);
+  await expect(collection.getByRole('button', { name: 'Explore scenes' })).toHaveCount(0);
   const mix = collection.getByRole('button', { name: 'Mix sounds' });
-  await expect(explore).toBeInViewport({ ratio: 1 });
   await expect(mix).toBeInViewport({ ratio: 1 });
   await mix.click();
   await expect(page.locator('#sounds-title')).toBeInViewport();
-  await saved.click();
-  await explore.click();
+  await nav.getByRole('button', { name: 'Scenes' }).click();
   await expect(page.locator('.feature-play')).toBeInViewport();
   await expect(page.locator('.mini-player')).toHaveCount(0);
 });
 
-test('a single favourite leaves the sound library within reach above the player', async ({ page }) => {
+test('Mixes shows only the named mix and keeps the library in reach with many favourites', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem('drift-cookie-ack', '1'));
   await page.goto('./');
-  await page.locator('.feature-like').tap();
+  const favourites = ['Rainfall', 'Night Train', 'Hidden Falls', 'Ocean Night', 'Desert Moon', 'Snowfall'];
+  for (const name of favourites) {
+    await page.getByRole('button', { name: `Favourite ${name}` }).tap();
+  }
+  await expect(page.locator('#scenes .card-heart[aria-pressed=true]')).toHaveCount(favourites.length);
   await page.locator('[data-sound-id="rain"] .sound-card-toggle').tap();
-  await page.getByRole('navigation').getByRole('button', { name: 'Saved' }).tap();
+  await page.locator('.mp-save').tap();
+  await page.locator('.preset-input').fill('Quiet rain');
+  await page.locator('.preset-save-btn').tap();
+  await page.locator('.sheet-close').tap();
+  await page.getByRole('navigation').getByRole('button', { name: 'Mixes' }).tap();
+  await expect(page.locator('#Mixes .mix-name')).toHaveText(['Quiet rain']);
+  await expect(page.locator('.scene-card')).toHaveCount(0);
   const player = page.locator('.mini-player');
   await expect(player).toHaveCSS('position', 'fixed');
   await expect(player.locator('img')).toHaveCount(0);
-  await expect(player.locator('.mp-title')).toHaveText('Rain');
-  const card = page.locator('#Saved .scene-card');
-  await expect(card).toHaveAccessibleName('Play scene Northern Lights');
+  await expect(player.locator('.mp-title')).toHaveText('Quiet rain');
+  const card = page.getByRole('button', { name: 'Pause mix Quiet rain' });
   await expect(card).toBeInViewport({ ratio: 1 });
-  await expect(card.locator('.scene-action')).toBeVisible();
   await expect(page.locator('#sounds-title')).toBeInViewport({ ratio: 1 });
   const filters = (await page.locator('.cat-filters').boundingBox())!;
   expect(filters.y + filters.height).toBeLessThan((await player.boundingBox())!.y);
   await card.tap();
-  await expect(player.locator('.mp-title')).toHaveText('Northern Lights');
+  await expect(player.locator('.mp-play')).toHaveAccessibleName('Play');
   await expect(player).toHaveCSS('position', 'static');
+  await expect(page.locator('#scenes .scene-name').first()).toHaveText('Snowfall');
 });
 
 test('the player docks before its ring clips under a padded header', async ({ page }) => {
@@ -175,7 +184,7 @@ test('all paintings work offline when saving and editing a mix on a small phone'
   await page.locator('.sheet-close').click();
   await expect(featured).toHaveAttribute('data-art', 'cover-library');
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Saved' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Mixes' }).click();
   await page.getByRole('button', { name: 'Edit mix After midnight' }).click();
   await expect(picker.getByRole('button', { name: 'Lamplight' })).toHaveAttribute('aria-pressed', 'true');
   await picker.getByRole('button', { name: 'Stone Arches' }).click();

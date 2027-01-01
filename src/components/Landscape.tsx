@@ -8,7 +8,7 @@ import type { Preset } from '../types';
 
 type OnPlay = (preset: Preset) => void;
 
-export function SceneCard({ scene, artwork = scene, onPlay, current, playing, onFavorite, saved, detailed }: {
+function SceneCard({ scene, artwork = scene, onPlay, current, playing, onFavorite, saved, detailed }: {
   detailed?: boolean;
   artwork?: Artwork;
   onFavorite?: (id: string) => void; saved?: boolean;
@@ -31,7 +31,7 @@ export function SceneCard({ scene, artwork = scene, onPlay, current, playing, on
       </button>
       {onFavorite && (
         <button type="button" className="card-heart" aria-pressed={saved}
-          aria-label={saved ? `Remove ${scene.preset.name} from saved` : `Save ${scene.preset.name}`}
+          aria-label={saved ? `Remove ${scene.preset.name} from favourites` : `Favourite ${scene.preset.name}`}
           onClick={() => onFavorite(scene.preset.id)}>
           <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
         </button>
@@ -41,7 +41,7 @@ export function SceneCard({ scene, artwork = scene, onPlay, current, playing, on
 }
 
 const [lake, ...others] = SCENES;
-// Base order for the full catalogue and unsaved scenes.
+// Default order before favourites move to the front.
 const gallery = [...others.slice(0, -1), lake, others[others.length - 1]];
 
 const collections = {
@@ -307,8 +307,8 @@ export function Feature({ animate, stepScene, player, scene, onPreview, customTi
               <SlidersHorizontal size={21} />
             </button>
             <button className="round feature-like" type="button" aria-pressed={customTitle ? undefined : saved}
-              title={customTitle ? 'Save this mix' : saved ? 'Remove from saved' : 'Save scene'}
-              aria-label={customTitle ? 'Save current mix' : saved ? 'Remove from saved' : 'Save scene'} onClick={onFavorite}>
+              title={customTitle ? 'Save this mix' : saved ? 'Remove from favourites' : 'Favourite scene'}
+              aria-label={customTitle ? 'Save current mix' : saved ? 'Remove from favourites' : 'Favourite scene'} onClick={onFavorite}>
               <Heart size={22} fill={saved ? 'currentColor' : 'none'} />
             </button>
           </>}

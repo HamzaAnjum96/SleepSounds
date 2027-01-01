@@ -33,12 +33,12 @@ timer can be set before playback. The same player opens from the bottom
 on narrow screens and in a centred dialog on wider screens. Keep keyboard
 focus in the dialog until it closes.
 
-**Sound tiles and Saved.** Keep each sound tile still, with a shaded
-painting behind the glyph and a small speaker for playback. The image
-recedes when the slider appears. Put recently hearted scenes first in
-Explore. Leave the banner scene out of the compact row. Saved replaces
-Explore in the same space. A single saved scene uses a compact row.
-Let the library follow a short list without a full screen of empty space.
+**Sounds and mixes.** Keep each sound tile still. Dim the painting when the
+slider appears. Carry the icon colour through the active tile, editor and
+mixer layer. Reserve mint for shared controls. Order the tabs Scenes,
+Mixes, Sounds. Put recently hearted scenes first in Explore. Leave the
+banner scene out of the compact row. Mixes shows only named mixes.
+Keep the sound library within reach when the list is short or empty.
 Move the player to the bottom before the play ring touches the header.
 Leave the in-app bar free of artwork so the title and timer have space.
 Give the phone’s media controls an opaque square crop of the painting.
@@ -319,11 +319,9 @@ two thirds so a caption can sit over the ink at the bottom. A play symbol
 becomes a pause symbol on the active scene. Its layer count changes to the
 playback state. On desktop the spotlight also lists the individual sounds.
 
-**Your mixes** are saved
-presets as warm-bordered glass cards, each tinted by a gradient derived from
-its own layers' category hues, with the layer icons, a serif name, layer
-count, the dot-equaliser playing mark, and delete. Both shelves dissolve at
-their side edges (mask fade) instead of hard-clipping mid-card.
+**Mixes** shows a cover, name, layer count and playback status on each
+row. Give play, edit and delete separate touch targets. Use a bookmark
+for mixes and a heart for favourites in Explore.
 
 ## Components
 

@@ -1,6 +1,6 @@
 # Starlight
 
-> Mix sleep sounds, save a scene and set a timer at https://starlight.rest/.
+> Mix sleep sounds, favourite a scene and set a timer at https://starlight.rest/.
 > The free web app and Android APK generate sound on the device. There are
 > no recordings, streams, accounts, ads, analytics or tracking.
 
@@ -20,7 +20,7 @@
 - Twelve sounds run continuously on devices with AudioWorklet support.
   Other browsers use crossfaded loops.
 - Layer sounds, adjust individual volumes, choose character presets and
-  fine-tune each sound. Use the heart to save a scene or name a custom mix.
+  fine-tune each sound. Use the heart to favourite a scene or name a custom mix.
   Edit a saved mix to change its name or cover. Switching scenes crossfades
   the audio.
 - Set the sleep timer before or during playback. Choose a preset or 1–480

@@ -95,7 +95,7 @@ const MiniPlayer = forwardRef<HTMLDivElement, MiniPlayerProps>(function MiniPlay
 
       {onFavorite && (
         <button className="feature-like" type="button" aria-pressed={saved}
-          aria-label={saved ? 'Remove from saved' : 'Save scene'} onClick={onFavorite}>
+          aria-label={saved ? 'Remove from favourites' : 'Favourite scene'} onClick={onFavorite}>
           <Heart size={20} fill={saved ? 'currentColor' : 'none'} />
         </button>
       )}

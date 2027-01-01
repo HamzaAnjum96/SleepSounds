@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, Share, X } from 'lucide-react';
+import { Share, X } from 'lucide-react';
 
 /**
  * Custom install affordance. Chrome only shows its native install banner once,
@@ -14,7 +14,6 @@ import { Download, Share, X } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
 type Win = typeof window & { __driftInstall?: BeforeInstallPromptEvent | null };
@@ -65,12 +64,13 @@ export default function InstallPrompt({ ready }: InstallPromptProps) {
   useEffect(() => {
     if (isStandalone()) { setInstallable(false); setIos(false); return; }
 
-    const onInstallable = () => setInstallable(true);
+    const onInstallable = () => { setIos(false); setInstallable(true); };
     // Once installed, Chrome stops firing beforeinstallprompt, so the row
     // hides naturally — do NOT persist a flag here, or the prompt could never
     // return after an uninstall (localStorage outlives the app).
     const onInstalled = () => {
       setInstallable(false);
+      setIos(false);
       try { localStorage.removeItem(DISMISS_KEY); } catch { /* private mode */ }
     };
     window.addEventListener('drift-installable', onInstallable);
@@ -90,12 +90,13 @@ export default function InstallPrompt({ ready }: InstallPromptProps) {
   const handleInstall = useCallback(async () => {
     const evt = (window as Win).__driftInstall;
     if (!evt) return;
-    await evt.prompt();
-    await evt.userChoice;
-    // The event can only be used once; Chrome re-fires it on a later visit
-    // if the user didn't install.
+    // Consume the one-shot event before another tap can reuse it. A later
+    // offer belongs to the browser, including after a cancelled prompt.
     (window as Win).__driftInstall = null;
     setInstallable(false);
+    try {
+      await evt.prompt();
+    } catch { /* The browser withdrew the offer. Wait for a fresh one. */ }
   }, []);
 
   const handleDismiss = useCallback(() => {
@@ -109,16 +110,17 @@ export default function InstallPrompt({ ready }: InstallPromptProps) {
   if (!ready || dismissed || (!installable && !ios)) return null;
 
   return (
-    <div className="install-row" role="region" aria-label="Install starlight">
-      <Download className="install-icon" size={20} aria-hidden="true" />
-      {ios ? (
-        <span className="install-text">
-          Tap <Share className="install-kbd" size={16} style={{ display: 'inline', verticalAlign: 'text-bottom' }} aria-hidden="true" />
-          <span className="sr-only">Share</span> then “Add to Home Screen”
-        </span>
-      ) : (
-        <span className="install-text">Install for a faster start and offline nights</span>
-      )}
+    <div className="install-row" role="region" aria-label="Install Starlight">
+      <img className="install-icon" width="44" height="44" alt=""
+        src={`${import.meta.env.BASE_URL}icon-192.png?v=10`} />
+      <div className="install-text">
+        <strong>Starlight</strong>
+        {ios ? (
+          <span>Tap <Share size={15} aria-hidden="true" /> Share, then Add to Home Screen</span>
+        ) : (
+          <span>Listen offline</span>
+        )}
+      </div>
       {installable && (
         <button type="button" className="install-action" onClick={handleInstall}>Install</button>
       )}

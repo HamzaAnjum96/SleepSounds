@@ -36,17 +36,19 @@ The repository is `SleepSounds`. Earlier releases were called *drift away*.
 - **One player on every screen.** Set the master volume, balance layers
   and adjust each sound with character presets and fine-tune controls.
   Hold and drag a library card or use its keyboard grip to change the order.
-- **Saved scenes and mixes.** Tap a heart to put that scene first in Explore.
+- **Scenes, Mixes and Sounds.** Tap a heart to put that scene first in Explore.
   The featured scene stays in the banner. View all includes all 16 scenes.
-  Open Saved to see only favourites and your mixes. Give a custom
-  mix a name to keep its settings and artwork. Use the pencil on a saved
+  Mixes lists only the custom mixes you name with Save mix. Each one
+  keeps its settings and artwork. Use the pencil on a saved
   mix to rename it or choose another cover. All 29 paintings work offline,
   including eight additional mix covers. The last session returns paused.
 - **Notification player.** Android shows the current title and artwork.
   Use Previous and Next to move through the scenes and saved mixes.
   Navigate back to return to an unsaved mix during the same session.
-  Play, pause and stop work from the system player. The browser uses
-  the controls its operating system supports.
+  Play, pause and stop work from the system player. In the Android APK,
+  expand the player and tap the speaker to open the system media volume
+  slider. The controls shown depend on the phone and lock screen settings.
+  The browser controls its own notification.
 - **Sleep timer.** Choose a preset or set 1–480 minutes before or during
   playback. The countdown pauses with the mix. Audio fades over the final
   90 seconds, or over the full minute for a one-minute timer.

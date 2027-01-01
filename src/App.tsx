@@ -8,10 +8,10 @@ import MiniPlayer from './components/MiniPlayer';
 import BrandMark from './components/BrandMark';
 import { Feature, SceneGallery, scrollBehavior } from './components/Landscape';
 import { TimerControls } from './components/MixControls';
-import { AudioLines, Heart, Maximize, Mountain, Timer } from 'lucide-react';
+import { AudioLines, Bookmark, Maximize, Mountain, Timer } from 'lucide-react';
 import SoundCard from './components/SoundCard';
 import Toast from './components/Toast';
-import { SavedCollection } from './components/ShelfCards';
+import { MixCollection } from './components/ShelfCards';
 import { CATEGORIES, SOUND_LIBRARY, WORKLET_SOUND_IDS, releasableSounds, editorDefaults, type Category } from './data';
 import { features } from './config/features';
 import { platform } from './platform';
@@ -41,7 +41,14 @@ const LazySoundEditor = lazy(() => import('./components/SoundEditor'));
 const LazyNowPlayingSheet = lazy(() => import('./components/NowPlayingSheet'));
 const LazyDriftMode = lazy(() => import('./components/DriftMode'));
 
-const savedKey = 'starlight-saved-scenes';
+const tabs = [
+  { label: 'Scenes', Icon: Mountain },
+  { label: 'Mixes', Icon: Bookmark },
+  { label: 'Sounds', Icon: AudioLines },
+] as const;
+type Section = typeof tabs[number]['label'];
+
+const favoritesKey = 'starlight-saved-scenes';
 const sceneArtKey = 'starlight-alternate-art';
 function loadSceneIds(key: string): string[] {
   try {
@@ -109,14 +116,14 @@ export default function App() {
   // load is deferred.
   const [sheetMounted, setSheetMounted] = useState(false);
   const [driftMounted, setDriftMounted] = useState(false);
-  const [favorites, setFavorites] = useState(() => loadSceneIds(savedKey));
-  const savedScenes = useMemo(() => favorites.map(id => SCENES.find(s => s.id === id)!).reverse(), [favorites]);
+  const [favorites, setFavorites] = useState(() => loadSceneIds(favoritesKey));
+  const favoriteScenes = useMemo(() => favorites.map(id => SCENES.find(s => s.id === id)!).reverse(), [favorites]);
   const [alternateIds, setAlternateIds] = useState(() => loadSceneIds(sceneArtKey));
   const sceneArt = useMemo<SceneArt>(() => Object.fromEntries(
     ALTERNATE_ART.filter(art => alternateIds.includes(art.sceneId)).map(art => [art.sceneId, art])
   ), [alternateIds]);
-  const [visitSaved, setVisitSaved] = useState(false);
-  const [section, setSection] = useState('Scenes');
+  const [visitMixes, setVisitMixes] = useState(false);
+  const [section, setSection] = useState<Section>('Scenes');
   const [scrolled, setScrolled] = useState(false);
   const [inScene, setInScene] = useState(true);
   const timerDialog = useRef<HTMLDialogElement>(null);
@@ -395,7 +402,7 @@ export default function App() {
   handlePlayPresetRef.current = handlePlayPreset;
   const stablePlayPreset = useCallback((preset: Preset) => {
     handlePlayPresetRef.current(preset);
-    setVisitSaved(false);
+    setVisitMixes(false);
     const app = appScrollRef.current;
     if (app && app.scrollTop > 0) {
       app.scrollTo({ top: 0, behavior: scrollBehavior() });
@@ -761,8 +768,8 @@ export default function App() {
     return () => { for (const event of events) root.removeEventListener(event, release); };
   }, []);
 
-  function navigate(target: string) {
-    flushSync(() => setVisitSaved(target === 'Saved'));
+  function navigate(target: Section) {
+    flushSync(() => setVisitMixes(target === 'Mixes'));
     setSection(target);
     const el = appScrollRef.current!;
     navigating.current = 'onscrollend' in el && scrollBehavior() === 'smooth';
@@ -797,12 +804,12 @@ export default function App() {
     setScrolled(el.scrollTop > 24);
     if (navigating.current) return;
     // Scrolling all the way back to the banner restores Explore, just
-    // like tapping Scenes. The saved view uses the same space as Explore.
-    if (visitSaved && el.scrollTop <= 1) setVisitSaved(false);
+    // like tapping Scenes. Mixes uses the same space as Explore.
+    if (visitMixes && el.scrollTop <= 1) setVisitMixes(false);
     const edge = el.querySelector('header')!.getBoundingClientRect().bottom + 40;
     const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
     if (el.querySelector('#Sounds')!.getBoundingClientRect().top < edge || atEnd) setSection('Sounds');
-    else if ((el.querySelector('#Saved')?.getBoundingClientRect().top ?? Infinity) < edge) setSection('Saved');
+    else if ((el.querySelector('#Mixes')?.getBoundingClientRect().top ?? Infinity) < edge) setSection('Mixes');
     else setSection('Scenes');
   }
 
@@ -957,12 +964,12 @@ export default function App() {
     const remove = favorites.includes(id);
     const next = remove ? favorites.filter(item => item !== id) : [...favorites, id];
     setFavorites(next);
-    const msg = remove ? 'Scene removed from Saved' : 'Scene saved';
+    const msg = remove ? 'Removed from favourites' : 'Added to favourites in Explore';
     try {
-      localStorage.setItem(savedKey, JSON.stringify(next));
+      localStorage.setItem(favoritesKey, JSON.stringify(next));
       announce(msg);
     } catch {
-      showToast('Changes to saved scenes will only last this session.');
+      showToast('Changes to favourites will only last this session.');
     }
   };
   function prepareMix() {
@@ -985,12 +992,11 @@ export default function App() {
                 <BrandMark /><span>Starlight</span>
               </button>
             </h1>
-            <nav aria-label="Main" data-section={section}>
-              {['Scenes', 'Sounds', 'Saved'].map((label, i) => {
-                const Icon = [Mountain, AudioLines, Heart][i];
-                return <button key={label} aria-current={section === label ? 'location' : undefined}
-                  onClick={() => navigate(label)}><Icon aria-hidden="true" size={19} />{label}</button>;
-              })}
+            <nav aria-label="Main" style={{ '--tab': tabs.findIndex(tab => tab.label === section) } as React.CSSProperties}>
+              {tabs.map(({ label, Icon }) => (
+                <button key={label} aria-current={section === label ? 'location' : undefined}
+                  onClick={() => navigate(label)}><Icon aria-hidden="true" size={19} />{label}</button>
+              ))}
             </nav>
             <div className="utilities">
               <button className="top-timer" type="button" aria-haspopup="dialog" aria-label="Sleep timer"
@@ -1024,14 +1030,14 @@ export default function App() {
             onPlay={() => hasPlayer ? stableMasterToggle() : stablePlayPreset(preview.preset)}
             onMix={() => { prepareMix(); stableOpenSheet(); }}
             onFavorite={() => scene ? toggleFavorite(scene.id) : handleSaveIntent()} />
-          {!visitSaved && (
-            <SceneGallery sceneArt={sceneArt} favorites={savedScenes} onFavorite={toggleFavorite}
+          {!visitMixes && (
+            <SceneGallery sceneArt={sceneArt} favorites={favoriteScenes} onFavorite={toggleFavorite}
               featuredId={scene?.id} currentId={activeMixId} playing={isPlaying} onPlay={stablePlayPreset} />
           )}
 
-          <SavedCollection sceneArt={sceneArt} visiting={visitSaved} favorites={savedScenes} presets={presets}
+          <MixCollection visiting={visitMixes} presets={presets}
             currentId={hasPlayer ? activeMixId : null} isPlaying={isPlaying} navigate={navigate}
-            onFavorite={toggleFavorite} onPlay={stablePlayPreset} onEdit={handleEditMix} onDelete={stableDeletePreset} />
+            onPlay={stablePlayPreset} onEdit={handleEditMix} onDelete={stableDeletePreset} />
 
         <section className="section library" id="Sounds" aria-labelledby="sounds-title">
           <div className="section-head">
@@ -1081,7 +1087,7 @@ export default function App() {
                 />
                 {i === editorInsertAfter && openEditorSoundId && (
                   <div
-                    className="sound-editor-inline"
+                    className="sound-editor-inline" data-layer-id={openEditorSoundId}
                     data-cat={SOUND_LIBRARY.find((s) => s.id === openEditorSoundId)?.category}
                   >
                     {/* Stays open on a failure so its line is actually read; the
@@ -1115,11 +1121,11 @@ export default function App() {
             ))}
           </div>
         </section>
-        {!platform.isNative && <InstallPrompt ready={hasPlayed && storageAck} />}
         <CookieNotice show={hasPlayed && !storageAck && !sheetOpen && !driftOpen} onDismiss={ackStorage} />
         </main>
 
         <footer className="app-footer">
+          {!platform.isNative && <InstallPrompt ready={hasPlayed && storageAck} />}
           <div className="footer-rest"><BrandMark /> Starlight</div>
           <div className="footer-meta">
             {/* The reassurance used to live only in a `title`, which never

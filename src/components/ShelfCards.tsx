@@ -1,13 +1,11 @@
 import { memo, useRef, useState } from 'react';
-import { AudioLines, Heart, Mountain, Pause, Pencil, Play, Trash2 } from 'lucide-react';
+import { AudioLines, BookmarkPlus, Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import type { Preset } from '../types';
-import { artworkFor, presetSoundIds, type Artwork, type Scene, type SceneArt } from '../lib/scenes';
+import { artworkFor, presetSoundIds, type Artwork } from '../lib/scenes';
 import CoverPicker from './CoverPicker';
-import { SceneCard } from './Landscape';
 import './ShelfCards.css';
 
 const layerCount = (n: number) => `${n} layer${n === 1 ? '' : 's'}`;
-const samples = ['rainfall', 'night-train', 'desert-moon'].map(slug => artworkFor('builtin-' + slug));
 
 interface MixActions {
   onPlay: (preset: Preset) => void;
@@ -17,70 +15,35 @@ interface MixActions {
 }
 
 interface CollectionProps extends MixActions {
-  favorites: Scene[];
-  sceneArt: SceneArt;
   presets: Preset[];
   currentId: string | null;
   visiting: boolean;
-  onFavorite: (id: string) => void;
-  navigate: (destination: 'Scenes' | 'Sounds') => void;
+  navigate: (destination: 'Sounds') => void;
 }
 
-export function SavedCollection({
-  favorites, sceneArt, presets, currentId, visiting, onFavorite, navigate, ...actions
-}: CollectionProps) {
-  // On the home screen the favourites are already in Explore.
-  const scenes = visiting ? favorites : [];
-  const total = scenes.length + presets.length;
-  const empty = total === 0;
+export function MixCollection({ presets, currentId, visiting, navigate, ...actions }: CollectionProps) {
+  const empty = presets.length === 0;
   if (!visiting && empty) return null;
-  const mixButton = (
-    <button type="button" className="build-mix" onClick={() => navigate('Sounds')}>
-      <AudioLines size={18} aria-hidden="true" /> Mix sounds
-    </button>
-  );
 
   return (
-    <section id={visiting ? 'Saved' : 'mixes'} className={`section collection${empty ? ' empty' : ''}`} aria-labelledby="saved-title">
+    <section id="Mixes" className="section collection" aria-labelledby="mixes-title">
       <div className="section-head">
-        <h2 id="saved-title" className="section-title">{visiting ? 'Saved' : 'Your mixes'}</h2>
-        {!empty && mixButton}
+        <h2 id="mixes-title" className="section-title">Mixes</h2>
+        <button type="button" className="build-mix" onClick={() => navigate('Sounds')}>
+          <AudioLines size={18} aria-hidden="true" /> Mix sounds
+        </button>
       </div>
-      {empty && (
-        <div className="empty-saved">
-          <div className="saved-prints" aria-hidden="true">
-            {samples.map(scene => <img key={scene.id} src={scene.thumbnail} draggable={false} alt="" />)}
-            <Heart size={21} fill="currentColor" />
-          </div>
-          <h3>Keep your <em>favourites</em> close</h3>
-          <p>Tap the heart on a scene or save a mix to find it here.</p>
-          <div className="saved-actions">
-            <button type="button" onClick={() => navigate('Scenes')}><Mountain size={18} aria-hidden="true" /> Explore scenes</button>
-            {mixButton}
-          </div>
+      {empty ? (
+        <div className="empty-mixes">
+          <BookmarkPlus size={24} aria-hidden="true" />
+          <p>Choose sounds below, then tap <strong>Save mix</strong> in the player.</p>
         </div>
-      )}
-      {presets.length > 0 && (
-        <>
-          {visiting && total > 1 && <h3 className="saved-heading" id="saved-mixes">Your mixes <span>{presets.length}</span></h3>}
-          <div className="mix-list" role="list" aria-labelledby={visiting && total > 1 ? 'saved-mixes' : 'saved-title'}>
-            {presets.map(preset => (
-              <MixCard key={preset.id} preset={preset} current={currentId === preset.id} {...actions} />
-            ))}
-          </div>
-        </>
-      )}
-      {scenes.length > 0 && (
-        <>
-          {total > 1 && <h3 className="saved-heading" id="saved-scenes">Scenes <span>{scenes.length}</span></h3>}
-          <div className={scenes.length === 1 ? 'single-scene' : 'mix-row scene-row expanded'}
-            role="list" aria-labelledby={total > 1 ? 'saved-scenes' : 'saved-title'}>
-            {scenes.map(scene => (
-              <SceneCard key={scene.preset.id} scene={scene} artwork={sceneArt[scene.id]} current={currentId === scene.preset.id}
-                playing={actions.isPlaying} onPlay={actions.onPlay} onFavorite={onFavorite} saved detailed={scenes.length === 1} />
-            ))}
-          </div>
-        </>
+      ) : (
+        <div className="mix-list" role="list" aria-labelledby="mixes-title">
+          {presets.map(preset => (
+            <MixCard key={preset.id} preset={preset} current={currentId === preset.id} {...actions} />
+          ))}
+        </div>
       )}
     </section>
   );

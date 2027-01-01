@@ -40,8 +40,9 @@ Use the URLs Vite returns for each file, since the production filenames
 include independent content hashes. `Landscape.tsx` uses thumbnails for the
 shelf and switches between portrait and wide artwork for every scene.
 Explore omits the featured scene in its compact view. The saved ID list
-preserves the order of heart taps. Both Explore and Saved use the most
-recent first, with only one gallery mounted at a time.
+preserves the order of heart taps. Explore shows the most recent first.
+Opening Mixes replaces the gallery with the custom mix list. Favourites
+never create extra mix entries.
 The expanded gallery uses the wide compositions. Its filters read enabled
 sound IDs from presets. When stepping between scenes, App checks the
 selected preset against each live layer's tuning and volume. The transport
@@ -163,6 +164,9 @@ media card. After changing a painting, run `node scripts/render-albums.mjs`
 and check the subject is visible at 48px in a circle.
 Stop clears the metadata and handlers.
 The system player has no seek bar because soundscapes run continuously.
+The APK requests the system media volume panel with `ADJUST_SAME` and
+`FLAG_SHOW_UI`. Both notification and session actions stay native, leaving
+master volume, layer balance and playback state alone.
 
 Previous and Next move through scenes and then saved mixes. During remote
 navigation, a temporary map in App keeps each mix’s live levels, tuning

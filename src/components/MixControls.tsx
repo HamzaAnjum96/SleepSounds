@@ -31,7 +31,7 @@ const LayerRow = memo(function LayerRow({
 }) {
   const Icon = SOUND_GLYPHS[sound.id] ?? AudioLines;
   return (
-    <div className="layer-row" data-cat={sound.category}>
+    <div className="layer-row" data-cat={sound.category} data-layer-id={sound.id}>
       <span className="layer-icon" aria-hidden="true"><Icon size={21} /></span>
       <div className="layer-main">
         <div className="layer-head">

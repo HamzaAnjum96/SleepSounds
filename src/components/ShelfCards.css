@@ -1,85 +1,29 @@
-/* Reserve the scroll margin above Saved so the last preview button
-   cannot peek out from under the pinned header. */
-.feature + #Saved { margin-top: 24px; }
-
-/* Fanned prints use the same bundled miniatures as the scene gallery. */
-.collection .empty-saved {
-  padding-block: clamp(12px, 8svh, 106px) 12px;
-  background: radial-gradient(ellipse min(49%, 260px) 160px at 50% 35%, #376f932e, transparent);
-}
-.saved-prints {
-  position: relative;
-  height: clamp(112px, 22svh, 222px);
-  max-width: 98%;
-  aspect-ratio: 1.56;
-  margin: 0 auto 16px;
-  color: var(--accent);
-}
-.saved-prints img {
-  position: absolute;
-  inset: 0 22% 13%;
-  width: 56%;
-  height: 87%;
-  object-fit: cover;
-  object-position: center 20%;
-  border-radius: 14%;
-  border: 1px solid #c8edf976;
-  box-shadow: 0 10px 24px #0108129c;
-}
-.saved-prints img:nth-child(2) { z-index: 1; }
-.saved-prints img:first-child { transform: translate(-44%, 11%) rotate(-15deg) scale(.9); }
-.saved-prints img:nth-child(3) { transform: translate(44%, 11%) rotate(15deg) scale(.9); }
-.saved-prints svg {
-  position: absolute;
-  z-index: 2;
-  bottom: 2%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 21%;
-  height: auto;
-  padding: 5%;
-  background: linear-gradient(145deg,#e9fcff,#a5e9d9);
-  color: #103344;
-  box-shadow: 0 4px 18px #04192b80;
-  border-radius: 50%;
-}
-.collection .empty-saved h3 {
-  font-size: clamp(1.6rem, 7vw, 2.3rem);
-  margin-block: 14px 10px;
-  letter-spacing: -.025em;
-  text-wrap: balance;
-}
-.collection .empty-saved p { font-size: .93rem; text-wrap: balance; }
-.saved-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 25px; }
-.collection .saved-actions button, .collection .build-mix {
+/* Keep the preview controls above the sticky header when opening Mixes. */
+.feature + #Mixes { margin-top: 24px; }
+.collection .build-mix {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
   font-size: .88rem;
   font-weight: 700;
-  margin: 0;
-  border-radius: 99px;
-  padding: 8px clamp(12px, 4vw, 23px);
-  min-height: 48px;
+  min-height: 44px;
   color: var(--accent);
 }
-.collection .saved-actions button:first-child { background: var(--accent); color: var(--bg); }
-.section-head .build-mix { min-height: 44px; padding-inline: 0; }
-.collection .saved-heading {
+.empty-mixes {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 1rem;
-  font-weight: 650;
-  margin: 20px 0 12px;
+  gap: 14px;
+  align-items: center;
+  padding: 18px;
+  max-width: 32rem;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: linear-gradient(120deg, #192b40, #101c2f);
+  font-size: .91rem;
+  color: var(--text-secondary);
+  text-wrap: balance;
 }
-.collection .saved-heading span { color: var(--text-secondary); font-size: .85em; font-weight: 500; }
-.collection .mix-list + .saved-heading { margin-top: 28px; }
-.collection .mix-row {
-  --card-width: calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns));
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8rem, var(--card-width))), 1fr));
-}
+.empty-mixes svg { flex: none; color: var(--accent); }
+.empty-mixes strong { color: var(--text-primary); font-weight: 650; white-space: nowrap; }
 /* Separate transport and edit controls. Width adapts to both long names
    and large system type without reducing the size of any touch targets. */
 .mix-list {
@@ -234,61 +178,14 @@
   .mix-tools .mix-del:hover { color: #ffb8b8; }
   .edit-actions button[type=submit]:enabled:hover { background: #e3fff7; }
 }
-/* Give a single scene the same footprint as a saved mix. Keep its
-   playback and favourite buttons separate, with space for larger type. */
-.single-scene { max-width: 28rem; }
-.single-scene .scene-card {
-  display: grid;
-  grid-template-columns: clamp(58px, 17vw, 76px) minmax(0, 1fr);
-  gap: clamp(10px, 3vw, 16px);
-  align-items: center;
-  aspect-ratio: auto;
-  min-height: 0;
-  padding: 10px;
-  padding-inline-end: 55px;
-  background: linear-gradient(120deg, #1c2c42, #111d30);
-}
-.single-scene .scene-card::before { content: none; }
-.single-scene .scene-cover {
-  position: static;
-  grid-area: 1 / 1;
-  height: auto;
-  aspect-ratio: 1;
-  border-radius: 13px;
-}
-.single-scene .scene-card .scene-action {
-  display: grid;
-  grid-area: 1 / 1;
-  place-self: center;
-  width: 32px;
-  height: 32px;
-  background: #030c1a8c;
-  backdrop-filter: none;
-}
-.single-scene .scene-status { display: none; }
-.single-scene .scene-info { display: grid; gap: 5px; }
-.single-scene .scene-name { margin: 0; font-size: 1rem; }
-.single-scene .scene-description { font-size: .8rem; color: var(--text-secondary); }
-.single-scene .card-heart {
-  inset-inline-end: 6px;
-  top: 50%;
-  translate: 0 -50%;
-  width: 44px;
-  height: 44px;
-  background: none;
-}
 @media (max-width: 615px) {
   .mix-card .mix-name { font-size: 1rem; }
   .mix-card .mix-count { font-size: .78rem; }
 }
 @media (max-height: 680px) {
-  .collection .empty-saved { padding-top: 6px; }
-  .collection .saved-prints { height: 112px; margin-bottom: 4px; }
-  .saved-actions { margin-top: 16px; }
   .mix-edit h3 { min-height: 74px; }
 }
 @media (max-width: 380px) {
-  .collection .saved-actions button { padding-inline: 10px; gap: 6px; font-size: .82rem; }
   .edit-actions button[type=submit] { flex-grow: 2; padding-inline: 6px; }
   .mix-card .mix-name { font-size: .94rem; }
 }

@@ -1,7 +1,7 @@
 /* The entire tile outside the two controls is its toggle. */
 .sound-card,
 .sb-panel {
-  --card-accent: var(--accent, #bdf5e5);
+  --card-accent: var(--glyph-color);
   --library-text: #f1f6f9;
   --library-muted: #b4c6d7;
   --library-line: rgb(173 209 229 / 16%);
@@ -11,14 +11,19 @@
   container-type: inline-size;
 }
 
-:where(.sound-card, .sound-editor-inline) { --glyph-color: #9dcff8; }
-:where(.sound-card, .sound-editor-inline)[data-cat="Air"]      { --glyph-color: #b9d8e9; }
-:where(.sound-card, .sound-editor-inline)[data-cat="Fire"]     { --glyph-color: #ffc4a4; }
-:where(.sound-card, .sound-editor-inline)[data-cat="Wildlife"] { --glyph-color: #aadfc7; }
-:where(.sound-card, .sound-editor-inline)[data-cat="Earth"]    { --glyph-color: #aedbc4; }
-:where(.sound-card, .sound-editor-inline)[data-cat="Cozy"]     { --glyph-color: #e0caaf; }
-:where(.sound-card, .sound-editor-inline)[data-cat="Noise"]    { --glyph-color: #c1bde9; }
-:where(.sound-card, .sound-editor-inline)[data-cat="Urban"]    { --glyph-color: #b6c7dc; }
+/* The same glyph travels from the tile to the editor and Now Playing. */
+[data-cat="Water"]    { --glyph-color: #9dcff8; }
+[data-cat="Air"]      { --glyph-color: #b9d8e9; }
+[data-cat="Fire"]     { --glyph-color: #ffc4a4; }
+[data-cat="Wildlife"] { --glyph-color: #aadfc7; }
+[data-cat="Earth"]    { --glyph-color: #aedbc4; }
+[data-cat="Cozy"]     { --glyph-color: #e0caaf; }
+[data-cat="Noise"]    { --glyph-color: #c1bde9; }
+[data-cat="Urban"]    { --glyph-color: #b6c7dc; }
+/* Only the draggable tiles use data-sound-id. */
+[data-sound-id="white-noise"], [data-layer-id="white-noise"] { --glyph-color: #e4e8f4; }
+[data-sound-id="pink-noise"],  [data-layer-id="pink-noise"]  { --glyph-color: #efb6d3; }
+[data-sound-id="brown-noise"], [data-layer-id="brown-noise"] { --glyph-color: #d8b295; }
 
 .sound-card {
   position: relative;
@@ -39,9 +44,11 @@
   -webkit-touch-callout: none;
 }
 .sound-card.active {
-  border-color: rgb(189 245 229 / 54%);
-  background: radial-gradient(90% 110% at 60% 0%, #397c766e, transparent), #10252e;
-  box-shadow: inset 0 1px 0 rgb(189 245 229 / 9%), 0 4px 18px rgb(0 0 0 / 12%);
+  border-color: color-mix(in srgb, var(--card-accent) 62%, transparent);
+  background:
+    radial-gradient(90% 110% at 60% 0%, color-mix(in srgb, var(--card-accent) 18%, transparent), transparent),
+    color-mix(in srgb, var(--card-accent) 10%, #0b101a);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--card-accent) 9%, transparent), 0 4px 18px rgb(0 0 0 / 12%);
 }
 .sound-card-toggle {
   flex: 1;
@@ -100,7 +107,6 @@
 .sound-card.active .card-icon {
   width: 25px;
   height: 25px;
-  color: var(--card-accent);
 }
 .sound-card.active .sound-card-toggle { gap: 6px; padding-block-end: 0; }
 .card-title {
@@ -131,7 +137,7 @@
 .card-loader {
   width: 14px;
   height: 14px;
-  border: 2px solid rgb(189 245 229 / 24%);
+  border: 2px solid color-mix(in srgb, currentColor 24%, transparent);
   border-top-color: currentColor;
   border-radius: 50%;
   animation: card-loading .9s linear infinite;
@@ -155,7 +161,7 @@
 .card-editor-icon svg { width: 18px; height: 18px; }
 .card-editor-icon.active {
   color: var(--card-accent);
-  background-color: rgb(189 245 229 / 9%);
+  background-color: color-mix(in srgb, currentColor 9%, transparent);
 }
 .card-grip {
   inset-inline: 5px auto;
@@ -220,8 +226,8 @@
 /* Inline sound editor. The available width is the full row inside either
    the phone grid or a desktop layout alongside the player. */
 .sounds-grid .sound-editor-inline {
-  border-color: rgb(184 223 244 / 19%);
-  background: linear-gradient(125deg, #132536, #0d1828 60%, #101d2c);
+  border-color: color-mix(in srgb, var(--glyph-color) 25%, transparent);
+  background: linear-gradient(125deg, color-mix(in srgb, var(--glyph-color) 9%, #0d1828), #0d1828 60%, #101d2c);
   box-shadow: inset 0 1px 0 rgb(211 244 255 / 4%);
 }
 .sb-panel { display: grid; gap: 14px; }
@@ -279,11 +285,10 @@
 .sb-variant-label { font-weight: 600; }
 .sb-variant.active {
   color: var(--card-accent);
-  border-color: rgb(189 245 229 / 56%);
-  background: linear-gradient(125deg, #bdf5e51e, #bdf5e50f);
-  box-shadow: inset 0 1px 0 #c8f7fb12;
+  border-color: color-mix(in srgb, currentColor 62%, transparent);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 7%, transparent);
 }
-.sb-variant.active .sb-variant-mark { color: inherit; }
 .sb-finetune {
   border-top: 1px solid var(--library-line);
   border-radius: 0;
@@ -340,17 +345,18 @@
     background-color: #102035;
   }
   .sound-card-toggle:hover .card-icon { transform: translateY(-1px); }
-  .card-editor-icon:hover, .sb-icon-btn:hover, .sb-variant:not(.active):hover {
+  .card-editor-icon:not(.active):hover, .sb-icon-btn:hover, .sb-variant:not(.active):hover {
     color: var(--library-text);
     background-color: rgb(225 234 255 / 8%);
   }
-  .sb-play-btn:hover { background-color: #d7faf0; }
+  .sb-play-btn:hover { background-color: color-mix(in srgb, var(--card-accent) 70%, white); }
   .sb-finetune:hover { color: var(--card-accent); }
 }
 .sound-card button:focus-visible, .sb-panel button:focus-visible, .sb-panel:focus-visible {
   outline: 2px solid var(--card-accent);
   outline-offset: -3px;
 }
+.sound-card input:focus-visible, .sb-panel input:focus-visible { outline-color: var(--card-accent); }
 .sound-card .sound-card-toggle:focus-visible { outline: none; }
 .sound-card:has(.sound-card-toggle:focus-visible) {
   outline: 2px solid var(--card-accent);
@@ -408,8 +414,6 @@
     color: #b8c6da;
   }
   .library .sound-editor-inline {
-    border-color: rgb(184 223 244 / 16%);
-    background: linear-gradient(175deg, #16273a, #0f1a29 68%);
     padding: clamp(14px,4vw,22px);
   }
   .library .sb-panel, .library .sb-row {
@@ -417,7 +421,6 @@
   }
   .library .sb-variant { min-height: 46px; border-radius: 14px; }
   .library .sb-variant:not(.active) { background: #c4e3ff08; border-color: #c4e3ff18; }
-  .library .sb-variant.active { background: #bdf5e521; border-color: #bdf5e5a6; }
 }
 @media (max-width: 760px) and (pointer: fine) and (hover: hover) {
   .library .cat-filters { flex-wrap: wrap; overflow-x: visible; }

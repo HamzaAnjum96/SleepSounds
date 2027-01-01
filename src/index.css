@@ -172,15 +172,6 @@ button {
   cursor: pointer;
 }
 
-.sound-card, .layer-row { --cat: 123,167,232; }  /* default: accent blue */
-[data-cat="Fire"]     { --cat: 224,158,96; }
-[data-cat="Air"]      { --cat: 159,196,216; }
-[data-cat="Earth"]    { --cat: 163,179,138; }
-[data-cat="Noise"]    { --cat: 170,156,196; }
-[data-cat="Urban"]    { --cat: 143,161,184; }
-[data-cat="Wildlife"] { --cat: 143,191,154; }
-[data-cat="Cozy"]     { --cat: 209,166,114; }
-
 /* Immersive shell */
 #root, .app { height: 100%; }
 .app {
@@ -359,7 +350,7 @@ nav button[aria-current]::after {
   backdrop-filter: blur(17px);
 }
 .feature-like[aria-pressed=true], .mp-save:active { color: var(--accent); border-color: #bdf5e570; }
-.section, .app-footer, .cookie-notice, .install-row {
+.section, .app-footer, .cookie-notice {
   margin-inline: var(--edge);
   scroll-margin-top: calc(var(--head) + env(safe-area-inset-top) + 24px);
 }
@@ -392,7 +383,7 @@ nav button[aria-current]::after {
 .browse-actions .round { width: 40px; height: 40px; background: #e6edff0a; border-color: #eff3ff40; }
 .browse-actions svg { width: 19px; height: 19px; }
 [dir="rtl"] .browse-actions svg { transform: rotate(180deg); }
-.scene-row, .mix-row {
+.scene-row {
   --columns: 5;
   --gap: clamp(14px, 1.48vw, 26px);
   display: grid;
@@ -497,46 +488,10 @@ nav button[aria-current]::after {
   .scene-card:hover .scene-action { color: var(--ink); background: var(--accent); }
   .mix-card:hover { border-color: var(--accent-line); }
 }
-/* Saved scene and custom mix shelf */
-.fav { position: relative; }
-.fav .scene-item { height: 100%; }
-.remove-fav {
-  position: absolute;
-  top: 7px;
-  inset-inline-end: 7px;
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  background: #080e1d91;
-  border-radius: 50%;
-}
+/* Custom mixes */
 .mix-card { padding: 0; border: 1px solid var(--line); }
 .mix-card-body { text-align: start; width: 100%; height: 100%; padding: 16px; justify-content: end; }
 .mix-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.collection.empty { min-height: calc(95svh - var(--head) - 44px); }
-.empty-saved {
-  display: flex;
-  flex-direction: column;
-  text-align: center;
-  align-items: center;
-  color: var(--text-secondary);
-  padding-block: clamp(18px, 12vh, 160px);
-}
-.empty-mark {
-  display: grid;
-  place-items: center;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  background: var(--accent-tint);
-  color: var(--accent);
-  box-shadow: 0 0 65px var(--accent-tint);
-}
-.empty-saved h3 { font: 430 clamp(1.7rem, 2.5vw, 2.3rem)/1.15 var(--font-display); color: white; margin: 26px 0 10px; }
-.empty-saved p { max-width: 32ch; font-size: .96rem; }
-.empty-saved button { margin-top: 28px; color: var(--accent); font-weight: 650; padding-inline: 22px; border-radius: 30px; min-height: 46px; border: 1px solid var(--accent-line); }
 /* Library */
 .library { min-height: calc(75svh - var(--head)); }
 .cat-filters {
@@ -573,13 +528,13 @@ nav button[aria-current]::after {
   scroll-margin-top: calc(var(--head) + 20px);
 }
 .sound-card { scroll-margin-top: calc(var(--head) + 16px); }
-.app-footer, .footer-meta, .footer-rest, .install-row, .cookie-notice, .cookie-actions {
+.app-footer, .footer-meta, .footer-rest, .cookie-notice, .cookie-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 14px;
 }
-.install-row, .cookie-notice {
+.cookie-notice {
   margin-top: 26px;
   background: #131c2c;
   border-radius: 16px;
@@ -587,7 +542,7 @@ nav button[aria-current]::after {
   color: #d9e1f4;
   font-size: .88rem;
 }
-.install-action, .cookie-ok { color: var(--accent); font-weight: 700; min-height: 44px; }
+.cookie-ok { color: var(--accent); font-weight: 700; min-height: 44px; }
 .cookie-link, .footer-meta a {
   display: inline-flex;
   align-items: center;
@@ -605,6 +560,7 @@ nav button[aria-current]::after {
 }
 .cookie-actions { margin-inline-start: auto; }
 .app-footer {
+  container-type: inline-size;
   margin-top: 45px;
   padding-block: 26px 12px;
   border-top: 1px solid var(--line);
@@ -614,6 +570,82 @@ nav button[aria-current]::after {
 }
 .footer-rest { font-size: 1.45rem; gap: 6px; }
 .footer-rest svg { width: 22px; margin-top: -4px; }
+/* The install offer takes the place of the footer wordmark. */
+.install-row + .footer-rest { display: none; }
+.install-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: min(100%, 24rem);
+  padding-block: 12px;
+  padding-inline: 14px 5px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(112deg, #192b40, #101c2f);
+}
+.install-icon {
+  flex: none;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px #ffffff1c;
+  margin-inline-end: 8px;
+}
+.install-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+  margin-inline-end: 4px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.install-text strong {
+  display: block;
+  font-size: 1rem;
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.install-text svg { display: inline; vertical-align: text-bottom; }
+.install-action, .install-dismiss {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: var(--r-full);
+}
+.install-action {
+  background: var(--accent);
+  color: var(--ink);
+  font-size: .9rem;
+  font-weight: 750;
+  padding: 6px clamp(14px, 4vw, 21px);
+}
+.install-dismiss { display: grid; place-items: center; }
+@media (hover: hover) {
+  .install-action:hover { background: #e3fff7; }
+  .install-dismiss:hover { background: #ffffff12; color: white; }
+}
+@media (max-width: 760px) {
+  .app-footer:has(.install-row) {
+    flex-direction: column;
+    margin-top: 26px;
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+/* Measure the available space in text units. At large type sizes give
+   the title and the button their own lines before words break apart. */
+@container (max-width: 17.5rem) {
+  .install-icon { display: none; }
+}
+@container (max-width: 13rem) {
+  .install-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 14px;
+    row-gap: 10px;
+  }
+  .install-dismiss { grid-area: 1 / 2; align-self: start; }
+  .install-action { grid-column: 1 / -1; }
+  .footer-sep:has(+ .footer-version) { display: none; }
+  .footer-version { flex-basis: 100%; text-align: center; }
+}
 /* Floating transport and transient controls */
 .mini-player, .toast {
   position: fixed;
@@ -689,7 +721,7 @@ nav button[aria-current]::after {
 .timer-done { margin-top: 20px; min-height: 44px; width: 100%; color: var(--accent); font-weight: 650; border-radius: 26px; background: var(--accent-tint); }
 @media (max-width: 1160px) {
   :root { --edge: 4.8vw; }
-  .scene-row, .mix-row { --columns: 4; }
+  .scene-row { --columns: 4; }
   .sounds-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .utilities { gap: 9px; }
   nav { gap: 26px; }
@@ -697,7 +729,7 @@ nav button[aria-current]::after {
   .feature h2.long-name { font-size: 3.7rem; }
 }
 @media (max-width: 920px) {
-  .scene-row, .mix-row { --columns: 3; }
+  .scene-row { --columns: 3; }
   .sounds-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .top-timer span { display: none; }
   .top-timer { min-width: 44px; padding-inline: 10px; }
@@ -736,7 +768,7 @@ nav button[aria-current]::after {
   .top-timer { background: transparent; border: 0; backdrop-filter: none; padding-inline: 6px; }
   .top-timer span { display: inline; font-size: .85rem; }
   .utilities { gap: 6px; }
-  .scene-row, .mix-row { --columns: 2; --gap: 13px; }
+  .scene-row { --columns: 2; --gap: 13px; }
   .scene-row:not(.expanded) {
     grid-auto-columns: min(45vw, 225px);
     margin-inline: calc(0px - var(--edge));
@@ -822,7 +854,7 @@ nav button[aria-current]::after {
 }
 @media (max-width: 390px) {
   .scene-name { font-size: .95rem; }
-  .scene-row.expanded .scene-action, .mix-row .scene-action { display: none; }
+  .scene-row.expanded .scene-action { display: none; }
   .feature-mood { column-gap: 2.5vw; }
   .feature-mood span { gap: 4px; }
   .moon { font-size: clamp(26px, 1.85rem, 33px); }
