@@ -160,27 +160,85 @@ it('keeps the body of Steady more centred than the fine spray', () => {
   expect(spray).toBeGreaterThan(-.1);
 });
 
-it('movement changes rainfall over seconds without large volume surges', () => {
-  function spread(movement: number) {
-    seedRandom(228);
-    const voice = new RainVoice(32000, random);
-    const left = new Float32Array(128), right = new Float32Array(128);
-    const settings = { ...tuning, movement };
-    const levels: number[] = [];
-    for (let second = 0; second < 24; second++) {
-      let energy = 0;
-      for (let block = 0; block < 250; block++) {
-        voice.render(left, right, settings);
-        for (let i = 0; i < left.length; i++) energy += left[i] ** 2 + right[i] ** 2;
+// Compare one-second levels in stereo and folded to a single speaker.
+// The slow wash should stay level even when nearby drops land in groups.
+function rainLevels(settings: Record<string, number>) {
+  seedRandom(228);
+  const voice = new RainVoice(32000, random);
+  const left = new Float32Array(128), right = new Float32Array(128);
+  const stereo: number[] = [], mono: number[] = [], balance: number[] = [];
+  for (let second = 0; second < 25; second++) {
+    let l = 0, r = 0, sum = 0;
+    for (let block = 0; block < 250; block++) {
+      voice.render(left, right, settings);
+      for (let i = 0; i < left.length; i++) {
+        l += left[i] ** 2;
+        r += right[i] ** 2;
+        sum += (left[i] + right[i]) ** 2;
       }
-      levels.push(10 * Math.log10(energy / 64000));
     }
-    levels.sort((a, b) => a - b);
-    return levels[22] - levels[1];
+    if (!second) continue;
+    stereo.push(10 * Math.log10((l + r) / 64000));
+    mono.push(10 * Math.log10(sum / 128000));
+    balance.push(10 * Math.log10(l / r));
   }
-  const normal = spread(tuning.movement);
-  expect(normal).toBeGreaterThan(spread(0) + .5);
-  expect(normal).toBeLessThan(3.8);
+  return { stereo, mono, balance };
+}
+
+it.each(SOUND_EDITOR_MODELS.rain.variants!)(
+  '$name keeps the wash steady in stereo and mono', ({ values }) => {
+    const { stereo, mono } = rainLevels({ ...tuning, ...values });
+    for (const levels of [stereo, mono]) {
+      levels.sort((a, b) => a - b);
+      expect(levels[22] - levels[1]).toBeLessThan(1.2);
+    }
+  },
+);
+
+// A single loud tap can hide in a perfectly even one-second average.
+// Compare short bursts with the typical 4 ms energy of this same clip.
+function tapLevels(pcm: Float32Array) {
+  const energy: number[] = [];
+  const length = 192 * 2;
+  for (let i = 0; i + length <= pcm.length; i += length / 2) {
+    let sum = 0;
+    for (let j = i; j < i + length; j++) sum += pcm[j] ** 2;
+    energy.push(sum);
+  }
+  energy.sort((a, b) => a - b);
+  const median = energy[Math.floor(energy.length / 2)];
+  const at = (p: number) => 10 * Math.log10(energy[Math.floor(p * (energy.length - 1))] / median);
+  return { loud: at(.999), peak: at(1) };
+}
+
+it.each(SOUND_EDITOR_MODELS.rain.variants!)('$name keeps individual taps audible and gentle', ({ values }) => {
+  const { loud, peak } = tapLevels(liveRain({ ...tuning, ...values }));
+  expect(loud).toBeGreaterThan(1.5);
+  expect(loud).toBeLessThan(6.5);
+  expect(peak).toBeLessThan(8.5);
+});
+
+it('softness tames the loudest drops while keeping the level close', () => {
+  const sharp = liveRain({ ...tuning, softness: 0 });
+  const soft = liveRain({ ...tuning, softness: 1 });
+  expect(tapLevels(sharp).loud - tapLevels(soft).loud).toBeGreaterThan(1);
+  expect(Math.abs(measure(sharp).db - measure(soft).db)).toBeLessThan(2);
+});
+
+it('zero width centres both runoff and spray', () => {
+  const roof = SOUND_EDITOR_MODELS.rain.variants!.find(v => v.name === 'On a Roof')!;
+  const mono = liveRain({ ...tuning, ...roof.values, space: 0 });
+  expect(measure(mono).correlation).toBeCloseTo(1, 7);
+});
+
+it('maximum movement relocates drops without turning the rain up and down', () => {
+  const still = rainLevels({ ...tuning, movement: 0 });
+  const moving = rainLevels({ ...tuning, movement: 1 });
+  const difference = (a: number[], b: number[]) =>
+    a.reduce((sum, x, i) => sum + Math.abs(x - b[i]), 0) / a.length;
+  expect(difference(still.balance, moving.balance)).toBeGreaterThan(.05);
+  expect(difference(still.stereo, moving.stereo)).toBeLessThan(.2);
+  expect(Math.max(...moving.stereo) - Math.min(...moving.stereo)).toBeLessThan(1.3);
 });
 
 it('Puddles plays with comparable level and width in fallback', async () => {

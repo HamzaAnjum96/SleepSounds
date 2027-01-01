@@ -12,6 +12,17 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.16.0
+
+- Rain keeps a steady background. Movement changes where small groups of
+  drops land and how they scatter. All eight presets have gentler hits.
+- Rain → Fine-tune now starts with Intensity, Softness and Close drops.
+  Raise Softness to blend the taps together or turn Close drops down to
+  zero for distant rain. Saved mixes keep their existing values.
+- Compared each preset with a field recording. Rainfall carries more low
+  sound through the roof, Light Rain has a finer spray and Puddles loses
+  the rising bubble sound. See the [sources and measurements](docs/research/starlight-016-rain.md).
+
 ### 0.15.0
 
 - Fireside brightens more slowly. The main glow now averages 2.8 seconds

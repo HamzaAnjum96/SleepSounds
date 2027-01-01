@@ -180,37 +180,42 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
     {
       label: 'rainfall',
       params: [
-        { key: 'intensity', label: 'intensity',  min: 0, max: 1, step: 0.01, def: 0.48 },
-        { key: 'heaviness', label: 'heaviness',  min: 0, max: 1, step: 0.01, def: 0.42 },
-        { key: 'surface',   label: 'surface',    min: 0, max: 1, step: 0.01, def: 0.55 },
-        { key: 'bed',       label: 'background',  min: 0, max: 1, step: 0.01, def: 0.62 },
+        { key: 'intensity', label: 'intensity', min: 0, max: 1, step: 0.01, def: 0.48 },
+        { key: 'softness', label: 'softness', min: 0, max: 1, step: 0.01, def: 0.68 },
+        { key: 'drops', label: 'close drops', min: 0, max: 1, step: 0.01, def: 0.07 },
+      ],
+    },
+    {
+      label: 'texture',
+      params: [
+        { key: 'bed', label: 'background', min: 0, max: 1, step: 0.01, def: 0.62 },
+        { key: 'heaviness', label: 'drop size', min: 0, max: 1, step: 0.01, def: 0.42 },
+        { key: 'surface', label: 'wetness', min: 0, max: 1, step: 0.01, def: 0.55 },
       ],
     },
     {
       label: 'character',
       params: [
-        { key: 'drops',    label: 'drops',     min: 0, max: 1, step: 0.01, def: 0.07 },
-        { key: 'movement', label: 'movement',  min: 0, max: 1, step: 0.01, def: 0.22 },
-        { key: 'space',    label: 'space',     min: 0, max: 1, step: 0.01, def: 0.18 },
-        { key: 'metallic', label: 'metallic',  min: 0, max: 1, step: 0.01, def: 0 },
+        { key: 'movement', label: 'movement', min: 0, max: 1, step: 0.01, def: 0.22 },
+        { key: 'space', label: 'stereo width', min: 0, max: 1, step: 0.01, def: 0.18 },
+        { key: 'metallic', label: 'metal ring', min: 0, max: 1, step: 0.01, def: 0 },
       ],
     },
   ], variants: vlist(
-    // Open air first, then four surfaces. All have fine spray and wet
-    // impacts. The surface presets bring out the longer, resonant tails.
-    ['Drizzle',     { intensity: 0.32, heaviness: 0.30, surface: 0.55, bed: 0.85, drops: 0.06, movement: 0.30 }, 'mist'],
+    // Soft, even rain in open air, then four distinct surfaces.
+    ['Drizzle',     { softness: 0.84, intensity: 0.31, heaviness: 0.23, surface: 0.55, bed: 0.88, drops: 0.08, movement: 0.35, space: 0.31 }, 'mist'],
     // Very sparse, intermittent light rain — a thin wash with soft, far patter.
-    ['Light Rain',  { intensity: 0.18, heaviness: 0.22, surface: 0.55, bed: 0.50, drops: 0.08, movement: 0.40, space: 0.20 }, 'drop1'],
+    ['Light Rain',  { softness: 0.79, intensity: 0.17, heaviness: 0.18, surface: 0.51, bed: 0.53, drops: 0.05, movement: 0.40, space: 0.20 }, 'drop1'],
     ['Steady', {}, 'drop2'],
-    ['Downpour',    { intensity: 0.92, heaviness: 0.72, surface: 0.42, drops: 0.13, movement: 0.55, space: 0.35 }, 'drop3'],
+    ['Downpour',    { softness: 0.62, intensity: 0.87, heaviness: 0.86, surface: 0.42, drops: 0.18, movement: 0.55, space: 0.44 }, 'drop3'],
     // Wooden roof — muffled, body-heavy taps, almost no metal ring.
-    ['On a Roof',   { surface: 0.30, heaviness: 0.65, intensity: 0.62, drops: 0.55, bed: 0.80, space: 0.48, movement: 0.25, metallic: 0.05 }, 'roof'],
+    ['On a Roof',   { softness: 0.70, surface: 0.30, heaviness: 0.74, intensity: 0.62, drops: 0.55, bed: 0.73, space: 0.48, movement: 0.25, metallic: 0.05 }, 'roof'],
     // Glass — brighter taps, roomy, a touch of ring (you're indoors looking out).
-    ['At a Window', { surface: 0.40, heaviness: 0.40, intensity: 0.50, drops: 0.55, bed: 0.66, space: 0.62, movement: 0.28, metallic: 0.30 }, 'window'],
-    // Corrugated tin — sharp, bright, ringing pings on purpose.
-    ['Tin Roof',    { surface: 0.15, heaviness: 0.42, intensity: 0.60, drops: 0.62, bed: 0.55, space: 0.40, movement: 0.30, metallic: 0.72 }, 'tin'],
-    // Open water, with short rising ripples as the larger drops land.
-    ['Puddles',     { surface: 0.97, heaviness: 0.48, intensity: 0.43, drops: 0.38, bed: 0.51, space: 0.42, movement: 0.38 }, 'puddles'],
+    ['At a Window', { softness: 0.73, surface: 0.40, heaviness: 0.50, intensity: 0.48, drops: 0.55, bed: 0.67, space: 0.62, movement: 0.28, metallic: 0.30 }, 'window'],
+    // Corrugated tin — a short muted ring behind the spray.
+    ['Tin Roof',    { softness: 0.82, surface: 0.15, heaviness: 0.47, intensity: 0.59, drops: 0.62, bed: 0.59, space: 0.40, movement: 0.30, metallic: 0.79 }, 'tin'],
+    // Open water, with a second layer of spray after each splash.
+    ['Puddles',     { softness: 0.81, surface: 0.97, heaviness: 0.58, intensity: 0.40, drops: 0.38, bed: 0.54, space: 0.42, movement: 0.38 }, 'puddles'],
   ) },
   ocean: { label: 'Ocean', mode: 'simple', groups: simpleGroup(
     { key: 'waveSize', label: 'wave size', def: 0.40 },

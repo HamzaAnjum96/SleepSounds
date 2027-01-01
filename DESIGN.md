@@ -1,6 +1,6 @@
 # Design
 
-## Starlight 0.15.0
+## Starlight 0.16.0
 
 **Start with the place.** Northern Lights fills the opening view. Each of the
 sixteen scenes pairs a sound mix with an original AI-generated landscape.
@@ -30,6 +30,12 @@ playback status and Save mix. A heart saves the featured scene. The sleep
 timer can be set before playback. The same player opens from the bottom
 on narrow screens and in a centred dialog on wider screens. Keep keyboard
 focus in the dialog until it closes.
+
+**Rain controls.** Put Intensity, Softness and Close drops first. Listeners
+can change the character of the patter without leaving the scene. Keep the
+background level independent of Movement. Compare the roof, glass and
+open air on a single speaker as well as in stereo. See the [field recording
+comparisons](docs/research/starlight-016-rain.md).
 
 **Colour and type.** Use deep navy `#091322` under the artwork and pale mint
 `#bdf5e5` for emphasis. Newsreader sets titles and Manrope carries labels,

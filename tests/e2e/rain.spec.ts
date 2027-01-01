@@ -81,7 +81,9 @@ test('one live rain generator follows roof and window scenes and fine-tuning off
   await expect.poll(live).toEqual(preset('Downpour'));
   await page.getByRole('button', { name: 'Fine-tune' }).click();
   await page.getByRole('slider', { name: 'intensity', exact: true }).press('End');
-  await expect.poll(live).toEqual({ ...preset('Downpour'), intensity: 1 });
+  await page.getByRole('slider', { name: 'softness', exact: true }).press('End');
+  await page.getByRole('slider', { name: 'close drops', exact: true }).press('Home');
+  await expect.poll(live).toEqual({ ...preset('Downpour'), intensity: 1, softness: 1, drops: 0 });
   expect(await page.evaluate(() => (window as Traced).rainStops)).toBe(0);
   expect(await page.evaluate(() => (window as Traced).rainRenders)).toBe(0);
 });
