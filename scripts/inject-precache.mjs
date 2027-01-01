@@ -43,7 +43,7 @@ const assets = [
 if (process.env.SITE_ORIGIN) {
   const { origin, protocol } = new URL(process.env.SITE_ORIGIN);
   if (protocol !== 'https:') throw new Error('SITE_ORIGIN must use HTTPS');
-  for (const name of ['index.html', 'privacy.html', 'terms.html']) {
+  for (const name of ['index.html', 'privacy.html', 'terms.html', 'download/index.html']) {
     const file = join(DIST, name);
     const html = readFileSync(file, 'utf8').replaceAll('https://starlight.rest/', origin + '/');
     writeFileSync(file, html);
@@ -56,6 +56,10 @@ if (process.env.SITE_ORIGIN) {
 // installed clients kept serving the old bytes (the 8.3.0 missing-icons bug).
 // Content in the hash makes every byte-level change a new cache.
 const hash = createHash('sha256');
+// Release size and checksum are filled after signing. Exclude those two
+// details from the build ID so a packaged worker cannot hash its own APK.
+const download = readFileSync(join(DIST, 'download/index.html'), 'utf8');
+hash.update(download.replace(/[0-9a-f]{64}/g, '').replace(/\d+\.\d MB/g, ''));
 for (const rel of assets.slice().sort()) {
   hash.update(rel);
   hash.update('\0');

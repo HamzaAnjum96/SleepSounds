@@ -13,7 +13,7 @@
   and Evening Porch. Each has original AI-generated landscape artwork
   for wide and portrait screens. Northern Lights, Starfall, Snowfall,
   Rainfall and Ocean Night have a second painting in Now playing.
-  All scenes and all 29 custom mix covers are available offline.
+  All 46 paintings work offline. Each sound has its own cover.
 - The library offers 17 sounds. Choose Rain, Fire, Fan, Thunder, Windy Forest,
   Ocean, Wind, Underwater, White Noise, Pink Noise, Brown Noise, Train,
   Airplane, Wind Chimes, Ticking Clock, Stream or Shower.
@@ -31,6 +31,9 @@
   views, tap the picture icon to hide the clock and show only the artwork.
 
 ## Offline use and privacy
+
+[Download Starlight](https://starlight.rest/download/) has web app install
+instructions for iPhones, iPads and Android and a signed Android APK.
 
 The installed web app works offline once its files have been cached. The
 Android APK bundles those files and works offline from first launch.

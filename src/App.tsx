@@ -1142,6 +1142,9 @@ export default function App() {
               {!online && <span className="sr-only">, everything still works</span>}
             </span>
             <span className="footer-sep" aria-hidden="true">·</span>
+            <a className="footer-download" href={platform.isNative ? 'https://starlight.rest/download/' : '/download/'}
+              target="_blank" rel="noopener noreferrer">Download</a>
+            <span className="footer-sep" aria-hidden="true">·</span>
             <a
               className="footer-privacy"
               href={`${import.meta.env.BASE_URL}privacy.html`}

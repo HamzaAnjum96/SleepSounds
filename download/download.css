@@ -1,0 +1,172 @@
+:root {
+  --night: #091322;
+  --cream: #fff6e6;
+  --mint: #bdf5e5;
+  --line: #d4e5ff24;
+  --edge: clamp(1.25rem, 6vw, 5rem);
+  color-scheme: dark;
+  font: 500 100%/1.55 Manrope, system-ui, sans-serif;
+  background: var(--night);
+  color: #c2d0e1;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+body, h1, h2, p, ol { margin: 0; }
+body { overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+.wrap {
+  width: min(100%, 74rem);
+  padding-inline: max(var(--edge), env(safe-area-inset-left), env(safe-area-inset-right));
+  margin-inline: auto;
+}
+a { color: var(--mint); text-underline-offset: .18em; }
+button, summary, a { -webkit-tap-highlight-color: transparent; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+h1, h2, .logo {
+  font: 475 2.25rem/1.06 Newsreader, Georgia, serif;
+  letter-spacing: -.035em;
+  color: var(--cream);
+}
+svg:not(.logo svg) {
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+  width: 1.27em;
+  height: 1.27em;
+  flex: none;
+}
+header {
+  position: relative;
+  isolation: isolate;
+  background: #061226;
+}
+header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, #051228b3, transparent 31%, transparent 61%, var(--night)),
+    linear-gradient(90deg, #041125eb, #071322aa 33%, transparent 70%),
+    url("../src/art/ocean-night.webp") center 17% / cover;
+}
+.bar, .open, .logo, h2, .action, footer, nav, summary { display: flex; align-items: center; }
+.bar, footer { gap: .5rem; flex-wrap: wrap; justify-content: space-between; }
+.bar { padding-block: calc(env(safe-area-inset-top) + 1.25rem) 1rem; }
+.bar a, nav a { min-height: 44px; text-decoration: none; }
+.logo { font-size: clamp(1.58rem, 3vw, 2.04rem); gap: .28em; }
+.logo svg { width: 1.02em; height: 1.02em; }
+.logo span { padding-top: .17em; }
+.open {
+  font-size: .91rem;
+  font-weight: 700;
+  gap: .5em;
+  color: #fcfaf7;
+  padding: .55rem 1.1rem;
+  border: 1px solid #dce6ff40;
+  border-radius: 2rem;
+  background: #08142aa1;
+}
+.intro { padding-block: clamp(4.2rem, 9vw, 8rem) clamp(3.5rem, 7vw, 6rem); }
+h1 { font-size: clamp(3rem, 6.1vw, 5.6rem); text-wrap: balance; }
+.intro p { font-size: clamp(1rem, 1.45vw, 1.2rem); color: #e6eff9; text-wrap: balance; }
+main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(4rem, 9vw, 9rem);
+  padding-top: 1.35rem;
+  padding-bottom: 3rem;
+}
+section { position: relative; }
+section + section::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(clamp(4rem, 9vw, 9rem) / -2);
+  width: 1px;
+  background: var(--line);
+}
+h2 { gap: .35em; margin-bottom: .55rem; }
+h2 svg { color: var(--mint); font-size: .68em; margin-top: -.18em; }
+section + section h2 svg { color: #ffdc9b; }
+section > p:first-of-type { margin-bottom: 1.2rem; max-width: 39ch; text-wrap: pretty; }
+.action {
+  width: 100%;
+  gap: .55em;
+  min-height: 3.24rem;
+  padding: .7rem .88rem;
+  border-radius: 2rem;
+  background: var(--mint);
+  border: 1px solid transparent;
+  color: #081b2b;
+  text-decoration: none;
+  justify-content: center;
+  text-align: center;
+  font: 800 1rem/1.3 Manrope, system-ui, sans-serif;
+}
+#install-app { margin-bottom: .88rem; }
+.version { font-size: .85rem; font-weight: 600; color: #aabdd3; text-align: center; margin: .56rem 0 1rem; }
+.status:not(:empty) { margin: .5rem 0 1rem; color: var(--mint); }
+details { border-top: 1px solid var(--line); }
+summary { gap: .48em; font-weight: 700; color: #f6f8fa; min-height: 3.2rem; padding: .72rem .2rem .72rem 0; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: "";
+  width: .52em;
+  height: .52em;
+  margin-left: auto;
+  margin-top: -.2em;
+  border: solid var(--mint);
+  border-width: 0 1.8px 1.8px 0;
+  rotate: 45deg;
+  flex: none;
+}
+details[open] summary::after { rotate: 225deg; margin-top: .2em; }
+details p, details ol { padding-bottom: 1.16rem; font-size: .95rem; }
+ol { padding-left: 1.45rem; }
+li::marker { color: var(--mint); font-weight: 700; }
+li { padding-left: .26rem; }
+li + li { margin-top: .42rem; }
+li svg { vertical-align: -.17em; color: #ebf5ff; }
+strong { color: #f2f6ff; font-weight: 680; }
+.hash-label { font-weight: 500; color: #aabdd3; font-size: .88em; }
+code { display: block; user-select: all; font-size: .84rem; padding: .8rem; margin: 0 0 1rem; border-radius: .7rem; background: #162339; }
+footer { font-size: .88rem; color: #aabbd0; padding-bottom: calc(1.2rem + env(safe-area-inset-bottom)); }
+footer::before { content: ""; width: 100%; height: 1px; background: var(--line); margin-bottom: .6rem; }
+nav { gap: 1.5rem; }
+nav a { display: inline-flex; align-items: center; }
+@media (hover:hover) {
+  nav a:hover { text-decoration: underline; }
+  .open:hover, main:has(#install-app:not([hidden])) #download-apk:hover { background: #223a52; }
+  #install-app:hover { background: #e4fff9; }
+  summary:hover { color: var(--mint); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .action, .open { transition: background .2s, transform .18s; }
+  .action:active, .open:active { transform: scale(.98); }
+  summary::after { transition: rotate .2s; }
+}
+@media (max-width: 48rem) {
+  .wrap { max-width: 36rem; }
+  .bar { padding-block: calc(.7rem + env(safe-area-inset-top)) .75rem; }
+  .open { font-size: .85rem; padding: .5rem .86rem; }
+  .intro { padding-block: clamp(7.5rem, 32vw, 11rem) 1.8rem; }
+  h1 { font-size: clamp(2.6rem, 11vw, 3.8rem); }
+  h2 { font-size: 1.94rem; }
+  header::before {
+    background:
+      linear-gradient(180deg, #071122cc, #0610251a 30%, transparent 47%, #081427b0 67%, var(--night) 96%),
+      url("../src/art/ocean-night-phone.webp") center 22% / cover;
+  }
+  main { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; padding-block: .25rem 1.8rem; }
+  section + section::before { inset: -1.8rem 0 auto; height: 1px; width: auto; }
+  section > p:first-of-type { margin-bottom: 1rem; }
+  footer { justify-content: center; text-align: center; }
+  footer p { text-wrap: balance; }
+}
+@media (max-width: 22rem) {
+  .open { background: none; border: 0; padding: 0; }
+  .logo { font-size: 1.44rem; }
+}

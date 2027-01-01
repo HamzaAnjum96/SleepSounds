@@ -570,6 +570,13 @@ nav button[aria-current]::after {
 }
 .footer-rest { font-size: 1.45rem; gap: 6px; }
 .footer-rest svg { width: 22px; margin-top: -4px; }
+.footer-meta .footer-download { color: var(--accent); font-weight: 700; }
+@container (max-width: 21rem) {
+  .footer-meta { display: grid; grid-template-columns: auto auto auto auto auto; justify-items: center; column-gap: .58em; }
+  .footer-meta .net-badge { grid-row: 2; grid-column: 1 / 3; }
+  .footer-meta .footer-version { grid-row: 2; grid-column: 4 / 6; }
+  .net-badge + .footer-sep, .footer-terms + .footer-sep { display: none; }
+}
 /* The install offer takes the place of the footer wordmark. */
 .install-row + .footer-rest { display: none; }
 .install-row {
@@ -635,6 +642,10 @@ nav button[aria-current]::after {
   .install-icon { display: none; }
 }
 @container (max-width: 13rem) {
+  .footer-meta { display: flex; flex-direction: column; }
+  .footer-meta .footer-sep { display: none; }
+  .footer-meta .net-badge { order: 1; }
+  .footer-meta .footer-version { order: 2; }
   .install-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

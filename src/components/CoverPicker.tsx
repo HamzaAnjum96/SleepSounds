@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react';
 import { Check } from 'lucide-react';
-import { ALTERNATE_ART, MIX_COVERS, SCENES, type Artwork } from '../lib/scenes';
+import { ALTERNATE_ART, MIX_COVERS, SCENES, SOUND_ART, type Artwork } from '../lib/scenes';
 import './CoverPicker.css';
 
 interface CoverPickerProps {
@@ -9,7 +9,22 @@ interface CoverPickerProps {
 }
 
 function coverLabel(cover: Artwork) {
+  if (cover.id.startsWith('cover-sound-')) return `${cover.name} (sound)`;
   return cover.sceneId ? `${cover.name} (alternate)` : cover.name;
+}
+
+// The grids have both four- and five-column rows. Keep the same column
+// across groups, clamping to the last painting when the next row is shorter.
+function adjacentRow(buttons: HTMLButtonElement[], current: HTMLButtonElement, step: number) {
+  const rows: HTMLButtonElement[][] = [];
+  for (const button of buttons) {
+    const row = rows[rows.length - 1];
+    if (row?.[0].offsetTop === button.offsetTop) row.push(button);
+    else rows.push([button]);
+  }
+  const index = rows.findIndex(row => row.includes(current));
+  const next = rows[index + step];
+  return next?.[Math.min(rows[index].indexOf(current), next.length - 1)];
 }
 
 export default function CoverPicker({ value, onSelect }: CoverPickerProps) {
@@ -22,19 +37,17 @@ export default function CoverPicker({ value, onSelect }: CoverPickerProps) {
     const buttons = Array.from(picker.current.querySelectorAll('button'));
     const index = buttons.indexOf(e.currentTarget);
     const rtl = getComputedStyle(picker.current).direction === 'rtl';
-    const firstAlternate = MIX_COVERS.length + SCENES.length;
-    // The alternate row has a fifth painting. Move to the nearest edge above it.
-    const target = {
-      ArrowLeft: index + (rtl ? 1 : -1),
-      ArrowRight: index + (rtl ? -1 : 1),
-      ArrowUp: Math.min(index - 4, firstAlternate - 1),
-      ArrowDown: index < firstAlternate ? index + 4 : -1,
-      Home: 0,
-      End: buttons.length - 1,
-    }[e.key];
-    if (target === undefined) return;
+    let next: HTMLButtonElement | undefined;
+    switch (e.key) {
+      case 'ArrowLeft': next = buttons[index + (rtl ? 1 : -1)]; break;
+      case 'ArrowRight': next = buttons[index + (rtl ? -1 : 1)]; break;
+      case 'ArrowUp': next = adjacentRow(buttons, e.currentTarget, -1); break;
+      case 'ArrowDown': next = adjacentRow(buttons, e.currentTarget, 1); break;
+      case 'Home': next = buttons[0]; break;
+      case 'End': next = buttons[buttons.length - 1]; break;
+      default: return;
+    }
     e.preventDefault();
-    const next = buttons[target];
     next?.focus();
     next?.click();
   }
@@ -59,6 +72,8 @@ export default function CoverPicker({ value, onSelect }: CoverPickerProps) {
       <div className="mix-covers exclusive" role="group" aria-label="Mix covers">{MIX_COVERS.map(option)}</div>
       <p className="cover-label">From scenes</p>
       <div className="mix-covers">{SCENES.map(option)}</div>
+      <p className="cover-label">From sounds</p>
+      <div className="mix-covers sounds" role="group" aria-label="Sound covers">{SOUND_ART.map(option)}</div>
       <p className="cover-label">Alternate paintings</p>
       <div className="mix-covers alternate">{ALTERNATE_ART.map(option)}</div>
     </div>

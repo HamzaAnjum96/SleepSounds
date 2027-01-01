@@ -29,6 +29,7 @@ self.addEventListener('message', (event) => {
 
 // Inject the same URLs that were fingerprinted at build time.
 const PRECACHE = [
+  './download/',
   /*__INJECT_ASSETS__*/
 ];
 
@@ -70,6 +71,9 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // Only an explicit download may request an APK. Never store an installer
+  // in Cache Storage or return the offline player in place of a binary.
+  if (url.pathname.endsWith('.apk')) return;
 
   // Navigations: network-first (via the preloaded response when started),
   // falling back to the cache offline. Only the app itself refreshes the cached

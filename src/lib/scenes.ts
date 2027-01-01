@@ -1,5 +1,5 @@
 import type { Preset } from '../types';
-import { BUILTIN_PRESETS } from '../data';
+import { BUILTIN_PRESETS, releasableSounds } from '../data';
 
 /** Full-bleed art is bundled for offline and native listening. */
 export interface Artwork {
@@ -43,17 +43,23 @@ const moods: Record<string, string> = {
 // Dark colours based on the top edge of the framed paintings. Browser chrome
 // changes only when the selected scene settles, never during a drag.
 const sky: Record<string, string> = {
-  'starfall': '#050e20', 'snowfall': '#17283b', 'desert-moon': '#27192b',
-  'night-train': '#020f23', 'hidden-falls': '#142223', 'fan-rain': '#111c32',
-  'rainfall': '#152926', 'distant-storm': '#090f21', 'windy-forest': '#11181c',
+  'starfall': '#01152d', 'snowfall': '#17283b', 'desert-moon': '#27192b',
+  'night-train': '#021d3e', 'hidden-falls': '#142223', 'fan-rain': '#1e1c2b',
+  'rainfall': '#102a32', 'distant-storm': '#090f21', 'windy-forest': '#11181c',
   'fireside': '#090f21', 'ocean-night': '#020f22', 'deep-rest': '#030f29',
-  'alt-northern-lights': '#021329', 'alt-rainfall': '#141d31', 'alt-ocean-night': '#020e1f',
+  'alt-northern-lights': '#021329', 'alt-rainfall': '#141d31', 'alt-ocean-night': '#0a2547',
   'alt-snowfall': '#07172e', 'alt-starfall': '#020f23',
   'cover-windmill': '#0d1b31', 'cover-greenhouse': '#031429',
   'cover-viaduct': '#0d1f38', 'cover-lagoon': '#081c34',
-  'cover-library': '#080d13', 'cover-watermill': '#28151a',
-  'cover-ice': '#092943', 'cover-courtyard': '#1c2022',
-  'underwater': '#133b4d', 'curled-up': '#0c1a2b', 'evening-porch': '#0d0d16',
+  'cover-library': '#0f151f', 'cover-watermill': '#202032',
+  'cover-ice': '#092943', 'cover-courtyard': '#182033',
+  'underwater': '#133b4d', 'curled-up': '#0d2640', 'evening-porch': '#0e121e',
+  'sound-fire': '#071424', 'sound-fan': '#12223a', 'sound-thunder': '#222641',
+  'sound-forest': '#0c2336', 'sound-ocean': '#02152a', 'sound-wind': '#011834',
+  'sound-underwater': '#0b3644', 'sound-stream': '#051824', 'sound-white-noise': '#07172e',
+  'sound-pink-noise': '#262e5b', 'sound-brown-noise': '#1d1e40', 'sound-airplane': '#091c43',
+  'sound-train': '#0c1e33', 'sound-chimes': '#293125', 'sound-clock': '#1d1523',
+  'sound-shower': '#0f2636', 'sound-rain': '#0a2634',
 };
 
 // Vite fingerprints each size independently. The previous worker may still
@@ -73,7 +79,7 @@ function painting(id: string, name: string, slug = id): Artwork {
   };
 }
 
-// Additional mix covers. Some also illustrate individual sounds.
+// Additional mix covers.
 export const MIX_COVERS: Artwork[] = [
   painting('cover-windmill', 'Windmill'),
   painting('cover-greenhouse', 'Glasshouse'),
@@ -109,19 +115,16 @@ export function presetSoundIds(preset: Preset): string[] {
     .map(([id]) => id);
 }
 
-// The sound tile and the player share one painting unless a saved mix
-// explicitly picks its own cover. These are artwork ids, not audio presets.
-const setting: Record<string, string> = {
-  rain: 'builtin-rainfall', fire: 'builtin-fireside', thunder: 'builtin-distant-storm',
-  forest: 'builtin-windy-forest', fan: 'builtin-fan-rain', stream: 'builtin-hidden-falls',
-  shower: 'cover-greenhouse', underwater: 'builtin-underwater', ocean: 'builtin-ocean-night',
-  chimes: 'builtin-evening-porch', clock: 'builtin-curled-up', train: 'builtin-night-train',
-  wind: 'cover-windmill', airplane: 'builtin-starfall', 'brown-noise': 'builtin-deep-rest',
-  'white-noise': 'cover-ice', 'pink-noise': 'builtin-desert-moon',
-};
-const byId = new Map<string, Artwork>([...SCENES, ...MIX_COVERS, ...ALTERNATE_ART].map(a => [a.id, a]));
+// One painting per released sound, shared by its tile, player and mix picker.
+// The cover- prefix keeps these IDs compatible with saved mixes and sessions.
+export const SOUND_ART = releasableSounds(false).map(({ id, name }) =>
+  painting(`cover-sound-${id}`, name, `sound-${id}`));
+
+const byId = new Map<string, Artwork>(
+  [...SCENES, ...MIX_COVERS, ...ALTERNATE_ART, ...SOUND_ART].map(a => [a.id, a]),
+);
 
 /** Restore a chosen cover, with a sound-based fallback for older mixes. */
 export function artworkFor(artworkId?: string, lead?: string): Artwork {
-  return byId.get(artworkId ?? '') ?? byId.get(setting[lead ?? '']) ?? SCENES[0];
+  return byId.get(artworkId ?? '') ?? byId.get(`cover-sound-${lead}`) ?? SCENES[0];
 }

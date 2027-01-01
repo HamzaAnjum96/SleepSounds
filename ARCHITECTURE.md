@@ -50,6 +50,17 @@ keeps its master volume, sleep timer and play state.
 The mixer and Drift mode take the optional square bedside image when
 available. The service worker precaches all variants and the APK bundles them.
 
+Each of the 17 released sounds has a separate painting. The library and
+mix picker resolve it through `SOUND_ART`. The persisted `cover-sound-*`
+identifier also works in the media player. Explicit scene and mix artwork
+choices take precedence over the first sound in an older mix.
+
+Vite emits a separate static page at `/download/`. The build reads the
+signed APK version, length and SHA-256 from `android/release.json`. Pages
+verifies the published release against that record before deployment.
+The service worker stores the installation guide and bypasses requests
+for the APK. Android omits the download directory from its own bundle.
+
 During playback, `Atmosphere.tsx` manages visibility and particles.
 `PaintedLight.tsx` aligns small regions from `lightMaps.ts` with the
 decoded painting and animates their opacity. A resize observer recalculates

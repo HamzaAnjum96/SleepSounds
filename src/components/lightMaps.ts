@@ -33,13 +33,10 @@ export const lighting: Partial<Record<string, Lighting>> = {
     ],
   },
   'alt-ocean-night': {
+    cropLeft: 533,
     wide: [
-      ['beacon', [73, 15, 12, 15]], ['haze', [58, 17, 24, 12], .32],
-      ['swell', [18, 60, 41, 13]], ['surf', [55, 65, 34, 20], 1.35],
-    ],
-    phone: [
-      ['beacon', [57, 14, 22, 14]], ['haze', [22, 16, 46, 13], .32],
-      ['swell', [0, 42, 40, 10]], ['surf', [31, 41, 45, 11], 1.35],
+      ['beacon', [65, 23, 11, 15]], ['haze', [55, 27, 17, 10], .32],
+      ['swell', [32, 61, 32, 14]], ['surf', [64, 52, 26, 11], 1.35],
     ],
   },
   'builtin-moonlit-lake': {
@@ -68,12 +65,12 @@ export const lighting: Partial<Record<string, Lighting>> = {
   },
   // Each Starfall trail follows the streak already in the painting.
   'builtin-starfall': {
-    cropLeft: 625,
+    cropLeft: 564,
     stars: [
-      [164, 149], [302, 218], [411, 143], [471, 58], [568, 327], [659, 266],
-      [716, 187], [786, 148], [842, 164], [960, 92], [1101, 53], [1365, 172],
+      [234, 118], [364, 188], [493, 263], [603, 152], [758, 229], [779, 164],
+      [863, 168], [926, 242], [944, 80], [1109, 52], [1220, 142], [1399, 157],
     ],
-    trail: 'M1268 96 C1031 154.8 884 228.5 827 270',
+    trail: 'M1145 104 Q1050 137 955 190',
   },
   'alt-starfall': {
     cropLeft: 629,
@@ -118,10 +115,10 @@ export const lighting: Partial<Record<string, Lighting>> = {
     ],
   },
   'builtin-evening-porch': {
-    cropLeft: 630,
+    cropLeft: 579,
     motes: [
       [411, 433], [583, 351], [713, 467], [795, 344], [875, 418],
-      [970, 366], [1240, 267], [1290, 351], [1208, 424],
+      [928, 281], [1201, 274], [1262, 411], [1154, 463],
     ],
   },
   'cover-greenhouse': {
@@ -146,10 +143,10 @@ export const lighting: Partial<Record<string, Lighting>> = {
     ],
   },
   'builtin-night-train': {
-    cropLeft: 604,
+    cropLeft: 533,
     wide: [
-      ['lamp', [52, 32, 13, 16]], ['steam', [55, 21, 14, 14]],
-      ['steam', [61, 15, 18, 14], 1.21],
+      ['lamp', [54, 30, 14, 13]], ['steam', [60, 15, 13, 15]],
+      ['steam', [68, 8, 22, 18], 1.21],
     ],
   },
   'builtin-hidden-falls': {
@@ -167,8 +164,8 @@ export const lighting: Partial<Record<string, Lighting>> = {
     ],
   },
   'builtin-rainfall': {
-    cropLeft: 572,
-    wide: [['lamp', [64, 35, 11, 13]], ['reflection', [63, 63, 23, 18], .95]],
+    cropLeft: 564,
+    wide: [['lamp', [53, 34, 9.5, 13]], ['reflection', [51, 63, 25, 21], .95]],
   },
   'alt-rainfall': {
     cropLeft: 609,
@@ -187,14 +184,14 @@ export const lighting: Partial<Record<string, Lighting>> = {
     wide: [['glimmer', [38, 52, 32, 14]], ['reflection', [55, 57, 34, 17], 1.4]],
   },
   'cover-library': {
-    cropLeft: 563,
-    wide: [['lamp', [59, 18, 29, 17]], ['lamp', [48, 42, 26, 13], .1]],
+    cropLeft: 564,
+    wide: [['lamp', [54, 27, 24, 14]], ['lamp', [45, 48, 31, 16], .1]],
   },
   'cover-watermill': {
-    cropLeft: 553,
+    cropLeft: 533,
     wide: [
-      ['foam', [47, 39, 11, 15]], ['foam', [39, 52, 18, 11], .84],
-      ['reflection', [54, 61, 22, 19], 1.7],
+      ['foam', [48, 39, 8, 23]], ['foam', [41, 58, 18, 12], .84],
+      ['reflection', [47, 67, 23, 16], 1.7],
     ],
   },
   'cover-ice': {
@@ -202,7 +199,7 @@ export const lighting: Partial<Record<string, Lighting>> = {
     wide: [['shaft', [44, 2, 26, 28]], ['glimmer', [55, 59, 32, 14], 1.45]],
   },
   'cover-courtyard': {
-    cropLeft: 669,
-    wide: [['lamp', [65, 13, 13, 21]], ['reflection', [64, 63, 18, 26], 1.1]],
+    cropLeft: 548,
+    wide: [['lamp', [66, 17, 14, 23]], ['reflection', [58, 63, 22, 9], 1.1]],
   },
 };

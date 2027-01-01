@@ -34,9 +34,15 @@
   max-height: clamp(48px, 15dvh - 70px, 96px);
 }
 .mix-covers.alternate { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.mix-covers.alternate button { aspect-ratio: 1.28; }
+/* Four across, then five on the final row so Shower doesn't sit alone. */
+.mix-covers.sounds { grid-template-columns: repeat(20, minmax(0, 1fr)); }
+.mix-covers.sounds button { grid-column: span 5; }
+.mix-covers.sounds button:nth-last-child(-n+5) { grid-column: span 4; }
+.mix-covers.alternate button,
+.mix-covers.sounds button:nth-last-child(-n+5) { aspect-ratio: 1.28; }
 /* Keep the subjects above the midpoint of the painted portraits in view. */
 .cover-picker .scene-cover { object-position: center 27%; }
+.cover-picker .sounds .scene-cover { object-position: 60% 42%; }
 .cover-picker .scene-cover:is([src*="ocean-night"], [src*="starfall"], [src*="windmill"]) {
   object-position: center 19%;
 }

@@ -9,7 +9,7 @@ test('a named mix keeps its scene, playback and settings through an edit and rel
   const featured = page.locator('.backdrop img[data-art]');
   const id = 'builtin-moonlit-lake'; // Northern Lights
   await expect(featured).toHaveAttribute('data-art', id);
-  // Adding rain would select Rainfall as the lead artwork without an explicit scene.
+  // Adding rain would select the sound's painting without an explicit scene.
   await page.locator('[data-sound-id="rain"] .sound-card-toggle').click();
   await page.locator('[data-sound-id="rain"] input').press('ArrowLeft');
   await expect(featured).toHaveAttribute('data-art', id);
@@ -96,11 +96,13 @@ test('Mixes shows only the named mix and keeps the library in reach with many fa
   await expect(page.locator('#scenes .card-heart[aria-pressed=true]')).toHaveCount(favourites.length);
   await page.locator('[data-sound-id="rain"] .sound-card-toggle').tap();
   await page.locator('.mp-save').tap();
+  await expect(page.getByRole('button', { name: 'Rain (sound)', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.locator('.preset-input').fill('Quiet rain');
   await page.locator('.preset-save-btn').tap();
   await page.locator('.sheet-close').tap();
   await page.getByRole('navigation').getByRole('button', { name: 'Mixes' }).tap();
   await expect(page.locator('#Mixes .mix-name')).toHaveText(['Quiet rain']);
+  await expect(page.locator('#Mixes .mix-thumb img')).toHaveAttribute('src', /sound-rain-sm/);
   await expect(page.locator('.scene-card')).toHaveCount(0);
   const player = page.locator('.mini-player');
   await expect(player).toHaveCSS('position', 'fixed');
@@ -150,16 +152,18 @@ test('all paintings work offline when saving and editing a mix on a small phone'
   await page.locator('.mp-save').click();
   const picker = page.getByRole('group', { name: 'Cover artwork' });
   const featured = page.locator('.backdrop img[data-art]');
-  await expect(picker.getByRole('button')).toHaveCount(29);
+  await expect(picker.getByRole('button')).toHaveCount(46);
   const covers = picker.getByRole('group', { name: 'Mix covers' }).getByRole('button');
   await expect(covers).toHaveCount(8);
+  const soundCovers = picker.getByRole('group', { name: 'Sound covers' }).getByRole('button');
+  await expect(soundCovers).toHaveCount(17);
   const images = picker.locator('img');
-  await expect(images).toHaveCount(29);
+  await expect(images).toHaveCount(46);
   const uniqueCovers = await images.evaluateAll(async elements => {
     await Promise.all(elements.map(img => img.decode()));
     return new Set(elements.map(img => img.currentSrc)).size;
   });
-  expect(uniqueCovers).toBe(29);
+  expect(uniqueCovers).toBe(46);
   const windmill = picker.getByRole('button', { name: 'Windmill' });
   const glasshouse = picker.getByRole('button', { name: 'Glasshouse' });
   await page.locator('.preset-input').fill('After midnight');
@@ -173,6 +177,14 @@ test('all paintings work offline when saving and editing a mix on a small phone'
   await expect(mill).toBeFocused();
   await mill.press('End');
   await expect(picker.getByRole('button', { name: 'Ocean Night (alternate)' })).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(soundCovers.last()).toBeFocused();
+  await expect(page.locator('.sheet-art')).toHaveAttribute('src', /sound-shower-phone/);
+  await page.keyboard.press('ArrowUp');
+  await expect(picker.getByRole('button', { name: 'Train (sound)' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(picker.getByRole('button', { name: 'Stream (sound)' })).toBeFocused();
+  await expect(picker.locator('button[tabindex="0"]')).toHaveCount(1);
   await page.keyboard.press('Home');
   await expect(windmill).toBeFocused();
   await windmill.press('ArrowDown');

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { SOUND_LIBRARY, CATEGORIES, BUILTIN_PRESETS, defaultVolumeFor, releasableSounds, HIDDEN_SOUND_IDS } from '../src/data';
-import { ALTERNATE_ART, MIX_COVERS, SCENES, presetSoundIds } from '../src/lib/scenes';
+import { ALTERNATE_ART, MIX_COVERS, SCENES, SOUND_ART, artworkFor, presetSoundIds } from '../src/lib/scenes';
 import { SOUND_EDITOR_MODELS, EDITABLE_SOUND_IDS } from '../src/components/soundEditorDefs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -123,8 +123,28 @@ describe('built-in presets', () => {
 });
 
 describe('scenes', () => {
-  it('bundles a media cover for every scene, alternate painting and mix cover', () => {
-    for (const art of [...SCENES, ...ALTERNATE_ART, ...MIX_COVERS]) {
+  const paintings = [...SCENES, ...ALTERNATE_ART, ...MIX_COVERS, ...SOUND_ART];
+
+  it('keeps an explicit painting even when the lead sound has its own art', () => {
+    for (const painting of paintings) expect(artworkFor(painting.id, 'rain')).toBe(painting);
+  });
+
+  it('gives each released sound its own painting, including for mixes missing their cover', () => {
+    const sounds = releasableSounds(false);
+    expect(SOUND_ART.map(a => a.id)).toEqual(sounds.map(s => `cover-sound-${s.id}`));
+    for (const { id, name } of sounds) {
+      const art = artworkFor(undefined, id);
+      expect(art.id).toBe(`cover-sound-${id}`);
+      expect(art.name).toBe(name);
+      expect(artworkFor('cover-retired', id)).toBe(art);
+      for (const [url, suffix] of [[art.cover, ''], [art.thumbnail, '-sm'], [art.portrait, '-phone'], [art.album, '-album']]) {
+        expect(url, id).toBe(`/src/art/sound-${id}${suffix}.webp`);
+      }
+    }
+  });
+
+  it('bundles a media cover for every scene, sound, alternate painting and mix cover', () => {
+    for (const art of paintings) {
       expect(art.album, art.id).toMatch(/-album\.webp$/);
       const cover = readFileSync('.' + art.album);
       expect(cover.subarray(8, 12).toString(), art.id).toBe('WEBP');

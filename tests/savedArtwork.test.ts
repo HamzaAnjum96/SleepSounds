@@ -5,7 +5,7 @@ const ids = new Set(['rain']);
 const state = { rain: { enabled: true, volume: .3 } };
 
 describe('saved artwork', () => {
-  it.each(['builtin-rainfall', 'cover-viaduct', 'alt-northern-lights'])(
+  it.each(['builtin-rainfall', 'cover-viaduct', 'alt-northern-lights', 'cover-sound-rain', 'cover-sound-pink-noise'])(
     'preserves artwork %s independently of a named mix ID', (artworkId) => {
       const snapshot = { state, artworkId, masterVolume: .44 };
       const [mix] = migrateSavedMixes([{ ...snapshot, name: 'Rainy night', id: 'mix-1' }], ids);

@@ -1,6 +1,6 @@
 # Design
 
-## Starlight 0.18.0
+## Starlight 0.22.0
 
 **Start with the place.** Northern Lights fills the opening view. Each of the
 sixteen scenes pairs a sound mix with an original AI-generated landscape.
@@ -15,6 +15,18 @@ its own weather. Use upright Newsreader throughout each title. Northern Lights h
 a square `-bedside.webp` variant for the clock and mixer header. Retain the
 current image until the next one has decoded. Changing a preview never
 starts playback. Keep the six preview buttons stationary during selection.
+
+**Give each sound a subject.** Use broad, visible brushstrokes, broken edges
+and a clear silhouette. A scene puts the listener in a place. The individual
+sound can come much closer. For instance, Ocean Night looks out at a
+lighthouse and Ocean catches a breaking wave. Check every subject under the
+library controls and in the round system player crop. Preserve the quiet
+area behind the name and the sound's own accent on the active tile.
+
+**Download.** Use the Ocean Night painting above the installation choices.
+Keep both paths visible and open the matching mobile instructions. The
+browser supplies the install button when available. Leave the manual steps
+and the signed APK link usable without scripts.
 
 **Motion and colour.** Leave the landscape still. In playback only, use
 small highlights matched to each painting. Pause them when offscreen and

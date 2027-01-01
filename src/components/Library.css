@@ -80,19 +80,18 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 40%;
+  object-position: 60% 42%;
   border-radius: inherit;
-  opacity: .63;
-  --shade: linear-gradient(transparent, #0003 23%, #000 50%, #0003 72%, transparent 96%);
+  opacity: .82;
+  --shade: linear-gradient(#0002, #0006 24%, #000 42% 53%, #0005 71%, #0001);
   -webkit-mask-image: var(--shade);
   mask-image: var(--shade);
   transition: opacity .28s;
 }
-/* The fan, lamp and desert moon sit high in their portrait crops. */
-:is([data-sound-id="fan"], [data-sound-id="clock"], [data-sound-id="pink-noise"]) .card-landscape {
-  object-position: center 20%;
+.sound-card.active .card-landscape {
+  opacity: .56;
+  --shade: linear-gradient(#0003, #0008 22%, #000 34%, #0008 53%, #0002 75%, transparent);
 }
-.sound-card.active .card-landscape { opacity: .17; }
 .sound-card-toggle .card-icon {
   width: 29px;
   height: 29px;
@@ -121,6 +120,7 @@
   font-weight: 650;
   letter-spacing: -.012em;
   line-height: 1.35;
+  text-shadow: 0 1px 3px #040c1cd9;
   overflow-wrap: anywhere;
 }
 .card-indicator {

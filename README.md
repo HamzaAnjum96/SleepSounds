@@ -40,8 +40,8 @@ The repository is `SleepSounds`. Earlier releases were called *drift away*.
   The featured scene stays in the banner. View all includes all 16 scenes.
   Mixes lists only the custom mixes you name with Save mix. Each one
   keeps its settings and artwork. Use the pencil on a saved
-  mix to rename it or choose another cover. All 29 paintings work offline,
-  including eight additional mix covers. The last session returns paused.
+  mix to rename it or choose another cover. All 46 paintings work offline,
+  including 17 individual sound covers. The last session returns paused.
 - **Notification player.** Android shows the current title and painting.
   The second line describes a scene or lists a named mix’s sounds.
   Use Previous and Next to move through the scenes and saved mixes.
@@ -60,7 +60,13 @@ The repository is `SleepSounds`. Earlier releases were called *drift away*.
   shows its remaining time and progress alongside the current mix.
   Background playback and lock-screen controls depend on platform support.
 
-## Android APK
+## Get Starlight
+
+[Download Starlight](https://starlight.rest/download/) has the signed APK
+for Android 8 and later, plus home screen installation steps for iPhone,
+iPad and Android. If the device blocks APKs, use the web app in its browser.
+
+### Build a test APK
 
 Run `npm run build:apk` with [the Android SDK and JDK installed](android/README.md).
 This builds the site, bundles it in a debug-signed APK and verifies its contents.

@@ -1,9 +1,9 @@
-# starlight for Android
+# Starlight for Android
 
 This APK runs the same mixer as the website on Android 8 or newer with a
-current Android System WebView. The whole production build is bundled. A fresh
-install can start in airplane mode. Browser and APK storage are separate, so
-saved mixes stay in the installation that created them.
+current Android System WebView. The app bundles the mixer and its assets, so
+a fresh install can start in airplane mode. Browser and APK storage are
+separate, so saved mixes stay in the installation that created them.
 
 ## Build and install a test copy
 
@@ -22,18 +22,75 @@ adb install -r "android/build/starlight-$(node -p "require('./package.json').ver
 The script builds the site and packages it with the SDK tools directly. To
 package a production build you just made, use `bash android/build.sh --from-dist`.
 It checks the app version, verifies the APK signature and alignment, tests the
-archive, and compares every bundled asset with `dist/`.
+archive, and compares every bundled asset with the staged files from `dist/`.
+Both build variants skip only the website's top-level `dist/download/` directory,
+which can contain the APK itself and its checksum.
 
 The app ID is `rest.starlight.app`. The version comes from `package.json`.
 The version code uses major × 1,000,000 + minor × 1,000 + patch. A local Android
-debug key signs the test build. Updates must use the same signing key to keep
-the installed app's storage. Changing keys normally requires uninstalling the
-previous copy, which erases its mixes. Keep signing material out of the
-repository and use a separately managed release key for distribution.
+debug key signs the test build. Hosted CI runners generate fresh test keys
+for each `starlight-android-debug` artifact. Test your own builds on a separate
+device or emulator. An unrelated signing key blocks in-place updates, and
+uninstalling the previous copy erases its mixes.
 
-The CI check job also produces a `starlight-android-debug` artifact. Hosted
-runners generate fresh test keys. Use your own consistent local key to test
-updates over an existing installation.
+## Sign and verify a public release
+
+On the maintainer's signing machine, use a trusted checkout and the tested
+web build. Set `STARLIGHT_SIGNING_DIR` to the private directory outside the
+repository. The release step needs no network connection.
+
+```sh
+STARLIGHT_SIGNING_DIR=/path/to/private/directory bash android/build.sh --from-dist --release
+apk="android/build/starlight-$(node -p "require('./package.json').version")-release.apk"
+apksigner verify --verbose --print-certs "$apk"
+apksigner lineage --in "$apk" --print-certs
+aapt2 dump permissions "$apk"
+```
+
+The release build refuses debuggable APKs. It checks the app ID and allows
+only the foreground service and media playback permissions. It also verifies
+the two public certificate fingerprints pinned in `sign-release.sh`.
+
+- Android 8.0 and 8.1 (API 26–27) use the original v2 signer from the
+  distributed 0.21.0 APK.
+- Android 9 and newer (API 28+) use the dedicated Starlight release key
+  with v3 proof of rotation. The original signer authorizes the transfer of
+  installed data. This lets Android update an installation from that signer
+  without deleting its saved mixes.
+
+Test the upgrade by saving a mix in the previous distributed APK, running
+`adb install -r "$apk"` and reopening the saved mix. If Android reports a
+signature mismatch, check the installed build's origin before uninstalling.
+
+Keep the two PKCS#12 keystores (`legacy.p12`, `release.p12`), their respective
+single-line password files (`legacy.pass`, `release.pass`) and the SDK's
+`lineage` file private. Restrict the directory to its owner (0700) and files
+to 0600. Keep encrypted offline backups of the keystores and lineage, store
+the passwords separately in a password manager, and test a restore. Protect
+the original legacy key wherever it still exists. Never include signing
+material in source archives, CI artifacts or site uploads.
+
+## Publish a verified download
+
+After signing and verification, the release build records the version,
+file size and SHA-256 in `android/release.json`. Rebuild the website using
+those details and test the exact package before publishing.
+
+```sh
+version="$(node -p "require('./package.json').version")"
+apk="android/build/starlight-$version-release.apk"
+npm run build
+node scripts/stage-release.mjs "$apk"
+```
+
+Commit the metadata with the release changes. Tag that commit as
+`v<version>` and publish the signed package as `starlight-<version>.apk`
+on the matching GitHub Release before pushing the commit to main.
+On Pages, `node scripts/stage-release.mjs` fetches that asset and compares
+the byte count and hash with the committed values. A mismatch stops the
+deployment. The public link is `/download/starlight-<version>.apk`.
+Always use a fresh version for a new binary. Verify the public file
+against the signed local file after deployment.
 
 ## Runtime
 

@@ -12,6 +12,20 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.22.0
+
+- Painted a separate cover for each of the 17 sounds, so a sound and a
+  scene using it are easy to distinguish. All 46 covers are available for
+  custom mixes. Tests cover keyboard selection, persistence and playback.
+- Repainted six main scenes, the alternate Ocean Night and three mix
+  covers with broader brushwork. Repositioned their highlights and square
+  player crops. The Starfall rotation test checks both sky compositions.
+- Added [Download](https://starlight.rest/download/) with home screen
+  instructions for iPhone, iPad and Android and a signed Android APK.
+  The guide works offline. The APK transfers only on request. Browser
+  tests cover installation, offline access, accessibility and file details.
+  The release checks verify the Android signing history and file digest.
+
 ### 0.21.0
 
 - Reframed all 29 system player covers so the lighthouse beam, cabin

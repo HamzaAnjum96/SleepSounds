@@ -79,13 +79,13 @@ test('an unsaved layer returns intact and a saved mix uses its own name and cove
   await rain.locator('.sound-card-toggle').click();
   await rain.locator('input').press('ArrowLeft');
   const volume = await rain.locator('input').inputValue();
-  await expect.poll(() => playing(page)).toEqual(['Rain', 'playing', expect.stringMatching(/\/rainfall-album-[\w-]{8}\.webp$/)]);
+  await expect.poll(() => playing(page)).toEqual(['Rain', 'playing', expect.stringMatching(/\/sound-rain-album-[\w-]{8}\.webp$/)]);
   await remote(page, 'previoustrack');
   await expect.poll(() => playing(page)).toEqual(['Evening', 'playing', expect.stringMatching(/\/cover-library-album-[\w-]{8}\.webp$/)]);
   expect(await subtitle(page)).toBe('Rain');
   await expect(rain.locator('input')).toHaveValue('0.38');
   await remote(page, 'nexttrack');
-  await expect.poll(() => playing(page)).toEqual(['Rain', 'playing', expect.stringMatching(/\/rainfall-album-[\w-]{8}\.webp$/)]);
+  await expect.poll(() => playing(page)).toEqual(['Rain', 'playing', expect.stringMatching(/\/sound-rain-album-[\w-]{8}\.webp$/)]);
   await expect(rain.locator('input')).toHaveValue(volume);
   expect(await subtitle(page)).toBe('Starlight');
 });

@@ -4,7 +4,7 @@ test('a link scraper can read the cover, canonical address and icons without Jav
   const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL, userAgent: 'WhatsApp/2.24' });
   try {
     const page = await ctx.newPage();
-    for (const path of ['', 'privacy.html', 'terms.html']) {
+    for (const path of ['', 'privacy.html', 'terms.html', 'download/']) {
       await page.goto('./' + path);
       const canonical = 'https://starlight.rest/' + path;
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);

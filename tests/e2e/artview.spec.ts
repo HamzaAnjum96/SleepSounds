@@ -100,7 +100,7 @@ test('Starfall keeps the stars off the observatory and fixed to the sky through 
   await page.locator('.expand-art').click();
   const sky = page.locator('.drift-sky .atmosphere[data-effect="stars"][data-visible]');
   // Project the rendered centres back into the 1536 × 1024 painting.
-  // The portrait image starts 625 pixels into the original landscape.
+  // The 839 px portrait image starts 564 pixels into the original landscape.
   const positions = () => sky.evaluate(el => {
     const img = el.closest('.drift-sky')!.querySelector('img')!;
     const rect = img.getBoundingClientRect();
@@ -108,7 +108,7 @@ test('Starfall keeps the stars off the observatory and fixed to the sky through 
     const scale = Math.max(rect.width / img.naturalWidth, rect.height / img.naturalHeight);
     const left = rect.left + (rect.width - img.naturalWidth * scale) * x / 100;
     const top = rect.top + (rect.height - img.naturalHeight * scale) * y / 100;
-    const crop = img.naturalWidth === 900 ? 625 : 0;
+    const crop = img.naturalWidth === 839 ? 564 : 0;
     const project = (x: number, y: number) => [crop + (x - left) / scale, (y - top) / scale];
     const stars = Array.from(el.querySelectorAll('i'), star => {
       const box = star.getBoundingClientRect();
@@ -120,9 +120,9 @@ test('Starfall keeps the stars off the observatory and fixed to the sky through 
   });
   await expect(sky.locator('i').first()).toBeVisible();
   const portrait = await positions();
-  expect(portrait.filter(([x, y]) => x > 1050 && x < 1260 && y > 235)).toEqual([]);
-  // The bright tip of the meteor in the painting is at (827, 270).
-  expect(Math.hypot(portrait[0][0] - 827, portrait[0][1] - 270)).toBeLessThan(3);
+  expect(portrait.filter(([x, y]) => x > 940 && x < 1240 && y > 220)).toEqual([]);
+  // The bright tip of the meteor in the painting is at (955, 190).
+  expect(Math.hypot(portrait[0][0] - 955, portrait[0][1] - 190)).toBeLessThan(3);
   // At the brightest point, the head should be partway along the stroke.
   // Mixing unitless and calculated offsets made the meteor jump to the end.
   const offset = await sky.locator('.meteor path:last-child').evaluate(head => {
@@ -221,13 +221,16 @@ test('sound tiles have distinct still paintings and the lead sound supplies its 
   const images = cards.locator('img.card-landscape[alt=""]');
   const sources = await images.evaluateAll(nodes => nodes.map(img => img.getAttribute('src')));
   expect(new Set(sources).size).toBe(await cards.count());
+  const ids = await cards.evaluateAll(nodes => nodes.map(card => card.getAttribute('data-sound-id')));
+  for (const [index, id] of ids.entries()) expect(sources[index]).toContain(`/sound-${id}-sm-`);
 
   const white = page.locator('[data-sound-id="white-noise"]');
-  await expect(white.locator('img')).toHaveAttribute('src', /cover-ice-sm/);
   await white.locator('.sound-card-toggle').click();
   await expect(white).toHaveClass(/playing/);
   await expect(white.locator('.card-loader')).toHaveCount(0);
-  await expect(page.locator('.backdrop img[data-art]')).toHaveAttribute('data-art', 'cover-ice');
+  const backdrop = page.locator('.backdrop img[data-art]');
+  await expect(backdrop).toHaveAttribute('data-art', 'cover-sound-white-noise');
+  await expect.poll(() => backdrop.evaluate((img: HTMLImageElement) => img.currentSrc)).toContain('/sound-white-noise-phone-');
   await expect(white.getByRole('slider')).toBeVisible();
   expect(await white.evaluate(tile => tile.getAnimations({ subtree: true }).some(
     a => a.effect?.getTiming().iterations === Infinity,
