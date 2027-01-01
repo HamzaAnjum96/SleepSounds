@@ -196,7 +196,7 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
       ],
     },
   ], variants: vlist(
-    // Open air first, then three surfaces. All have fine spray and wet
+    // Open air first, then four surfaces. All have fine spray and wet
     // impacts. The surface presets bring out the longer, resonant tails.
     ['Drizzle',     { intensity: 0.32, heaviness: 0.30, surface: 0.55, bed: 0.85, drops: 0.06, movement: 0.30 }, 'mist'],
     // Very sparse, intermittent light rain — a thin wash with soft, far patter.
@@ -209,6 +209,8 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
     ['At a Window', { surface: 0.40, heaviness: 0.40, intensity: 0.50, drops: 0.55, bed: 0.66, space: 0.62, movement: 0.28, metallic: 0.30 }, 'window'],
     // Corrugated tin — sharp, bright, ringing pings on purpose.
     ['Tin Roof',    { surface: 0.15, heaviness: 0.42, intensity: 0.60, drops: 0.62, bed: 0.55, space: 0.40, movement: 0.30, metallic: 0.72 }, 'tin'],
+    // Open water, with short rising ripples as the larger drops land.
+    ['Puddles',     { surface: 0.97, heaviness: 0.48, intensity: 0.43, drops: 0.38, bed: 0.51, space: 0.42, movement: 0.38 }, 'puddles'],
   ) },
   ocean: { label: 'Ocean', mode: 'simple', groups: simpleGroup(
     { key: 'waveSize', label: 'wave size', def: 0.40 },

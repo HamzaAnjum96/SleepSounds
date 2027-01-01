@@ -73,6 +73,10 @@ test('one live rain generator follows roof and window scenes and fine-tuning off
   await page.getByRole('button', { name: 'Play scene Night Train' }).click();
   await expect.poll(live).toEqual(preset('At a Window'));
   await page.locator('[data-sound-id="rain"] .card-editor-icon').click();
+  const puddles = page.getByRole('button', { name: 'Puddles', exact: true });
+  await puddles.click();
+  await expect(puddles).toBeInViewport();
+  await expect.poll(live).toEqual(preset('Puddles'));
   await page.getByRole('button', { name: 'Downpour' }).click();
   await expect.poll(live).toEqual(preset('Downpour'));
   await page.getByRole('button', { name: 'Fine-tune' }).click();

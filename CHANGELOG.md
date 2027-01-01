@@ -12,6 +12,17 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.12.0
+
+- Rain now moves in small patches. Fine spray spreads across the stereo
+  field while lower sounds stay nearer the centre. Larger drops can break
+  into smaller beads, with a warmer tap on wood and lighter trails on glass.
+- Puddles adds an eighth rain preset with close splashes on open water.
+  The original presets, controls and saved values remain available.
+- The rain generator spreads the work of overlapping impacts across audio
+  blocks to reduce sudden spikes in processing. See the [listening notes
+  and measurements](docs/research/starlight-012-rain.md).
+
 ### 0.11.1
 
 - When the browser blocks autoplay, a direct scene link opens with Play

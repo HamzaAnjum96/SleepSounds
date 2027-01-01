@@ -126,6 +126,16 @@ function Window() {
   );
 }
 
+function Puddles() {
+  return (
+    <Svg>
+      <path d={teardrop(8, 1.3, .94)} {...fill} />
+      <path d="M5.8 9.4a2.6 1 0 1 0 4.4 0" />
+      <path d="M3.6 8.3C-.8 10 1.6 13.8 8 13.8s8.8-3.8 4.4-5.5" opacity={.75} />
+    </Svg>
+  );
+}
+
 function Tin() {
   // a corrugated metal sheet (the wave says "tin") under falling rain
   return (
@@ -732,6 +742,7 @@ const MARKS: Record<string, () => ReactNode> = {
   roof: () => <Roof />,
   window: () => <Window />,
   tin: () => <Tin />,
+  puddles: () => <Puddles />,
   ember: () => <Embers />,
   hearth: () => <Hearth />,
   flame: () => <Campfire />,

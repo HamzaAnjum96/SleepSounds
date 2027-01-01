@@ -143,3 +143,51 @@ it.each([32000, 44100, 48000, 96000])('holds its level at %i Hz', rate => {
   expect(correlation).toBeGreaterThan(.2);
   expect(correlation).toBeLessThan(.65);
 });
+
+// Stronger low-frequency correlation keeps the lower wash near the
+// centre. The high-frequency first difference captures the stereo spray.
+it('keeps the body of Steady more centred than the fine spray', () => {
+  const samples = liveRain(tuning);
+  const low = new Float32Array(samples.length), high = new Float32Array(samples.length);
+  const cutoff = 1 - Math.exp(-2 * Math.PI * 360 / 48000);
+  for (let i = 2; i < samples.length; i++) {
+    low[i] = low[i - 2] + cutoff * (samples[i] - low[i - 2]);
+    high[i] = samples[i] - samples[i - 2];
+  }
+  const body = measure(low).correlation;
+  const spray = measure(high).correlation;
+  expect(body - spray).toBeGreaterThan(.2);
+  expect(spray).toBeGreaterThan(-.1);
+});
+
+it('movement changes rainfall over seconds without large volume surges', () => {
+  function spread(movement: number) {
+    seedRandom(228);
+    const voice = new RainVoice(32000, random);
+    const left = new Float32Array(128), right = new Float32Array(128);
+    const settings = { ...tuning, movement };
+    const levels: number[] = [];
+    for (let second = 0; second < 24; second++) {
+      let energy = 0;
+      for (let block = 0; block < 250; block++) {
+        voice.render(left, right, settings);
+        for (let i = 0; i < left.length; i++) energy += left[i] ** 2 + right[i] ** 2;
+      }
+      levels.push(10 * Math.log10(energy / 64000));
+    }
+    levels.sort((a, b) => a - b);
+    return levels[22] - levels[1];
+  }
+  const normal = spread(tuning.movement);
+  expect(normal).toBeGreaterThan(spread(0) + .5);
+  expect(normal).toBeLessThan(3.8);
+});
+
+it('Puddles plays with comparable level and width in fallback', async () => {
+  const preset = SOUND_EDITOR_MODELS.rain.variants!.find(v => v.name === 'Puddles')!;
+  const controls = { ...tuning, ...preset.values };
+  const live = measure(liveRain(controls));
+  const wav = measure(await fallbackRain(controls));
+  expect(Math.abs(live.db - wav.db)).toBeLessThan(2);
+  expect(Math.abs(live.correlation - wav.correlation)).toBeLessThan(.15);
+}, 15000);
