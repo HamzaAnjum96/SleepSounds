@@ -49,6 +49,8 @@ const sky: Record<string, string> = {
   'alt-snowfall': '#07172e', 'alt-starfall': '#020f23',
   'cover-windmill': '#0d1b31', 'cover-greenhouse': '#031429',
   'cover-viaduct': '#0d1f38', 'cover-lagoon': '#081c34',
+  'cover-library': '#080d13', 'cover-watermill': '#28151a',
+  'cover-ice': '#092943', 'cover-courtyard': '#1c2022',
   'underwater': '#133b4d', 'curled-up': '#0c1a2b', 'evening-porch': '#0d0d16',
 };
 
@@ -74,6 +76,10 @@ export const MIX_COVERS: Artwork[] = [
   painting('cover-greenhouse', 'Glasshouse'),
   painting('cover-viaduct', 'Stone Arches'),
   painting('cover-lagoon', 'Blue Lagoon'),
+  painting('cover-library', 'Lamplight'),
+  painting('cover-watermill', 'Autumn Mill'),
+  painting('cover-ice', 'Ice Cavern'),
+  painting('cover-courtyard', 'Courtyard'),
 ];
 
 export const SCENES: Scene[] = BUILTIN_PRESETS.map(preset => {

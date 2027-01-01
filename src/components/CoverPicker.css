@@ -7,56 +7,59 @@
   font-weight: 650;
   color: var(--text-secondary);
   gap: 6px;
-  margin: 14px 0 8px;
+  margin: 10px 0 6px;
 }
 .cover-label span { color: var(--accent); }
 .mix-covers {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
 }
 .mix-covers button {
   position: relative;
   isolation: isolate;
   border-radius: 10px;
   overflow: hidden;
-  aspect-ratio: 1.55;
+  aspect-ratio: 1.64;
   min-height: 44px;
-  max-height: clamp(44px, 14dvh - 62px, 84px);
+  max-height: clamp(44px, 13dvh - 63px, 84px);
+  scroll-margin-block: 5px;
+  box-shadow: inset 0 0 0 1px #f1f7ff20;
   width: 100%;
   display: grid;
   place-items: center;
 }
 .mix-covers.exclusive button {
-  aspect-ratio: 1.18;
-  max-height: clamp(56px, 16dvh - 65px, 96px);
+  aspect-ratio: 1.44;
+  max-height: clamp(48px, 15dvh - 70px, 96px);
 }
 .mix-covers.alternate { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .mix-covers.alternate button { aspect-ratio: 1.28; }
-/* The short preview tiles need room above the lantern, dome and sails. */
+/* Keep the subjects above the midpoint of the painted portraits in view. */
+.cover-picker .scene-cover { object-position: center 27%; }
 .cover-picker .scene-cover:is([src*="ocean-night"], [src*="starfall"], [src*="windmill"]) {
   object-position: center 19%;
 }
 .mix-covers button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--accent); }
-.mix-covers button[aria-pressed=true] img { opacity: .68; }
 .cover-fallback { display: none; }
 .cover-picker .mix-covers svg {
+  position: absolute;
+  inset-inline-start: 4px;
+  bottom: 4px;
   stroke-width: 3;
   background: var(--accent);
+  box-shadow: 0 1px 5px #020c1b8a;
   color: var(--ink);
   padding: 3px;
   border-radius: 50%;
-  width: 23px;
-  height: 23px;
+  width: 18px;
+  height: 18px;
 }
 @media (hover: hover) {
   .mix-covers button:hover .scene-cover { transform: scale(1.06); }
 }
 @media (max-height: 775px) {
-  .cover-picker .cover-label { margin-block: 10px 7px; }
-  .mix-covers { gap: 6px; }
   .mix-covers button { aspect-ratio: 1.8; }
-  .mix-covers.exclusive button { aspect-ratio: 1.4; }
 }
 @media (forced-colors: active) {
   .mix-covers button, .mix-covers.exclusive button {

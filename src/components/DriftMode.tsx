@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { AudioLines, Minimize2, Moon, Pause, Play, Square, Sun, SunDim } from 'lucide-react';
+import { AudioLines, Clock, Image, Minimize2, Moon, Pause, Play, Square, Sun, SunDim } from 'lucide-react';
 import { Atmosphere } from './Atmosphere';
 import BrandMark from './BrandMark';
 import { formatCountdown } from '../lib/time';
@@ -71,9 +71,12 @@ function DriftMode({
   onStop, mixNames, secondsLeft, timerTotal,
 }: DriftModeProps) {
   const [level, setLevel] = useState<typeof lightLevels[number]['id']>('scene');
+  const [artOnly, setArtOnly] = useState(false);
   const [quiet, setQuiet] = useState(false);
   const quietTimer = useRef<number | undefined>(undefined);
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const clockRef = useRef<HTMLButtonElement | null>(null);
+  const wakeRef = useRef<HTMLButtonElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   useFocusTrap(rootRef, open);
 
@@ -85,11 +88,23 @@ function DriftMode({
 
   const showControls = useCallback(() => {
     wake();
-    closeRef.current?.focus({ preventScroll: true });
-  }, [wake]);
+    if (!artOnly) closeRef.current?.focus({ preventScroll: true });
+  }, [wake, artOnly]);
+
+  // Return directly to the clock switch when waking the painting. While
+  // the artwork fills the display, the wake button is the only target.
+  useEffect(() => {
+    if (open && artOnly) {
+      const target = quiet ? wakeRef.current : clockRef.current;
+      target?.focus({ preventScroll: true });
+    }
+  }, [artOnly, open, quiet]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setArtOnly(false);
+      return;
+    }
     wake();
     const restore = document.activeElement as HTMLElement | null;
     closeRef.current?.focus({ preventScroll: true });
@@ -124,6 +139,8 @@ function DriftMode({
   }, [open, quiet, showControls, wake]);
 
   if (!open) return null;
+  const clockLabel = artOnly ? 'Show clock' : 'Hide clock';
+  const ClockIcon = artOnly ? Clock : Image;
   const Transport = isPlaying ? Pause : Play;
   const layers = mixNames.join(' · ');
   const mix = title || layers;
@@ -131,6 +148,7 @@ function DriftMode({
 
   return (
     <div ref={rootRef} className={`drift-mode${quiet ? ' quiet' : ''}`} data-light={level} data-sky={sceneId}
+      data-art-only={artOnly || undefined}
       role="dialog" aria-modal="true" aria-label="Drift mode"
       onPointerDown={quiet ? undefined : wake}>
       <div className="drift-sky">
@@ -142,18 +160,35 @@ function DriftMode({
       </div>
       <div className="drift-top">
         <div className="drift-mark"><BrandMark /><span>Drift mode</span></div>
-        <div className="drift-light" role="group" aria-label="Display brightness">
-          {lightLevels.map(({ id, label, Icon }) => (
-            <button key={id} type="button" aria-label={label} title={label}
-              aria-pressed={level === id} onClick={() => setLevel(id)}>
-              <Icon size={20} aria-hidden="true" />
+        <div className="drift-display">
+          {level !== 'night' && (
+            <button ref={clockRef} type="button" className="drift-clock-switch"
+              title={clockLabel} aria-label={clockLabel} onClick={() => {
+                if (!artOnly) {
+                  window.clearTimeout(quietTimer.current);
+                  setQuiet(true);
+                }
+                setArtOnly(!artOnly);
+              }}>
+              <ClockIcon size={20} aria-hidden="true" />
             </button>
-          ))}
+          )}
+          <div className="drift-light" role="group" aria-label="Display brightness">
+            {lightLevels.map(({ id, label, Icon }) => (
+              <button key={id} type="button" aria-label={label} title={label}
+                aria-pressed={level === id} onClick={() => {
+                  if (id === 'night') setArtOnly(false);
+                  setLevel(id);
+                }}>
+                <Icon size={20} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
         </div>
       </div>
       <div className="drift-center">
-        <BedsideClock />
-        <div className="drift-meta">
+        {!artOnly && <BedsideClock />}
+        <div className="drift-meta" hidden={artOnly}>
           <div className="drift-mix" title={layers}>
             {isPlaying ? <AudioLines size={20} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
             <span>{mix}</span>
@@ -187,7 +222,7 @@ function DriftMode({
       </div>
       {/* Cover hidden controls with a separate click target. Waking on
           pointerdown would let the following click land on Stop. */}
-      {quiet && <button type="button" className="drift-wake" onClick={showControls} aria-label="Show controls" />}
+      {quiet && <button ref={wakeRef} type="button" className="drift-wake" onClick={showControls} aria-label="Show controls" />}
     </div>
   );
 }

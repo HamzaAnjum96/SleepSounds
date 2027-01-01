@@ -1,12 +1,14 @@
-/* The painting stays still. Only the tiny foreground details move. Their
-   parent clips them to a section of sky, water or foliage behind the controls. */
-.atmosphere {
+/* Light stays registered to the whole image. Particles are clipped to the
+   sky, foliage or weather above the playback controls. */
+.atmosphere, .particles, .painted-light {
   position: absolute;
-  inset: 0 0 20%;
+  inset: 0;
   pointer-events: none;
   overflow: hidden;
   contain: strict;
 }
+.particles { bottom: 20%; }
+.atmosphere:not([data-visible]) > * { display: none; }
 .atmosphere i {
   top: var(--y);
   position: absolute;
@@ -17,12 +19,11 @@
   opacity: 0;
   animation: var(--motion-name) var(--period) linear calc(var(--phase) * var(--period)) infinite;
 }
-.atmosphere:not([data-visible]) i, .atmosphere:not([data-visible])::after { display: none; }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   .atmosphere { display: none; }
 }
 
-.atmosphere[data-effect="stars"] {
+.atmosphere[data-effect="stars"] .particles {
   inset: 2% 6% 68%;
   color: #effbff;
 }
@@ -38,7 +39,7 @@
   43% { opacity: .87; }
   65% { opacity: .23; }
 }
-.atmosphere:is([data-scene="builtin-starfall"], [data-scene="builtin-moonlit-lake"], [data-scene="alt-starfall"], [data-scene="alt-northern-lights"])::after {
+.atmosphere:is([data-scene="builtin-starfall"], [data-scene="builtin-moonlit-lake"], [data-scene="alt-starfall"], [data-scene="alt-northern-lights"]) .particles::after {
   content: '';
   position: absolute;
   top: 39%;
@@ -50,8 +51,8 @@
   opacity: 0;
 }
 /* Leave the observatory dome clear. Match the angle of its painted meteor. */
-.atmosphere:is([data-scene="builtin-starfall"], [data-scene="alt-starfall"]) { right: 36%; }
-.atmosphere:is([data-scene="builtin-starfall"], [data-scene="alt-starfall"])::after {
+.atmosphere:is([data-scene="builtin-starfall"], [data-scene="alt-starfall"]) .particles { right: 36%; }
+.atmosphere:is([data-scene="builtin-starfall"], [data-scene="alt-starfall"]) .particles::after {
   --angle: -32deg;
   left: 76%;
   background: linear-gradient(90deg, #fff5e2, #f5bdff8a 22%, transparent);
@@ -84,7 +85,6 @@
   color: #f3f8ff;
   box-shadow: 0 0 3px 1px #eff7ff55;
 }
-.atmosphere[data-scene="builtin-night-train"] i:nth-child(even) { display: none; }
 @keyframes snow-drift {
   0% { transform: translate(8px,-88px); }
   24% { opacity: .68; }
@@ -92,37 +92,7 @@
   100% { transform: translate(-23px,88px); }
 }
 
-.atmosphere:is([data-effect="sparks"], [data-effect="bubbles"]) i { top: 100%; }
-.atmosphere[data-effect="sparks"] { inset: 6% 26% 49% 66%; color: #ffd28b; }
-.atmosphere[data-effect="sparks"] i {
-  --motion-name: ember-rise;
-  --period: calc(3s + 2.7s * var(--depth));
-  --size: calc(1px + 1.7px * var(--depth));
-  box-shadow: 0 0 5px 1px #ff7c16;
-}
-@keyframes ember-rise {
-  0% { transform: translateY(0); }
-  15% { opacity: .92; }
-  32% { transform: translate(var(--veer), -68px); opacity: .6; }
-  65%, 100% { transform: translate(5px, -115px); opacity: 0; }
-}
-.atmosphere[data-effect="bubbles"] { inset: 21% 21% 35% 58%; }
-.atmosphere[data-effect="bubbles"] i {
-  --motion-name: bubble-rise;
-  --period: calc(10s - 4s * var(--depth));
-  --size: calc(2px + 5px * var(--depth));
-  background: radial-gradient(circle at 30% 22%, white, transparent 38%);
-  border: 1px solid #b3f5ffb3;
-}
-@keyframes bubble-rise {
-  0% { transform: translateY(0); }
-  23% { opacity: .62; }
-  45% { transform: translate(var(--veer), -80px); }
-  75% { opacity: .52; }
-  100% { transform: translate(27px,-190px); }
-}
-
-.atmosphere[data-effect="mist"] { inset: 18% 4% 34% 32%; color: #fff5c8; }
+.atmosphere[data-effect="mist"] .particles { inset: 18% 4% 34% 32%; color: #fff5c8; }
 .atmosphere[data-effect="mist"] i {
   --motion-name: sun-mote;
   --period: calc(6s + 6s * var(--depth));
@@ -136,37 +106,30 @@
   100% { transform: translate(24px, -25px); }
 }
 @media (max-width: 920px) and (orientation: portrait) {
-  .atmosphere { bottom: 45%; }
-  .atmosphere[data-effect="sparks"] { inset: 7% 29% 57% 54%; }
-  .drift-sky .atmosphere[data-effect="sparks"] { inset: 7% 25% 57% 58%; }
-  .atmosphere[data-effect="bubbles"] { inset: 17% 41% 45% 24%; }
+  .particles { bottom: 45%; }
 }
 
 /* Fade only the painted highlights. Each small patch uses the same pixels
    as the scene beneath it, with no moving beam or drawn water lines. */
-.atmosphere[data-effect="coast"] { inset: 0; }
-.coast-light { position: absolute; inset: 0; }
-.atmosphere:not([data-visible]) .coast-light { display: none; }
-.coast-light span {
+.painted-light span {
   position: absolute;
   background-repeat: no-repeat;
   mask-image: radial-gradient(ellipse closest-side, black 12%, #0009 48%, transparent);
   filter: brightness(1.6) saturate(1.18);
   opacity: 0;
-  animation: beacon-light 9.6s ease-in-out infinite;
+  animation: painted-glow 8.5s ease-in-out infinite;
 }
-.coast-light .beacon {
+.painted-light :is(.beacon, .haze) { animation-name: beacon-light; animation-duration: 9.6s; }
+.painted-light .beacon {
   filter: brightness(1.95) saturate(1.2) blur(2px);
 }
-.coast-light .haze {
-  animation-delay: .32s;
+.painted-light .haze {
   filter: brightness(1.85) saturate(1.3);
 }
-.coast-light :is(.swell, .surf) {
+.painted-light :is(.swell, .surf) {
   filter: brightness(1.7) contrast(1.16);
   animation: wave-light 7.3s ease-in-out infinite;
 }
-.coast-light .surf { animation-delay: 1.35s; }
 @keyframes beacon-light {
   0%, 66%, 100% { opacity: 0; }
   29% { opacity: .64; }
@@ -174,4 +137,76 @@
 @keyframes wave-light {
   0%, 76%, 100% { opacity: 0; }
   33% { opacity: .45; }
+}
+
+/* Staggered light along the contours of the sky, with a quieter echo on
+   the water. The crests and shafts have shorter, independent cycles. */
+.painted-light .ribbon {
+  filter: brightness(1.55) saturate(1.24);
+  animation-name: aurora-light;
+  animation-duration: 13.8s;
+}
+.painted-light .reflection {
+  filter: brightness(1.75) saturate(1.14);
+  animation-name: water-light;
+  animation-duration: 8.9s;
+}
+[data-effect="stars"] .painted-light .reflection { animation: aurora-light 13.8s ease-in-out infinite; }
+.painted-light .lamp {
+  filter: brightness(1.9) saturate(1.15) blur(1.2px);
+  animation-duration: 7.7s;
+}
+.painted-light .steam {
+  filter: brightness(1.7);
+  animation-duration: 6.1s;
+}
+.painted-light .foam {
+  filter: brightness(1.8) contrast(1.12);
+  animation: water-light 4.9s ease-in-out infinite;
+}
+.painted-light .glimmer {
+  filter: brightness(1.75) contrast(1.08);
+  animation: water-light 6.1s ease-in-out infinite;
+}
+.painted-light .shaft {
+  filter: brightness(1.9) saturate(1.13);
+  animation: aurora-light 9.4s ease-in-out infinite;
+}
+.painted-light .flame {
+  filter: brightness(1.92) saturate(1.18);
+  animation: hearth-light 3.5s ease-in-out infinite;
+}
+.painted-light .flame + .flame { animation-duration: 2.7s; }
+.painted-light .firelight {
+  filter: brightness(1.45) saturate(1.1);
+  animation: hearth-light 3.5s ease-in-out infinite;
+}
+@keyframes painted-glow {
+  0%, 100% { opacity: 0; }
+  34% { opacity: .46; }
+  62% { opacity: .18; }
+  78% { opacity: .25; }
+}
+@keyframes aurora-light {
+  0%, 93%, 100% { opacity: 0; }
+  27% { opacity: .62; }
+  54% { opacity: .12; }
+  71% { opacity: .34; }
+}
+@keyframes water-light {
+  0%, 100% { opacity: 0; }
+  28% { opacity: .44; }
+  57% { opacity: .07; }
+  77% { opacity: .32; }
+}
+/* Small changes in the fire itself. The ground picks up a softer glow. */
+@keyframes hearth-light {
+  0%, 100% { opacity: .13; }
+  12% { opacity: .45; }
+  18% { opacity: .28; }
+  33% { opacity: .54; }
+  49% { opacity: .18; }
+  59% { opacity: .36; }
+  73% { opacity: .09; }
+  83% { opacity: .4; }
 }

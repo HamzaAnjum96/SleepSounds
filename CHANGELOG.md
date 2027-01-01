@@ -12,6 +12,19 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.14.0
+
+- Drift mode can show a painting on its own. Tap the picture icon to hide
+  the clock. Tap the painting once to reveal controls, then use the clock
+  icon to bring the time back. Dim artwork works in either view.
+- Northern Lights and Deep Rest pick up the glow along the aurora.
+  Firelight reaches the rocks in Fireside. Night Train has a softly lit
+  plume of steam, and shafts of light play across the water in Underwater.
+  The lights follow the paintings when the screen rotates and stop on pause.
+- Added four mix covers, Lamplight, Autumn Mill, Ice Cavern and Courtyard.
+  All 29 choices work offline in both mix editors. The selection mark
+  now sits in the corner so you can see the subject of the painting.
+
 ### 0.13.1
 
 - In both Ocean Night paintings, the beacon brightens through the mist

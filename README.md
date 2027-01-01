@@ -38,13 +38,15 @@ The repository is `SleepSounds`. Earlier releases were called *drift away*.
   Hold and drag a library card or use its keyboard grip to change the order.
 - **Saved scenes and mixes.** Tap the heart to save a scene. Give a custom
   mix a name to keep its settings and artwork. Use the pencil on a saved
-  mix to rename it or choose another cover. All 25 paintings work offline,
-  including four exclusive mix covers. The last session returns paused.
+  mix to rename it or choose another cover. All 29 paintings work offline,
+  including eight exclusive mix covers. The last session returns paused.
 - **Sleep timer.** Choose a preset or set 1–480 minutes before or during
   playback. The countdown pauses with the mix. Audio fades over the final
   90 seconds, or over the full minute for a one-minute timer.
 - **Drift mode.** Choose full artwork, a dim view or a warm clock on black.
-  The first tap after the controls fade brings them back. A sleep timer
+  Tap the picture icon to hide the clock and fill the screen with art.
+  Tap once to see the controls, then use the clock icon to show the time.
+  A sleep timer
   shows its remaining time and progress alongside the current mix.
   Background playback and lock-screen controls depend on platform support.
 

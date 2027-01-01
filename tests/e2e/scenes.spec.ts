@@ -329,7 +329,7 @@ test('scene names stay upright and window rain stays in the painting', async ({ 
 test('the beacon follows the chosen painting through rotation, Drift and reduced motion', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Play scene Ocean Night', exact: true }).click();
-  const glow = page.locator('.coast-light .beacon');
+  const glow = page.locator('.painted-light .beacon');
   await expect(glow).toBeHidden();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
@@ -352,7 +352,7 @@ test('the beacon follows the chosen painting through rotation, Drift and reduced
   await page.setViewportSize({ width: 1366, height: 850 });
   await aligned(/alt-ocean-night-(?!phone)/);
   await page.locator('.expand-art').click();
-  await expect(page.locator('.drift-sky .coast-light .beacon')).toBeVisible();
+  await expect(page.locator('.drift-sky .painted-light .beacon')).toBeVisible();
   await page.getByRole('button', { name: 'Dark clock' }).click();
   await expect(glow).toHaveCount(0);
   await page.keyboard.press('Escape');

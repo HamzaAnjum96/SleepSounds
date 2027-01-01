@@ -16,22 +16,25 @@ export default function CoverPicker({ value, onSelect }: CoverPickerProps) {
   const picker = useRef<HTMLDivElement>(null);
   const hint = useId();
 
-  // A single tab stop for the grid. Arrows preview the next painting.
+  // Keep a single tab stop even when the chooser needs to scroll.
   function navigate(e: React.KeyboardEvent<HTMLButtonElement>) {
-    if (!picker.current || !e.key.startsWith('Arrow')) return;
-    const rtl = getComputedStyle(picker.current).direction === 'rtl';
-    const step = {
-      ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1,
-      ArrowUp: -4, ArrowDown: 4,
-    }[e.key];
-    if (!step) return;
-    e.preventDefault();
+    if (!picker.current || e.altKey || e.ctrlKey || e.metaKey) return;
     const buttons = Array.from(picker.current.querySelectorAll('button'));
     const index = buttons.indexOf(e.currentTarget);
+    const rtl = getComputedStyle(picker.current).direction === 'rtl';
     const firstAlternate = MIX_COVERS.length + SCENES.length;
-    // The final row has a fifth painting. Up from it lands on the right edge.
-    if (step === 4 && index >= firstAlternate) return;
-    const next = buttons[step === -4 ? Math.min(index - 4, firstAlternate - 1) : index + step];
+    // The alternate row has a fifth painting. Move to the nearest edge above it.
+    const target = {
+      ArrowLeft: index + (rtl ? 1 : -1),
+      ArrowRight: index + (rtl ? -1 : 1),
+      ArrowUp: Math.min(index - 4, firstAlternate - 1),
+      ArrowDown: index < firstAlternate ? index + 4 : -1,
+      Home: 0,
+      End: buttons.length - 1,
+    }[e.key];
+    if (target === undefined) return;
+    e.preventDefault();
+    const next = buttons[target];
     next?.focus();
     next?.click();
   }
@@ -51,9 +54,9 @@ export default function CoverPicker({ value, onSelect }: CoverPickerProps) {
 
   return (
     <div ref={picker} className="cover-picker" role="group" aria-label="Cover artwork" aria-describedby={hint}>
-      <span id={hint} className="sr-only">Use the arrow keys to choose a cover.</span>
+      <span id={hint} className="sr-only">Use the arrow keys to choose a cover. Home and End jump to the first and last paintings.</span>
       <p className="cover-label">Cover art <span aria-live="polite">{coverLabel(value)}</span></p>
-      <div className="mix-covers exclusive">{MIX_COVERS.map(option)}</div>
+      <div className="mix-covers exclusive" role="group" aria-label="Mix covers">{MIX_COVERS.map(option)}</div>
       <p className="cover-label">From scenes</p>
       <div className="mix-covers">{SCENES.map(option)}</div>
       <p className="cover-label">Alternate paintings</p>

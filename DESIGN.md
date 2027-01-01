@@ -1,6 +1,6 @@
 # Design
 
-## Starlight 0.7.0
+## Starlight 0.14.0
 
 **Start with the place.** Northern Lights fills the opening view. Each of the
 sixteen scenes pairs a sound mix with an original AI-generated landscape.
@@ -10,9 +10,9 @@ of the artwork, interface icons, screenshots and previews.
 **Frame the scene for each screen.** Keep the focal point clear of the title
 and playback controls. Every scene in `src/art/` has a wide image,
 a `-phone.webp` composition for portrait screens up to 920 px and a
-`-sm.webp` thumbnail. Northern Lights uses a square composition for the
-phone banner to keep the cabin just above the title. Use its taller
-`-bedside.webp` variant behind the clock and in the mixer header. Retain the
+`-sm.webp` thumbnail. Follow the brushwork of Ocean Night while giving each scene
+its own weather. Use upright Newsreader throughout each title. Northern Lights has
+a square `-bedside.webp` variant for the clock and mixer header. Retain the
 current image until the next one has decoded. Changing a preview never
 starts playback. Keep the six preview buttons stationary during selection.
 
@@ -39,7 +39,9 @@ after a geometry change.
 **Drift mode.** Keep the clock below the main subject on narrow screens
 and to the left on wide screens. Show the listener's local date and time.
 After five seconds, hide the controls and let the next tap reveal them.
-In Dark clock mode, only the low-brightness time and date remain.
+Tap the picture icon in Full artwork or Dim artwork to hide the clock.
+The first tap always reveals controls without affecting playback. In Dark
+clock mode, only the low-brightness time and date remain.
 
 **Check at night.** Verify contrast on the brightest crop, readable text at
 200% zoom, visible keyboard focus, clear play and pause states and reduced

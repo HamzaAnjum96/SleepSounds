@@ -1,24 +1,19 @@
 import { memo, useEffect, useRef, type CSSProperties } from 'react';
-import { CoastLight } from './CoastLight';
+import { PaintedLight } from './PaintedLight';
+import { lighting, type Lighting } from './lightMaps';
 import './Atmosphere.css';
 
-const counts = { coast: 0, stars: 12, mist: 10, bubbles: 10, snow: 24, sparks: 9, rain: 28 };
+const counts = { stars: 12, mist: 10, snow: 24, rain: 28 };
 
 // Rain on indoor window panes stays in the painting.
 const weather: Partial<Record<string, keyof typeof counts>> = {
-  'builtin-ocean-night': 'coast',
-  'alt-ocean-night': 'coast',
   'builtin-moonlit-lake': 'stars',
   'builtin-desert-moon': 'stars',
   'builtin-deep-rest': 'stars',
   'builtin-starfall': 'stars',
-  'builtin-hidden-falls': 'mist',
   'builtin-windy-forest': 'mist',
   'builtin-evening-porch': 'mist',
-  'builtin-underwater': 'bubbles',
   'builtin-snowfall': 'snow',
-  'builtin-night-train': 'snow',
-  'builtin-fireside': 'sparks',
   'builtin-rainfall': 'rain',
   'builtin-distant-storm': 'rain',
   'cover-windmill': 'stars',
@@ -40,7 +35,9 @@ const particles = Array.from({ length: Math.max(...Object.values(counts)) }, (_,
   '--veer': `${(i * 29) % 53 - 26}px`,
 } as CSSProperties));
 
-function Weather({ sceneId, effect }: { sceneId: string; effect: keyof typeof counts }) {
+function Weather({ sceneId, effect, light }: {
+  sceneId: string; effect?: keyof typeof counts; light?: Lighting;
+}) {
   const layer = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = layer.current!;
@@ -59,14 +56,21 @@ function Weather({ sceneId, effect }: { sceneId: string; effect: keyof typeof co
   }, []);
 
   return (
-    <div ref={layer} className="atmosphere" data-effect={effect} data-scene={sceneId} aria-hidden="true">
-      {effect === 'coast' ? <CoastLight alternate={sceneId === 'alt-ocean-night'} />
-        : particles.slice(0, counts[effect]).map((style, i) => <i key={i} style={style} />)}
+    <div ref={layer} className="atmosphere" data-effect={effect ?? 'light'} data-scene={sceneId} aria-hidden="true">
+      {light && <PaintedLight map={light} />}
+      {effect && (
+        <div className="particles">
+          {particles.slice(0, counts[effect]).map((style, i) => <i key={i} style={style} />)}
+        </div>
+      )}
     </div>
   );
 }
 
 export const Atmosphere = memo(function Atmosphere({ sceneId, active }: { sceneId: string; active: boolean }) {
   const effect = weather[sceneId];
-  return active && effect ? <Weather key={sceneId} sceneId={sceneId} effect={effect} /> : null;
+  const light = lighting[sceneId];
+  return active && (effect || light)
+    ? <Weather key={sceneId} sceneId={sceneId} effect={effect} light={light} />
+    : null;
 });

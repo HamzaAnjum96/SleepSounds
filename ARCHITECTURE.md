@@ -46,6 +46,15 @@ keeps its master volume, sleep timer and play state.
 The mixer and Drift mode take the optional square bedside image when
 available. The service worker precaches all variants and the APK bundles them.
 
+During playback, `Atmosphere.tsx` manages visibility and particles.
+`PaintedLight.tsx` aligns small regions from `lightMaps.ts` with the
+decoded painting and animates their opacity. A resize observer recalculates
+their bounds after a rotation, a change to the clock layout or a new crop.
+The portrait crops retain the full height of the 1536 × 1024 originals.
+When replacing a painting, update its crop origin or supply separate
+portrait coordinates as for Ocean Night. Respect reduced motion and leave
+the window interiors still.
+
 `NowPlayingSheet.tsx` and `MixControls.tsx` serve both phone and desktop.
 The timer can be set while idle. `useSleepTimer` runs the deadline only
 during playback, so a pause also pauses the countdown.
@@ -167,9 +176,8 @@ The heart stores built-in scene IDs in `starlight-saved-scenes`. App startup
 checks these IDs against the scene list. `starlight-alternate-art` holds
 the built-in scene IDs whose alternate paintings are selected. The scene
 picker and favourites use the preference, while a saved mix keeps its
-explicit cover. Four more covers are exclusive to custom mixes. Saved
-mixes and the last session
-store an optional `artworkId` separately from the playback preset. Missing or
+explicit cover. Eight more covers are exclusive to custom mixes. Saved
+mixes and the last session store an optional `artworkId` separately from the playback preset. Missing or
 retired IDs fall back to the leading sound. Last-session writes are debounced
 and flush when the document hides or leaves. The APK and browser have
 separate storage.
