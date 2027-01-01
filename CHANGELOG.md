@@ -12,6 +12,11 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.11.1
+
+- When the browser blocks autoplay, a direct scene link opens with Play
+  ready. A single tap starts the selected scene with its original tuning.
+
 ### 0.11.0
 
 - All seven rain presets now layer fine spray, irregular splashes and softer

@@ -100,3 +100,22 @@ test('rain still plays and retunes offline when AudioWorklet is unavailable', as
   await page.locator('.mp-play').click();
   await expect.poll(level, { timeout: 15000 }).toBeGreaterThan(.002);
 });
+
+test('a Rainfall link offers one-tap playback when the browser starts suspended', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.AudioContext = class extends AudioContext {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        void this.suspend();
+      }
+    };
+  });
+  await page.goto('./?scene=builtin-rainfall');
+  await expect(page.locator('#feature-title')).toHaveText('Rainfall');
+  const toggle = page.locator('.mp-play');
+  await expect(toggle).toHaveAccessibleName('Play');
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName('Pause');
+  await expect.poll(() => page.evaluate(() => (window as Traced).__driftMasterPeak?.() ?? 0)).toBeGreaterThan(.002);
+  expect(await page.evaluate(() => (window as Traced).rainRenders)).toBe(0);
+});

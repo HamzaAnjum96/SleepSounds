@@ -30,7 +30,7 @@ import { EDITABLE_SOUND_IDS, SOUND_EDITOR_MODELS } from './components/soundEdito
 import { haptic } from './lib/haptics';
 import { whenIdle } from './lib/idle';
 import { primeBackgroundAudio, setKeepAlive, setKeepAliveInterruptionHandler } from './lib/backgroundAudio';
-import { setAudioInterruptionHandler, setAudioIntent } from './audio/graph';
+import { getAudioContext, setAudioInterruptionHandler, setAudioIntent } from './audio/graph';
 import { SCENES, artworkFor, presetSoundIds } from './lib/scenes';
 import { formatCountdown } from './lib/time';
 
@@ -353,21 +353,20 @@ export default function App() {
     });
   }, [soundState, masterVolume, activeMixId, featured, stopAll, restoreMixerState, showToast, bakeForSave, syncEditorValues, isPaused]);
 
-  const handlePlayPreset = useCallback((preset: Preset) => {
-    haptic(10);
+  const handlePlayPreset = useCallback((preset: Preset, play = true) => {
+    if (play) haptic(10);
     if (activeMixId === preset.id && activeSounds.length > 0) {
       // Tapping the playing scene pauses/resumes it — handleMasterToggle primes
       // on its own play path, so don't prime here (it might be a pause).
       handleMasterToggle();
       return;
     }
-    // About to play a fresh preset — prime within the gesture.
-    primeBackgroundAudio();
-    restoreMixerState(enrichPresetState(preset.state), preset.masterVolume, true);
+    if (play) primeBackgroundAudio();
+    restoreMixerState(enrichPresetState(preset.state), preset.masterVolume, play);
     syncEditorValues(preset.state);
     setActiveMixId(preset.id);
     setArtworkId(preset.artworkId ?? artworkFor(preset.id, presetSoundIds(preset)[0]).preset.id);
-    setIsPaused(false);
+    setIsPaused(!play);
   }, [activeMixId, activeSounds.length, handleMasterToggle, restoreMixerState, enrichPresetState, syncEditorValues]);
 
   // [v0.0.21 perf] Stable handlers for the memo'd scene/mix cards. handlePlayPreset
@@ -445,7 +444,13 @@ export default function App() {
       // Clean the param so refreshes don't re-trigger.
       window.history.replaceState(null, '', window.location.pathname);
       const scene = SCENES.find((s) => s.preset.id === sceneId);
-      if (scene) { handlePlayPreset(scene.preset); return; }
+      if (scene) {
+        // With autoplay blocked, resume() can stay pending indefinitely.
+        // Keep Play available so the first tap can unlock the actual context.
+        const canPlay = platform.isNative || (typeof AudioContext !== 'undefined' && getAudioContext().state === 'running');
+        handlePlayPreset(scene.preset, canPlay);
+        return;
+      }
       // [v0.0.26 fix] Unknown/stale scene id — a retired or renamed scene, or a
       // typo in the link — used to return here and strand the user on a blank
       // app. Fall through instead, so they still land on last night's mix.
