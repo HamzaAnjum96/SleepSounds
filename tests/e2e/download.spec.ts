@@ -4,11 +4,15 @@ import AxeBuilder from '@axe-core/playwright';
 
 // Native offers are single-use. Simulate the browser's choice without opening
 // a system dialog or depending on Chromium's installability heuristics.
-async function offerInstall(page: Page, outcome: 'accepted' | 'dismissed') {
+async function offerInstall(page: Page, outcome: 'accepted' | 'dismissed' | 'withdrawn') {
   return page.evaluateHandle(result => {
     const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
       calls: 0,
-      async prompt() { this.calls++; return this.userChoice; },
+      async prompt() {
+        this.calls++;
+        if (result === 'withdrawn') throw new DOMException('Offer withdrawn', 'InvalidStateError');
+        return this.userChoice;
+      },
       userChoice: Promise.resolve({ outcome: result }),
     });
     window.dispatchEvent(event);
@@ -44,19 +48,44 @@ test('the footer opens offline instructions in a new tab and keeps the player av
   await expect(reader.locator('.sounds-grid')).toBeVisible();
 });
 
-for (const [device, label] of [['Pixel 5', 'Android'], ['iPhone 13', 'iPhone or iPad']]) {
-  test.describe(device, () => {
-    test.use({ userAgent: devices[device].userAgent });
+test('Android offers manual help immediately and uses a late native prompt on the same button', async ({ page }) => {
+  await page.goto('/download/');
+  const android = manualSteps(page, 'Android');
+  const install = android.getByRole('button', { name: 'Install web app' });
+  const ios = manualSteps(page, 'iPhone or iPad');
+  await expect(install).toBeVisible();
+  await expect(install).toHaveAccessibleName('Install web app');
+  await expect(android).toHaveJSProperty('open', true);
+  await expect(android.locator('ol')).toBeHidden();
+  await expect(ios).toHaveJSProperty('open', false);
 
-    test('opens the matching manual steps without an install offer', async ({ page }) => {
-      await page.goto('/download/');
-      await expect(page.locator('#install-app')).toBeHidden();
-      const steps = manualSteps(page, label);
-      await expect(steps).toHaveJSProperty('open', true);
-      await expect(steps.getByText(/Add to Home Screen/i)).toBeVisible();
-    });
+  await install.click();
+  await expect(android.locator('ol')).toBeFocused();
+  await expect(android.getByText(/Add to Home Screen/i)).toBeVisible();
+  await expect(ios).toHaveJSProperty('open', false);
+  await expect(install).toBeVisible();
+
+  const event = await offerInstall(page, 'accepted');
+  expect(await event.evaluate(e => e.defaultPrevented)).toBe(true);
+  expect(await event.evaluate(e => e.calls)).toBe(0);
+  await install.click();
+  await expect(install).toBeHidden();
+  await expect(page.locator('#install-status')).toContainText('installing');
+  expect(await event.evaluate(e => e.calls)).toBe(1);
+});
+
+test.describe('iPhone', () => {
+  test.use({ userAgent: devices['iPhone 13'].userAgent });
+
+  test('opens only the iOS instructions without an install button', async ({ page }) => {
+    await page.goto('/download/');
+    await expect(page.locator('#install-app')).toBeHidden();
+    await expect(manualSteps(page, 'Android')).toHaveJSProperty('open', false);
+    const steps = manualSteps(page, 'iPhone or iPad');
+    await expect(steps).toHaveJSProperty('open', true);
+    await expect(steps.getByText(/Add to Home Screen/i)).toBeVisible();
   });
-}
+});
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
@@ -72,23 +101,42 @@ test.describe('without JavaScript', () => {
   });
 });
 
-test('a dismissed install offer needs a fresh browser event before retrying', async ({ page }) => {
-  await page.goto('/download/');
-  const install = page.locator('#install-app');
-  await expect(install).toBeHidden();
-  const steps = manualSteps(page, 'Android');
-  await steps.locator('summary').click();
-  await expect(steps).toHaveJSProperty('open', false);
-  for (const outcome of ['dismissed', 'accepted'] as const) {
+for (const outcome of ['dismissed', 'withdrawn'] as const) {
+  test(`a ${outcome} install offer falls back to manual help until a fresh offer arrives`, async ({ page }) => {
+    await page.goto('/download/');
+    const install = page.locator('#install-app');
+    const steps = manualSteps(page, 'Android');
     const event = await offerInstall(page, outcome);
     expect(await event.evaluate(e => e.defaultPrevented)).toBe(true);
-    await expect(install).toHaveAccessibleName('Install web app');
+    await install.click();
+    await expect(steps).toHaveJSProperty('open', true);
+    await expect(install).toBeVisible();
+
+    await expect(steps.locator('ol')).toBeVisible();
+    await install.click();
+    await expect(steps).toHaveJSProperty('open', true);
+    expect(await event.evaluate(e => e.calls)).toBe(1);
+
+    const fresh = await offerInstall(page, 'accepted');
     await install.click();
     await expect(install).toBeHidden();
-    expect(await event.evaluate(e => e.calls)).toBe(1);
-    if (outcome === 'dismissed') await expect(steps).toHaveJSProperty('open', true);
-    else await expect(page.locator('#install-status')).toContainText('installing');
-  }
+    expect(await fresh.evaluate(e => e.calls)).toBe(1);
+  });
+}
+
+test('standalone mode hides the install button even if an offer arrives', async ({ page }) => {
+  await page.addInitScript(() => {
+    const matchMedia = window.matchMedia.bind(window);
+    window.matchMedia = query => {
+      const media = matchMedia(query);
+      if (query === '(display-mode: standalone)') Object.defineProperty(media, 'matches', { value: true });
+      return media;
+    };
+  });
+  await page.goto('/download/');
+  await expect(page.locator('#install-status')).toContainText('is installed');
+  await offerInstall(page, 'accepted');
+  await expect(page.locator('#install-app')).toBeHidden();
 });
 
 test('installing through the browser clears a pending offer', async ({ page }) => {

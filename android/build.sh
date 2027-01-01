@@ -106,6 +106,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const [, , version, file] = process.argv;
 const apk = readFileSync(file);
 const sha256 = createHash('sha256').update(apk).digest('hex');
+const prior = readFileSync('android/release.json', 'utf8');
+if (JSON.parse(prior).version !== version) writeFileSync('android/previous-release.json', prior);
 writeFileSync('android/release.json', JSON.stringify({ version, bytes: apk.length, sha256 }, null, 2) + '\n');
 JS
 fi

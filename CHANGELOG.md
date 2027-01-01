@@ -12,6 +12,13 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.23.0
+
+- Android visitors now see **Install web app** inside the Android section
+  on the download page. Tapping it opens the browser's install dialog when
+  available or reveals Android instructions. Browser tests cover late,
+  dismissed and withdrawn offers as well as an already installed app.
+
 ### 0.22.0
 
 - Painted a separate cover for each of the 17 sounds, so a sound and a

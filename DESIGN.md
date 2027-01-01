@@ -1,6 +1,6 @@
 # Design
 
-## Starlight 0.22.0
+## Starlight 0.23.0
 
 **Start with the place.** Northern Lights fills the opening view. Each of the
 sixteen scenes pairs a sound mix with an original AI-generated landscape.
@@ -24,9 +24,10 @@ library controls and in the round system player crop. Preserve the quiet
 area behind the name and the sound's own accent on the active tile.
 
 **Download.** Use the Ocean Night painting above the installation choices.
-Keep both paths visible and open the matching mobile instructions. The
-browser supplies the install button when available. Leave the manual steps
-and the signed APK link usable without scripts.
+Keep both paths visible. On Android, show Install web app immediately
+and open either the system prompt or the browser steps on tap. On iOS,
+open the Safari instructions. Keep the manual steps and the signed APK
+link usable without scripts.
 
 **Motion and colour.** Leave the landscape still. In playback only, use
 small highlights matched to each painting. Pause them when offscreen and

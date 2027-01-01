@@ -5,46 +5,76 @@ const offline = document.getElementById('offline');
 const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent)
   || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const steps = document.getElementById(ios ? 'ios' : 'android');
-let offer;
-let installed = standalone;
-let canCollapse = true;
-steps.querySelector("summary").addEventListener("click", () => { canCollapse = false; });
+const android = /Android/i.test(navigator.userAgent) || navigator.userAgentData?.platform === 'Android';
+const section = document.getElementById('android');
+const steps = document.getElementById('android-steps');
+let installed = !!standalone;
+let pending = false;
+
+function showInstallButton() {
+  if (installed) {
+    window.starlightOffer = null;
+    return;
+  }
+  button.hidden = ios;
+  if (window.starlightOffer) status.textContent = '';
+}
+
+function showSteps() {
+  section.open = true;
+  steps.hidden = false;
+  steps.focus({ preventScroll: true });
+  steps.scrollIntoView({ block: 'nearest' });
+}
 
 function markInstalled() {
-  offer = null;
+  window.starlightOffer = null;
   installed = true;
   button.hidden = true;
+  steps.hidden = true;
   status.textContent = 'Starlight is installed. Open it from your home screen.';
 }
 
+const apple = document.getElementById('ios');
+if (android) {
+  apple.before(section);
+  section.open = true;
+} else if (ios) apple.open = true;
 if (standalone) markInstalled();
-else if (ios || /Android/i.test(navigator.userAgent)) steps.open = true;
-
-window.addEventListener('beforeinstallprompt', event => {
-  event.preventDefault();
-  if (installed) return;
-  offer = event;
-  if (canCollapse) steps.open = false;
-  button.hidden = false;
-  status.textContent = '';
-});
+else {
+  steps.hidden = android;
+  showInstallButton();
+}
+window.addEventListener('starlight-installable', showInstallButton);
 
 button.addEventListener('click', async () => {
-  if (!offer) return;
-  const current = offer;
-  offer = null;
-  button.hidden = true;
+  if (installed || pending) return;
+  const current = window.starlightOffer;
+  if (!current) {
+    status.textContent = 'Use Chrome’s menu to add Starlight to your home screen.';
+    showSteps();
+    return;
+  }
+  // Call prompt in the original tap. An offer is single-use even on dismissal.
+  window.starlightOffer = null;
+  pending = true;
+  button.disabled = true;
   try {
     const result = await current.prompt() || await current.userChoice;
     if (result?.outcome === 'accepted') {
+      button.hidden = true;
       if (!installed) status.textContent = 'Your browser is installing Starlight.';
       return;
     }
-  } catch { /* Browser may have withdrawn this single-use prompt. */ }
-  if (!installed && !offer) {
+  } catch { /* The browser may have withdrawn its offer. */ }
+  finally {
+    pending = false;
+    button.disabled = false;
+  }
+  if (!installed && !window.starlightOffer) {
+    showInstallButton();
     status.textContent = 'You can still add Starlight through your browser menu.';
-    steps.open = true;
+    showSteps();
   }
 });
 window.addEventListener('appinstalled', markInstalled);

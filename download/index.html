@@ -26,6 +26,14 @@
     <meta name="twitter:image:alt" content="Starlight over a mountain lake beneath the northern lights" />
     <link rel="icon" href="/favicon.svg?v=10" type="image/svg+xml" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=10" />
+    <script>
+      // Keep even an early offer while the page's module is loading.
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        window.starlightOffer = event;
+        window.dispatchEvent(new Event('starlight-installable'));
+      });
+    </script>
     <link rel="manifest" href="/manifest.json?v=10" />
     <link rel="stylesheet" href="/fonts-v4.css" />
     <link rel="stylesheet" href="./download.css" />
@@ -53,8 +61,6 @@
       <section aria-labelledby="web-title">
         <h2 id="web-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.25" y="2" width="13.5" height="20" rx="3"/><path d="M11 18.5h2M9 10h6M12 7v6"/></svg>Web app</h2>
         <p>For iPhone, iPad and Android, even if APKs are blocked.</p>
-        <button type="button" class="action" id="install-app" hidden>Install web app</button>
-        <p class="status" role="status" id="install-status"></p>
         <details id="ios">
           <summary>iPhone or iPad</summary>
           <ol>
@@ -65,7 +71,11 @@
         </details>
         <details id="android">
           <summary>Android</summary>
-          <ol>
+          <button type="button" class="action" id="install-app" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Install web app
+          </button>
+          <p role="status" id="install-status"></p>
+          <ol id="android-steps" tabindex="-1">
             <li>Open <a href="/">Starlight</a> in Chrome.</li>
             <li>Tap the menu <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M12 4v.01M12 12v.01M12 20v.01"/></svg>, then <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
             <li>Tap <strong>Install</strong> or <strong>Add</strong>. You can also listen in your browser.</li>

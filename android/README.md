@@ -73,7 +73,9 @@ material in source archives, CI artifacts or site uploads.
 ## Publish a verified download
 
 After signing and verification, the release build records the version,
-file size and SHA-256 in `android/release.json`. Rebuild the website using
+file size and SHA-256 in `android/release.json`. It retains the previous
+record in `android/previous-release.json` so recently cached guides can
+still download that version during an update. Rebuild the website using
 those details and test the exact package before publishing.
 
 ```sh
