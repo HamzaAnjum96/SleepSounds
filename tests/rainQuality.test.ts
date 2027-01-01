@@ -191,3 +191,42 @@ it('Puddles plays with comparable level and width in fallback', async () => {
   expect(Math.abs(live.db - wav.db)).toBeLessThan(2);
   expect(Math.abs(live.correlation - wav.correlation)).toBeLessThan(.15);
 }, 15000);
+
+// Compare the wooden tap and the splash in the same render. Two passes
+// of a Q=2.5 bandpass keep broadband rain out of the neighbouring band.
+function bandPower(samples: Float32Array, hz: number) {
+  const angle = 2 * Math.PI * hz / 48000;
+  const alpha = Math.sin(angle) / 5;
+  const a = 2 * Math.cos(angle) / (1 + alpha);
+  const b = (1 - alpha) / (1 + alpha);
+  const gain = alpha / (1 + alpha);
+  const filtered = samples.slice();
+  let power = 0;
+  for (let channel = 0; channel < 2; channel++) {
+    for (let pass = 0; pass < 2; pass++) {
+      let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+      for (let i = channel; i < filtered.length; i += 2) {
+        const x = filtered[i];
+        const y = gain * (x - x2) + a * y1 - b * y2;
+        filtered[i] = y;
+        x2 = x1; x1 = x;
+        y2 = y1; y1 = y;
+        if (pass === 1) power += y * y;
+      }
+    }
+  }
+  return power / samples.length;
+}
+
+it('wood carries the lower taps while glass and open rain keep brighter splashes', () => {
+  function warmth(name: string) {
+    const preset = SOUND_EDITOR_MODELS.rain.variants!.find(v => v.name === name)!;
+    const samples = liveRain({ ...tuning, ...preset.values });
+    return 10 * Math.log10(bandPower(samples, 620) / bandPower(samples, 5400));
+  }
+  const roof = warmth('On a Roof');
+  const glass = warmth('At a Window');
+  expect(roof).toBeGreaterThan(3);
+  expect(roof - glass).toBeGreaterThan(3);
+  expect(glass - warmth('Steady')).toBeGreaterThan(1);
+});

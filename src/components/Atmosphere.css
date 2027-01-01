@@ -172,15 +172,11 @@
   filter: brightness(1.9) saturate(1.13);
   animation: aurora-light 9.4s ease-in-out infinite;
 }
-.painted-light .flame {
-  filter: brightness(1.92) saturate(1.18);
-  animation: hearth-light 3.5s ease-in-out infinite;
-}
-.painted-light .flame + .flame { animation-duration: 2.7s; }
-.painted-light .firelight {
-  filter: brightness(1.45) saturate(1.1);
-  animation: hearth-light 3.5s ease-in-out infinite;
-}
+/* The rocks follow the base of the fire. The tip brightens independently. */
+.painted-light :is(.flame, .firelight) { animation: hearth-light 8.4s ease-in-out infinite; }
+.painted-light .flame { filter: brightness(1.92) saturate(1.18); }
+.painted-light .flame + .flame { animation-duration: 6.8s; }
+.painted-light .firelight { filter: brightness(1.45) saturate(1.1); }
 @keyframes painted-glow {
   0%, 100% { opacity: 0; }
   34% { opacity: .46; }
@@ -199,14 +195,11 @@
   57% { opacity: .07; }
   77% { opacity: .32; }
 }
-/* Small changes in the fire itself. The ground picks up a softer glow. */
 @keyframes hearth-light {
   0%, 100% { opacity: .13; }
-  12% { opacity: .45; }
-  18% { opacity: .28; }
-  33% { opacity: .54; }
-  49% { opacity: .18; }
-  59% { opacity: .36; }
-  73% { opacity: .09; }
-  83% { opacity: .4; }
+  20% { opacity: .48; }
+  36% { opacity: .23; }
+  49% { opacity: .38; }
+  64% { opacity: .14; }
+  79% { opacity: .51; }
 }

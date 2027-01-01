@@ -109,3 +109,20 @@ test('the train, waterfall, fire and underwater use painted light without partic
     await expect(page.locator('.atmosphere .particles')).toHaveCount(0);
   }
 });
+
+test('the fire and reflected light brighten slowly', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.getByRole('button', { name: 'Play scene Fireside' }).click();
+  const patches = page.locator('.painted-light :is(.flame, .firelight)');
+  await expect(patches.first()).toBeVisible();
+  // Several pulses can occur inside a long animation. Measure the time
+  // between changes of direction, including the shortest rise or fall.
+  const steps = await patches.evaluateAll(nodes => nodes.flatMap(node => {
+    const effect = node.getAnimations().find(a => a instanceof CSSAnimation
+      && a.animationName === 'hearth-light')!.effect as KeyframeEffect;
+    const keys = effect.getKeyframes();
+    const duration = Number(effect.getTiming().duration);
+    return keys.slice(1).map((key, i) => (key.computedOffset - keys[i].computedOffset) * duration);
+  }));
+  expect(Math.min(...steps)).toBeGreaterThan(800);
+});

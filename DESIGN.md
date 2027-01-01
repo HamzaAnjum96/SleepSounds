@@ -1,6 +1,6 @@
 # Design
 
-## Starlight 0.14.0
+## Starlight 0.15.0
 
 **Start with the place.** Northern Lights fills the opening view. Each of the
 sixteen scenes pairs a sound mix with an original AI-generated landscape.
@@ -18,7 +18,9 @@ starts playback. Keep the six preview buttons stationary during selection.
 
 **Motion and colour.** Leave the landscape still. In playback only, use
 small highlights matched to each painting. Pause them when offscreen and
-honour reduced motion. Draw the transport accent from the current sky.
+honour reduced motion. In Fireside, give the flame and lit stones two
+to three seconds between peaks. Let the tip brighten on its own rhythm.
+Draw the transport accent from the current sky.
 In the expanded gallery, position the text along the dark edge of each
 panorama. Keep the full image behind the play target.
 

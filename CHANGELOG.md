@@ -12,6 +12,18 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.15.0
+
+- Fireside brightens more slowly. The main glow now averages 2.8 seconds
+  between peaks, up from 0.88 seconds. The rocks follow the base of the
+  flame and the tip has its own rhythm. The fire sound is unchanged.
+- In Rainfall, the wooden roof softens the high hiss and carries the lower
+  taps. Drops collect at an edge and fall in small groups. At a Window keeps
+  its brighter glass taps. Across all eight rain presets the splash can
+  come before or after the tap, with different weight on each.
+- New tests check fire timing and the balance of taps and spray on wood,
+  glass and in the open. See the [rain listening notes](docs/research/starlight-015-rain.md).
+
 ### 0.14.0
 
 - Drift mode can show a painting on its own. Tap the picture icon to hide
