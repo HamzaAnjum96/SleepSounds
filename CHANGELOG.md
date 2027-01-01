@@ -12,6 +12,23 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.17.0
+
+- The Android media player shows the name and painting of the current
+  scene or mix. Use Previous, Play or Pause, Next and Stop from the
+  notification or lock screen. Browsers offer these actions where supported.
+  Skipping keeps the volume and sleep timer. A paused mix stays paused.
+  The system receives wide artwork for the card background. The in-app
+  bar leaves that space to the mix name and timer.
+- Saved shows a single favourite as a compact row with its painting, sounds
+  and play button. The library follows even when the list is short.
+  During a scroll the player docks before the header reaches its play ring.
+- The 17 sound tiles use still paintings instead of overlapping waves.
+  The rain falls straight down at the green pavilion. The alternate maple
+  painting and Distant Storm keep the slant of their painted rain.
+- Added playback checks for the Android bridge and browser media controls,
+  phone layout, artwork, rain direction and returning to a hand-tuned mix.
+
 ### 0.16.1
 
 - The browser check for switching artwork now waits for all three

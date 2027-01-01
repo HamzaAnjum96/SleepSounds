@@ -65,6 +65,11 @@
   5%, 100% { transform: rotate(var(--angle, -19deg)) translateX(-240%); opacity: 0; }
 }
 
+/* The green pavilion has vertical rain. The red maple and the storm
+   have wind in the painting. Rotate the whole path so the drop and its
+   direction of travel always line up, including in Drift mode. */
+.atmosphere[data-scene="alt-rainfall"] { --rain-angle: 18deg; }
+.atmosphere[data-scene="builtin-distant-storm"] { --rain-angle: 24deg; }
 .atmosphere[data-effect="rain"] i {
   --motion-name: rain-streak;
   --period: calc(1.45s - .62s * var(--depth));
@@ -73,9 +78,9 @@
   background: linear-gradient(transparent, #b6d6ec, transparent);
 }
 @keyframes rain-streak {
-  0% { transform: translate(6px,-70px) rotate(5deg); }
+  0% { transform: rotate(var(--rain-angle, 0deg)) translateY(-70px); }
   33%, 54% { opacity: calc(.09 + .13 * var(--depth)); }
-  100% { transform: translate(-7px,80px) rotate(5deg); }
+  100% { transform: rotate(var(--rain-angle, 0deg)) translateY(80px); }
 }
 
 .atmosphere[data-effect="snow"] i {

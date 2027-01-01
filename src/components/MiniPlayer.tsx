@@ -17,7 +17,6 @@ const RING_C = 2 * Math.PI * RING_R;
 
 interface MiniPlayerProps {
   title: string;
-  cover: string;
   saved: boolean;
   onFavorite?: () => void;
   volume: number;
@@ -34,7 +33,7 @@ interface MiniPlayerProps {
 }
 
 const MiniPlayer = forwardRef<HTMLDivElement, MiniPlayerProps>(function MiniPlayer({
-  title, cover, volume, onVolume, saved, onFavorite,
+  title, volume, onVolume, saved, onFavorite,
   subtitle,
   isPlaying,
   timerFrac,
@@ -74,7 +73,6 @@ const MiniPlayer = forwardRef<HTMLDivElement, MiniPlayerProps>(function MiniPlay
         onClick={onOpen}
         aria-label="Open now playing"
       >
-        <img src={cover} alt="" />
         <SlidersHorizontal size={20} className="mp-sliders" />
         <span className="mp-title">{title}</span>
         <span className="mp-subtitle">{subtitle}</span>

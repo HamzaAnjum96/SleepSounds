@@ -230,9 +230,48 @@
   .mix-tools .mix-del:hover { color: #ffb8b8; }
   .edit-actions button[type=submit]:enabled:hover { background: #e3fff7; }
 }
-@media (max-width: 760px) {
-  .collection .mix-row .scene-item:only-child { grid-column: 1 / -1; }
-  .collection .mix-row .scene-item:only-child .scene-card { aspect-ratio: 2; }
+/* Give a single scene the same footprint as a saved mix. Keep its
+   playback and favourite buttons separate, with space for larger type. */
+.single-scene { max-width: 28rem; }
+.single-scene .scene-card {
+  display: grid;
+  grid-template-columns: clamp(58px, 17vw, 76px) minmax(0, 1fr);
+  gap: clamp(10px, 3vw, 16px);
+  align-items: center;
+  aspect-ratio: auto;
+  min-height: 0;
+  padding: 10px;
+  padding-inline-end: 55px;
+  background: linear-gradient(120deg, #1c2c42, #111d30);
+}
+.single-scene .scene-card::before { content: none; }
+.single-scene .scene-cover {
+  position: static;
+  grid-area: 1 / 1;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 13px;
+}
+.single-scene .scene-card .scene-action {
+  display: grid;
+  grid-area: 1 / 1;
+  place-self: center;
+  width: 32px;
+  height: 32px;
+  background: #030c1a8c;
+  backdrop-filter: none;
+}
+.single-scene .scene-status { display: none; }
+.single-scene .scene-info { display: grid; gap: 5px; }
+.single-scene .scene-name { margin: 0; font-size: 1rem; }
+.single-scene .scene-description { font-size: .8rem; color: var(--text-secondary); }
+.single-scene .card-heart {
+  inset-inline-end: 6px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 44px;
+  height: 44px;
+  background: none;
 }
 @media (max-width: 615px) {
   .mix-card .mix-name { font-size: 1rem; }

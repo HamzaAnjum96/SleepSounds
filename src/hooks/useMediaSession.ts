@@ -1,61 +1,71 @@
 import { useEffect, useRef } from 'react';
 import { platform } from '../platform';
+
 interface MediaTransport {
   play: () => void;
   pause: () => void;
   stop: () => void;
+  previous: () => void;
+  next: () => void;
 }
 
-/**
- * The Media Session API: the lock-screen / notification player on Android and
- * iOS. [v0.0.30 perf] Three narrow effects, so a volume drag — which re-renders
- * the app every tick — never rebuilds the metadata or re-registers the action
- * handlers: the title/artwork update only when they change, playbackState on
- * transport or layer changes, and the transport handlers register once and call the latest
- * functions through a ref.
- */
-export function useMediaSession(title: string, isPlaying: boolean, transport: MediaTransport, active: boolean): void {
+// WebView forwards the Android MediaSession through the host. A browser
+// owns its own session. Only one of them should handle each headset tap.
+export function useMediaSession(
+  title: string, artwork: string, playing: boolean, active: boolean, transport: MediaTransport,
+): void {
   useEffect(() => {
-    if (!platform.setMediaMetadata || !('mediaSession' in navigator)) return;
-    const base = import.meta.env.BASE_URL;
-    platform.setMediaMetadata({
-      title,
-      artist: 'starlight',
-      album: 'sleep sounds',
-      artwork: [
-        { src: `${base}icon-192.png`, sizes: '192x192', type: 'image/png' },
-        { src: `${base}icon-512.png`, sizes: '512x512', type: 'image/png' },
-      ],
-    });
-  }, [title]);
+    platform.setMediaMetadata?.(active ? {
+      title, artist: 'Starlight', album: 'Sleep sounds',
+      artwork: [{ src: artwork, type: 'image/webp' }],
+    } : null);
+  }, [title, artwork, active]);
 
   useEffect(() => {
-    platform.setPlaybackState(title, isPlaying, active);
-  }, [title, isPlaying, active]);
+    platform.setPlaybackState(title, playing, active, active ? artwork : '');
+  }, [title, artwork, playing, active]);
 
-  const transportRef = useRef(transport);
-  transportRef.current = transport;
+  // Keep handlers stable through timer ticks and fader changes. Removing
+  // them on Stop prevents a stale play command from reviving an empty mix.
+  const current = useRef(transport);
+  current.current = transport;
   useEffect(() => {
-    const t = transportRef;
+    if (!active) return;
     if (platform.isNative) {
       const onAction = (event: Event) => {
         const action: unknown = (event as CustomEvent).detail;
-        if (action === 'play' || action === 'pause' || action === 'stop') t.current[action]();
+        if (action === 'play' || action === 'pause' || action === 'stop'
+          || action === 'previous' || action === 'next') current.current[action]();
       };
       window.addEventListener('starlight-media', onAction);
       return () => window.removeEventListener('starlight-media', onAction);
     }
-    if (!('mediaSession' in navigator)) return;
-    navigator.mediaSession.setActionHandler('play', () => t.current.play());
-    navigator.mediaSession.setActionHandler('pause', () => t.current.pause());
-    navigator.mediaSession.setActionHandler('stop', () => t.current.stop());
-    // A sleep mix has no timeline: keep seek controls off the lock screen.
-    try { navigator.mediaSession.setActionHandler('seekbackward', null); } catch { /* ok */ }
-    try { navigator.mediaSession.setActionHandler('seekforward',  null); } catch { /* ok */ }
-    try { navigator.mediaSession.setActionHandler('seekto',       null); } catch { /* ok */ }
+    const session = navigator.mediaSession;
+    if (!session) return;
+    const bind = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      // Some engines implement only a subset of the media actions.
+      try { session.setActionHandler(action, handler); } catch { /* unsupported */ }
+    };
+    bind('play', () => current.current.play());
+    bind('pause', () => current.current.pause());
+    bind('stop', () => current.current.stop());
+    bind('previoustrack', () => current.current.previous());
+    bind('nexttrack', () => current.current.next());
+    // A continuous soundscape has no seek bar. Hide the keep-alive loop's
+    // finite timeline in browsers that support an infinite duration.
+    bind('seekbackward', null);
+    bind('seekforward', null);
+    bind('seekto', null);
     try {
-      (navigator.mediaSession as MediaSession & { setPositionState?: (s: object) => void })
-        .setPositionState?.({ duration: Infinity, playbackRate: 1, position: 0 });
-    } catch { /* ok */ }
-  }, []);
+      session.setPositionState?.({ duration: Infinity, playbackRate: 1, position: 0 });
+    } catch { /* unsupported */ }
+    return () => {
+      bind('play', null);
+      bind('pause', null);
+      bind('stop', null);
+      bind('previoustrack', null);
+      bind('nexttrack', null);
+      try { session.setPositionState?.(); } catch { /* unsupported */ }
+    };
+  }, [active]);
 }

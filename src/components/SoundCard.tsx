@@ -1,11 +1,12 @@
 import { memo } from 'react';
 import type { Sound } from '../types';
 import { EDITABLE_SOUND_IDS } from './soundEditorDefs';
+import { artworkFor } from '../lib/scenes';
 import { sliderFill } from '../lib/sliderFill';
 import {
   Activity, AudioLines, Clock3, CloudLightning, createLucideIcon, Fan,
   GripVertical, Orbit, Pause, Plane, Plus, ShowerHead, SlidersHorizontal, Sunrise,
-  TrainFront, Trees, Waves, Wind, type LucideIcon,
+  TrainFront, Trees, Volume2, Waves, Wind, type LucideIcon,
 } from 'lucide-react';
 import { formatPercent } from '../lib/format';
 import './Library.css';
@@ -58,60 +59,6 @@ export const SOUND_GLYPHS: Record<string, LucideIcon> = {
   stream: Waves,
   shower: ShowerHead,
 };
-
-// Decorative traces, independent of the audio engine. Each trace is a small
-// family of curves drawn through the same envelope. A tick has a sharp attack,
-// fans have a steady carrier, and surf rolls in much longer, overlapping swells.
-const cycle = (turns: number) => Math.sin(2 * Math.PI * turns);
-const pulse = (offset: number, width: number) => Math.exp(-((offset / width) ** 2));
-
-const contours: Record<string, (x: number, strand: number) => number> = {
-  rain: (x, s) => cycle(9 * x + 0.2 * s) *
-    (0.12 + 0.7 * pulse(x - 0.26, 0.046) + 0.9 * pulse(x - 0.53, 0.06) + 0.62 * pulse(x - 0.72, 0.04)),
-  fire: (x, s) => 0.23 * cycle(5 * x + s * 0.25) + 0.17 * cycle(11 * x + s * 0.14)
-    + 0.66 * pulse(x - 0.24, 0.02) + 0.88 * pulse(x - 0.44, 0.025) + 0.69 * pulse(x - 0.79, 0.015),
-  fan: (x, s) => 0.7 * cycle(3.5 * x + 0.24 * s),
-  thunder: (x, s) => cycle(x * (9 - 4.5 * x) + 0.21 * s) *
-    (0.08 + pulse(x - 0.39, x < 0.39 ? 0.05 : 0.27)),
-  forest: (x, s) => 0.54 * cycle(x * 3 + s * 0.14) + 0.22 * cycle(9 * x - 0.2 * s) + 0.11 * cycle(17 * x + s * 0.2),
-  ocean: (x, s) => 0.68 * cycle(2.12 * x + s * 0.22) + 0.23 * cycle(4.24 * x + s * 0.17),
-  wind: (x, s) => 0.75 * cycle(1.62 * x + 0.19 * s) * cycle(x + 0.08 * s),
-  underwater: (x, s) => 0.8 * cycle(x * 1.35 + 0.32 * s) * pulse(x - 0.5, 0.38),
-  'white-noise': (x, s) => 0.45 * cycle(22 * x + s * 0.09) + 0.31 * cycle(32.5 * x + s * 0.2) + 0.16 * cycle(6 * x),
-  'pink-noise': (x, s) => 0.55 * cycle(8.5 * x + s * 0.16) + 0.3 * cycle(12 * x - s * 0.13),
-  'brown-noise': (x, s) => 0.58 * cycle(2.8 * x + s * 0.15) + 0.33 * cycle(5.2 * x + s * 0.2),
-  train: (x, s) => cycle(9 * x + s * 0.17) * (0.11 + 0.76 * cycle(1.5 * x) ** 4),
-  airplane: (x, s) => 0.76 * cycle(2 * x + 6 * x * x + s * 0.2),
-  chimes: (x, s) => 0.9 * cycle(x * 12 + s * 0.13) * cycle(2 * x + s * 0.08),
-  clock: (x, s) => 0.9 * cycle(9 * x + s * 0.09) * pulse(x % 0.33 - 0.16, 0.04),
-  stream: (x, s) => 0.5 * cycle(5 * x - s * 0.13) + 0.34 * cycle(2 * x + s * 0.23),
-  shower: (x, s) => 0.62 * cycle(15 * x + 0.13 * s) * (1 + 0.4 * cycle(4 * x + 0.3 * s)),
-  birdsong: (x, s) => cycle(15 * x * x + 0.24 * s) * pulse(x - 0.5, 0.22),
-  night: (x, s) => 0.7 * cycle(14 * x + 0.2 * s) * cycle(3 * x),
-  heartbeat: (x, s) => cycle(8 * x + 0.07 * s) * (pulse(x - 0.39, 0.06) + 0.66 * pulse(x - 0.58, 0.05)),
-  purr: (x, s) => 0.5 * cycle(6 * x + 0.18 * s) + 0.32 * cycle(9 * x + 0.24 * s),
-};
-
-// Keep the drawing static while the layer's volume and transport change.
-const SoundTrace = memo(function SoundTrace({ id }: { id: string }) {
-  const contour = contours[id] ?? contours.wind;
-  return (
-    <svg className="card-trace" viewBox="0 0 160 40" preserveAspectRatio="none"
-      fill="none" stroke="currentColor" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      {[-1, -0.6, 0.6, 1, 0].map(s => {
-        let d = 'M';
-        for (let i = 0; i <= 160; i++) {
-          const x = i / 160;
-          const a = contour(x, s) * (1 - 0.18 * Math.abs(s));
-          const y = 20 - 17 * a * Math.sin(Math.PI * x) + 2.25 * s;
-          d += `${i} ${y.toFixed(1)} `;
-        }
-        return <path key={s} d={d} vectorEffect="non-scaling-stroke"
-          strokeWidth={s === 0 ? 1.3 : 0.85} opacity={s === 0 ? 0.96 : 0.42} />;
-      })}
-    </svg>
-  );
-});
 
 // [v0.0.11 perf] Callbacks are id-parameterized so the parent can pass stable
 // (ref-backed) handlers, and the component is wrapped in memo() below. Together
@@ -192,7 +139,8 @@ function SoundCard({
         aria-pressed={enabled}
         aria-busy={loading}
       >
-        <SoundTrace id={sound.id} />
+        <img className="card-landscape" src={artworkFor(undefined, sound.id).thumbnail} alt=""
+          loading="lazy" decoding="async" draggable={false} />
         <Glyph className="card-icon" size={30} strokeWidth={1.45} aria-hidden="true" />
         <span className="card-title">
           <span className="card-name">{sound.name}</span>
@@ -200,7 +148,7 @@ function SoundCard({
             {loading ? (
               <span className="card-loader" />
             ) : playing ? (
-              <span className="eq-bars"><span /><span /><span /><span /></span>
+              <Volume2 size={17} strokeWidth={1.8} />
             ) : enabled ? (
               <Pause size={15} fill="currentColor" strokeWidth={1.5} />
             ) : (

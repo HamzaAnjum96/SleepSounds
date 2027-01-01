@@ -122,6 +122,11 @@ export default function App() {
   /** Id of the last loaded scene or saved mix; cleared once the user edits
    *  the mix by hand, so the "playing" badge never lies. */
   const [activeMixId, setActiveMixId] = useState<string | null>(null);
+  // Headset skips can leave a hand-tuned scene or even an unsaved mix.
+  // Keep a temporary copy for Previous, without writing to the user's library.
+  const mediaHistory = useRef(new Map<string | null, {
+    state: Record<string, SoundState>; artworkId: string;
+  }>());
   // A hand edit detaches the preset but keeps the listening environment.
   const [artworkId, setArtworkId] = useState<string>();
   const selectedScene = SCENES.find(s => s.preset.id === activeMixId);
@@ -197,6 +202,7 @@ export default function App() {
     const index = presets.findIndex((p) => p.id === id);
     if (index < 0) return;
     const removed = presets[index];
+    mediaHistory.current.delete(id);
     persistPresets(presets.filter((p) => p.id !== id));
     if (activeMixId === id) setActiveMixId(null);
     announce(`deleted mix ${removed.name}, undo available`);
@@ -239,6 +245,7 @@ export default function App() {
       masterVolume,
     };
     const stored = persistPresets([...presets, preset]);
+    mediaHistory.current.delete(null);
     setActiveMixId(preset.id);
     setArtworkId(preset.artworkId);
     // [v0.0.29 a11y] Confirm the save to screen readers — deleting a mix already
@@ -371,6 +378,7 @@ export default function App() {
       return;
     }
     if (play) primeBackgroundAudio();
+    mediaHistory.current.clear();
     restoreMixerState(enrichPresetState(preset.state), preset.masterVolume, play);
     syncEditorValues(preset.state);
     setActiveMixId(preset.id);
@@ -401,6 +409,7 @@ export default function App() {
     const emptied = hadMix.current && !activeSounds.length;
     hadMix.current = activeSounds.length > 0;
     if (emptied) {
+      mediaHistory.current.clear();
       setIsPaused(false);
       setDriftOpen(false);
       setSheetOpen(false);
@@ -502,24 +511,6 @@ export default function App() {
       window.removeEventListener('pagehide', flush);
     };
   }, [soundState, masterVolume, bakeForSave, activeMixId, featured]);
-
-  // The lock-screen / notification player (see useMediaSession). Prime first on
-  // play: an explicit resume must mark the keep-alive as intended before the
-  // element plays, so the auto-resume guard doesn't suppress it.
-  const mediaTitle = useMemo(
-    () => (activeSounds.length > 0 ? activeSounds.map((s) => s.name).join(' · ') : 'starlight'),
-    [activeSounds],
-  );
-  useMediaSession(mediaTitle, isPlaying, {
-    play: () => {
-      if (!activeSounds.length || isPlaying) return;
-      primeBackgroundAudio();
-      void playAllActive();
-      setIsPaused(false);
-    },
-    pause: () => { pauseAll(); setIsPaused(true); },
-    stop: () => { stopAll(); setIsPaused(false); },
-  }, activeSounds.length > 0);
 
   // [v0.0.36 perf] Stable names array for the memo'd DriftMode — the inline
   // `activeSounds.map(...)` minted a fresh array every render, which would
@@ -785,13 +776,16 @@ export default function App() {
     let observer: IntersectionObserver;
     const watch = () => {
       observer?.disconnect();
-      observer = new IntersectionObserver(([entry]) => setInScene(entry.intersectionRatio >= .9), {
-        root, rootMargin: `-${header.clientHeight}px 0px 0px`, threshold: .9,
+      // The button ring extends beyond the slot. Leave room for it and
+      // a small gap before the header, including the phone's safe area.
+      const inset = Math.ceil(header.getBoundingClientRect().height) + 16;
+      observer = new IntersectionObserver(([entry]) => setInScene(entry.intersectionRatio >= .99), {
+        root, rootMargin: `-${inset}px 0px 0px`, threshold: .99,
       });
       observer.observe(anchor);
     };
     const resize = new ResizeObserver(watch);
-    resize.observe(header);
+    resize.observe(header, { box: 'border-box' });
     return () => { resize.disconnect(); observer?.disconnect(); };
   }, []);
 
@@ -886,6 +880,7 @@ export default function App() {
     if (!canStep || !selectedScene) return;
     const { preset } = SCENES[(SCENES.indexOf(selectedScene) + step + SCENES.length) % SCENES.length];
     haptic(8);
+    mediaHistory.current.clear();
     if (isPlaying) primeBackgroundAudio();
     void restoreMixerState(enrichPresetState(preset.state), masterVolume, isPlaying);
     syncEditorValues(preset.state);
@@ -893,6 +888,44 @@ export default function App() {
     setArtworkId(sceneArt[preset.id]?.id ?? preset.id);
     announce(preset.name);
   }
+
+  // Follow scene order, then named mixes. An unsaved mix occupies one
+  // extra slot until a fresh selection or Stop. Never start a paused player
+  // or reset the listener's master level and timer on a remote skip.
+  function skipMedia(direction: -1 | 1) {
+    if (!hasPlayer) return;
+    const history = mediaHistory.current;
+    history.set(activeMixId, { state: bakeForSave(soundState), artworkId: featured.id });
+    const queue: (Preset | null)[] = [
+      ...SCENES.map(s => s.preset), ...presets.filter(p => presetSoundIds(p).length),
+    ];
+    if (history.has(null)) queue.push(null);
+    const index = queue.findIndex(p => (p?.id ?? null) === activeMixId);
+    const next = queue[(index + direction + queue.length) % queue.length];
+    const id = next?.id ?? null;
+    const previous = history.get(id);
+    const state = previous?.state ?? next?.state;
+    if (!state) return;
+    if (isPlaying) primeBackgroundAudio();
+    void restoreMixerState(enrichPresetState(state), masterVolume, isPlaying);
+    syncEditorValues(state);
+    setActiveMixId(id);
+    setArtworkId(next?.artworkId ?? previous?.artworkId ?? next?.id);
+    announce(next?.name ?? 'Your mix');
+  }
+
+  useMediaSession(mixTitle, featured.cover, isPlaying, hasPlayer, {
+    play: () => {
+      if (!hasPlayer || isPlaying) return;
+      primeBackgroundAudio();
+      void playAllActive();
+      setIsPaused(false);
+    },
+    pause: () => { pauseAll(); setIsPaused(true); },
+    stop: () => { stopAll(); setIsPaused(false); },
+    previous: () => skipMedia(-1),
+    next: () => skipMedia(1),
+  });
 
   const custom = !scene;
   const saved = !!scene && favorites.includes(scene.id);
@@ -969,7 +1002,6 @@ export default function App() {
             player={hasPlayer && !driftOpen && (
               <MiniPlayer
                 ref={miniPlayerRef}
-                cover={featured.thumbnail}
                 saved={saved}
                 onFavorite={scene ? () => toggleFavorite(scene.id) : undefined}
                 volume={masterVolume} onVolume={setMasterVolume}

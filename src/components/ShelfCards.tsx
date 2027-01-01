@@ -30,7 +30,8 @@ export function SavedCollection({
   favorites, sceneArt, presets, currentId, visiting, onFavorite, navigate, ...actions
 }: CollectionProps) {
   const scenes = SCENES.filter(scene => favorites.includes(scene.preset.id));
-  const empty = !scenes.length && !presets.length;
+  const total = scenes.length + presets.length;
+  const empty = total === 0;
   if (!visiting && empty) return null;
   const mixButton = (
     <button type="button" className="build-mix" onClick={() => navigate('Sounds')}>
@@ -39,7 +40,7 @@ export function SavedCollection({
   );
 
   return (
-    <section id="Saved" className={`section collection${visiting ? ' visiting' : ''}`} aria-labelledby="saved-title">
+    <section id="Saved" className={`section collection${empty ? ' empty' : ''}`} aria-labelledby="saved-title">
       <div className="section-head">
         <h2 id="saved-title" className="section-title">Saved</h2>
         {!empty && mixButton}
@@ -60,8 +61,8 @@ export function SavedCollection({
       )}
       {presets.length > 0 && (
         <>
-          <h3 className="saved-heading" id="saved-mixes">Your mixes <span>{presets.length}</span></h3>
-          <div className="mix-list" role="list" aria-labelledby="saved-mixes">
+          {total > 1 && <h3 className="saved-heading" id="saved-mixes">Your mixes <span>{presets.length}</span></h3>}
+          <div className="mix-list" role="list" aria-labelledby={total > 1 ? 'saved-mixes' : 'saved-title'}>
             {presets.map(preset => (
               <MixCard key={preset.id} preset={preset} current={currentId === preset.id} {...actions} />
             ))}
@@ -70,11 +71,12 @@ export function SavedCollection({
       )}
       {scenes.length > 0 && (
         <>
-          <h3 className="saved-heading" id="saved-scenes">Scenes <span>{scenes.length}</span></h3>
-          <div className="mix-row scene-row expanded" role="list" aria-labelledby="saved-scenes">
+          {total > 1 && <h3 className="saved-heading" id="saved-scenes">Scenes <span>{scenes.length}</span></h3>}
+          <div className={scenes.length === 1 ? 'single-scene' : 'mix-row scene-row expanded'}
+            role="list" aria-labelledby={total > 1 ? 'saved-scenes' : 'saved-title'}>
             {scenes.map(scene => (
               <SceneCard key={scene.preset.id} scene={scene} artwork={sceneArt[scene.id]} current={currentId === scene.preset.id}
-                playing={actions.isPlaying} onPlay={actions.onPlay} onFavorite={onFavorite} saved />
+                playing={actions.isPlaying} onPlay={actions.onPlay} onFavorite={onFavorite} saved detailed={scenes.length === 1} />
             ))}
           </div>
         </>

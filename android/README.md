@@ -45,11 +45,25 @@ updates over an existing installation.
   and Back. Back dismisses an open dialog or navigates the legal reader first, then sends
   the task to the background. External HTTPS links open in a browser. Drift
   mode can keep the screen on while the app is visible.
-- `PlaybackService` runs in the foreground while a mix plays. Android media
-  controls send play, pause and stop to the existing player. A headphone
-  disconnect pauses playback. The web engine still owns audio synthesis,
-  interruptions and timer expiry. Stopping the mix or removing the task
-  releases the service. A process kill ends playback.
+- `PlaybackService` runs in the foreground while a mix plays. The media
+  session and notification share the current title and cover. Android 13
+  and later use `PlaybackState` to build the controls. Earlier releases
+  use the actions in `Notification.MediaStyle`. Both let you skip back,
+  pause or resume, skip ahead and stop the mix. Continuous soundscapes
+  have no seek bar. Tapping the card returns to the existing player.
+  During a pause, the activity keeps a connection to the session and
+  the service leaves the foreground.
+- The web player calls `StarlightAndroid.playback(title, playing, active,
+  artwork)`. The cover must be a bundled WebP under `assets/`. The service
+  decodes the full landscape at half resolution on a worker thread and
+  ignores stale results. Android gets the painting as album art and as
+  the large icon on a colourised media notification. Android version,
+  device manufacturer and lock-screen settings determine whether the
+  player shows a full backdrop, a thumbnail or a colour drawn from the art.
+  Android sends `previous`, `play`, `pause`, `next` or `stop` via the
+  `starlight-media` event. A headphone disconnect pauses playback. The web
+  engine owns synthesis, interruptions and timer expiry. Stopping the mix
+  or removing the task releases the service. A process kill ends playback.
 - Android battery policies and the installed WebView can affect background
   playback. Test a locked-screen session on the target phone before shipping.
 
@@ -58,6 +72,9 @@ updates over an existing installation.
 `npm run test:e2e -- android.spec.ts` exercises the web side with a simulated
 Android host and no browser media session. On a device, launch in airplane mode,
 play a scene and a generated loop, lock the screen and use transport controls.
+Check the notification title and artwork after a rapid sequence of skips,
+changing a scene's painting and playing a saved mix with its own cover.
+Pause, resume and return to the same mixer by tapping the card.
 Check a headphone disconnect, a short sleep timer, Back in drift mode and in
 both legal pages, a license link and a saved mix after relaunch. Check that the media session
 goes away when playback stops.

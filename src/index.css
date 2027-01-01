@@ -515,7 +515,7 @@ nav button[aria-current]::after {
 .mix-card { padding: 0; border: 1px solid var(--line); }
 .mix-card-body { text-align: start; width: 100%; height: 100%; padding: 16px; justify-content: end; }
 .mix-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.collection.visiting { min-height: calc(95svh - var(--head) - 44px); }
+.collection.empty { min-height: calc(95svh - var(--head) - 44px); }
 .empty-saved {
   display: flex;
   flex-direction: column;
@@ -649,13 +649,11 @@ nav button[aria-current]::after {
   flex: 1;
   text-align: start;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 12px;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
   min-width: 0;
   height: 48px;
 }
-.mp-body img { grid-row: span 2; width: 48px; height: 48px; object-fit: cover; object-position: 75% center; border-radius: 12px; }
 .mp-title, .mp-subtitle { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .mp-title { font-weight: 700; }
 .mp-subtitle { color: var(--text-secondary); font-size: .82rem; font-variant-numeric: tabular-nums; }
@@ -759,8 +757,7 @@ nav button[aria-current]::after {
   .mp-play-wrap { margin-inline: 4px 12px; }
   .mp-title { font-size: .91rem; }
   .mp-subtitle { font-size: .78rem; }
-  .mp-body { height: 46px; column-gap: 9px; }
-  .mp-body img { width: 40px; height: 40px; border-radius: 10px; }
+  .mp-body { height: 46px; }
   .mini-player, .toast { bottom: calc(var(--safe) + 72px); }
   .has-player:not(.in-scene) ~ .toast { bottom: calc(var(--safe) + var(--mini-player-h, 68px) + 85px); }
   .app { padding-bottom: calc(84px + var(--safe)); scroll-padding-bottom: calc(78px + var(--safe)); }
@@ -824,8 +821,6 @@ nav button[aria-current]::after {
   .app.has-player nav { box-shadow: 0 -26px 27px -12px var(--bg); }
 }
 @media (max-width: 390px) {
-  .mp-body { display: flex; flex-direction: column; align-items: stretch; justify-content: center; }
-  .mp-body img { display: none; }
   .scene-name { font-size: .95rem; }
   .scene-row.expanded .scene-action, .mix-row .scene-action { display: none; }
   .feature-mood { column-gap: 2.5vw; }
@@ -899,7 +894,7 @@ nav button[aria-current]::after {
   padding-inline: 18px;
 }
 .in-scene .mp-sliders { display: block; color: var(--accent); }
-.in-scene .mp-body img, .in-scene .mp-title, .in-scene .mp-expand { display: none; }
+.in-scene .mp-title, .in-scene .mp-expand { display: none; }
 .in-scene .mp-subtitle { color: white; font-weight: 650; font-size: .925rem; }
 .in-scene .mp-volume { margin-inline: 0 10px; padding-inline-start: 16px; border-inline-start: 1px solid var(--line); }
 .in-scene .mini-player .feature-like {

@@ -1,7 +1,7 @@
 .mp-info, .mp-save span, .scene-expand svg { display: none; }
 
 /* Small cards use the phone framing, with the subject above the label. */
-.scene-item .scene-cover, .mix-card .scene-cover, .mp-body img {
+.scene-item .scene-cover, .mix-card .scene-cover {
   object-position: center 23%;
 }
 .scene-item .scene-cover[src*="northern-lights"] { object-position: center 6%; }

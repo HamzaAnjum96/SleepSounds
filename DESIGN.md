@@ -1,6 +1,6 @@
 # Design
 
-## Starlight 0.16.1
+## Starlight 0.17.0
 
 **Start with the place.** Northern Lights fills the opening view. Each of the
 sixteen scenes pairs a sound mix with an original AI-generated landscape.
@@ -30,6 +30,14 @@ playback status and Save mix. A heart saves the featured scene. The sleep
 timer can be set before playback. The same player opens from the bottom
 on narrow screens and in a centred dialog on wider screens. Keep keyboard
 focus in the dialog until it closes.
+
+**Sound tiles and Saved.** Keep each sound tile still, with a shaded
+painting behind the glyph and a small speaker for playback. The image
+recedes when the slider appears. A single saved scene uses a compact row.
+Let the library follow a short list without a full screen of empty space.
+Move the player to the bottom before the play ring touches the header.
+Leave the in-app bar free of artwork so the title and timer have space.
+Supply the wide painting to the phone’s media controls.
 
 **Rain controls.** Put Intensity, Softness and Close drops first. Listeners
 can change the character of the patter without leaving the scene. Keep the

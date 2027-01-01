@@ -2,11 +2,14 @@ package rest.starlight.app;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
 import android.os.Messenger;
 import android.view.WindowInsets;
@@ -22,12 +25,33 @@ import android.window.OnBackInvokedDispatcher;
 public final class MainActivity extends Activity {
     private FrameLayout root;
     private WebView mixer, legal;
-    private boolean hasSession;
+    private boolean hasSession, bound;
+
+    // Keep the session available during a long pause without keeping a
+    // foreground service running. All updates still go through the same
+    // ordered start commands, including a rapid play followed by pause.
+    private final ServiceConnection player = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder link) {}
+
+        @Override public void onServiceDisconnected(ComponentName name) {
+            if (!hasSession) return;
+            releasePlayer();
+            dispatch("pause");
+        }
+    };
+
+    private void releasePlayer() {
+        if (hasSession) stopService(new Intent(this, PlaybackService.class));
+        if (bound) unbindService(player);
+        hasSession = bound = false;
+    }
 
     private final Messenger transport = new Messenger(new Handler(Looper.getMainLooper(), msg -> {
         if (msg.what == PlaybackService.PLAY) dispatch("play");
         if (msg.what == PlaybackService.PAUSE) dispatch("pause");
         if (msg.what == PlaybackService.STOP) dispatch("stop");
+        if (msg.what == PlaybackService.PREVIOUS) dispatch("previous");
+        if (msg.what == PlaybackService.NEXT) dispatch("next");
         return true;
     }));
 
@@ -124,7 +148,7 @@ public final class MainActivity extends Activity {
     }
 
     private void dispatch(String action) {
-        // Only the three fixed transport commands reach this method.
+        // Only fixed transport commands reach this method.
         if (!isDestroyed()) mixer.evaluateJavascript(
             "window.dispatchEvent(new CustomEvent('starlight-media',{detail:'" + action + "'}))", null);
     }
@@ -134,20 +158,22 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> { if (!isDestroyed()) mixer.setKeepScreenOn(enabled); });
         }
 
-        @JavascriptInterface public void playback(String title, boolean playing, boolean active) {
+        @JavascriptInterface public void playback(String title, boolean playing, boolean active, String artwork) {
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 Intent service = new Intent(MainActivity.this, PlaybackService.class)
-                    .putExtra("transport", transport).putExtra("playing", playing).putExtra("title", title);
+                    .putExtra("transport", transport).putExtra("playing", playing).putExtra("title", title)
+                    .putExtra("artwork", LocalAssets.cover(artwork));
                 if (!active) {
-                    if (hasSession) stopService(service);
-                    hasSession = false;
+                    releasePlayer();
                     return;
                 }
                 try {
                     if (playing) {
                         startForegroundService(service);
                         hasSession = true;
+                        if (!bound) bound = bindService(new Intent(MainActivity.this, PlaybackService.class),
+                            player, BIND_AUTO_CREATE);
                     } else if (hasSession) {
                         startService(service);
                     }
@@ -161,7 +187,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        stopService(new Intent(this, PlaybackService.class));
+        releasePlayer();
         root.removeAllViews();
         if (legal != null) legal.destroy();
         mixer.destroy();

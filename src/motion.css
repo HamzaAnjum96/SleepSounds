@@ -28,14 +28,9 @@
     animation: detail-in .3s var(--motion);
   }
 
-  /* Leave the toggle itself in place while the trace moves above the
-     volume control. Only this absolute thumbnail changes dimensions. */
+  /* Keep the landscape still while the volume control appears. */
   .sound-card-toggle:active { transform: none; }
   .sound-card-toggle:active .card-icon { transform: scale(.88); transition-duration: 75ms; }
-  .sound-card .card-trace {
-    transition: top .29s var(--motion), inset-inline-start .29s var(--motion),
-      width .29s var(--motion), height .29s var(--motion), color .2s;
-  }
   .sound-card.active .card-vol { animation: detail-in .24s .05s var(--motion) backwards; }
   .sound-card.active .card-title { animation: layer-title-in .26s var(--motion); }
   .card-editor-icon.active svg { transform: scale(1.08); }

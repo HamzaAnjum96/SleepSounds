@@ -61,8 +61,8 @@ class WebBridge implements PlatformBridge {
     await s?.release().catch(() => {});
   }
 
-  setPlaybackState(_title: string, playing: boolean): void {
-    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+  setPlaybackState(_title: string, playing: boolean, active: boolean): void {
+    if (navigator.mediaSession) navigator.mediaSession.playbackState = !active ? 'none' : playing ? 'playing' : 'paused';
   }
 
   setMediaMetadata(meta: MediaMeta | null): void {

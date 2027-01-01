@@ -130,6 +130,10 @@ test('the sleep timer counts real wall-clock time, not interval ticks', async ({
   await dismissNotice(page);
   await page.locator('.scene-card').first().click();
   await page.locator('.mp-body').click();
+  // Freeze before arming so a slow test runner cannot spend a second of
+  // the countdown between checking 15:00 and jumping exactly five minutes.
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(new Date(now + 5000));
   await page.locator('.timer-btn', { hasText: /^15m$/ }).click();
   await expect(page.locator('.sheet-value.warm')).toContainText('15:00');
 

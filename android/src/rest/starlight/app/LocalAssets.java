@@ -16,6 +16,16 @@ final class LocalAssets {
         return "https".equals(url.getScheme()) && "appassets.androidplatform.net".equals(url.getAuthority());
     }
 
+    // Vite supplies either a relative URL or an absolute URL on our local
+    // origin. Never give the notification a WebView, file or network URL.
+    static String cover(String src) {
+        if (src == null || src.length() > 256) return "";
+        if (src.startsWith(ORIGIN + "/")) src = src.substring(ORIGIN.length() + 1);
+        else if (src.startsWith("./")) src = src.substring(2);
+        else if (src.startsWith("/")) src = src.substring(1);
+        return src.matches("assets/[A-Za-z0-9_-]+\\.webp") ? src : "";
+    }
+
     static WebResourceResponse open(AssetManager assets, Uri url) {
         String path = url.getPath();
         if (local(url) && path != null && path.matches("/[A-Za-z0-9._/-]*") && !path.contains("..")) {

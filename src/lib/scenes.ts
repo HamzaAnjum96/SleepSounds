@@ -70,7 +70,7 @@ function painting(id: string, name: string, slug = id): Artwork {
   };
 }
 
-// Exclusive to the artwork picker. These paintings have no associated audio.
+// Additional mix covers. Some also illustrate individual sounds.
 export const MIX_COVERS: Artwork[] = [
   painting('cover-windmill', 'Windmill'),
   painting('cover-greenhouse', 'Glasshouse'),
@@ -106,18 +106,19 @@ export function presetSoundIds(preset: Preset): string[] {
     .map(([id]) => id);
 }
 
+// The sound tile and the player share one painting unless a saved mix
+// explicitly picks its own cover. These are artwork ids, not audio presets.
 const setting: Record<string, string> = {
-  rain: 'rainfall', fire: 'fireside', thunder: 'distant-storm', forest: 'windy-forest',
-  fan: 'fan-rain', stream: 'hidden-falls', shower: 'rainfall', underwater: 'underwater',
-  ocean: 'ocean-night', chimes: 'evening-porch', clock: 'curled-up', train: 'night-train',
-  wind: 'desert-moon', 'brown-noise': 'deep-rest', 'white-noise': 'deep-rest', 'pink-noise': 'desert-moon',
+  rain: 'builtin-rainfall', fire: 'builtin-fireside', thunder: 'builtin-distant-storm',
+  forest: 'builtin-windy-forest', fan: 'builtin-fan-rain', stream: 'builtin-hidden-falls',
+  shower: 'cover-greenhouse', underwater: 'builtin-underwater', ocean: 'builtin-ocean-night',
+  chimes: 'builtin-evening-porch', clock: 'builtin-curled-up', train: 'builtin-night-train',
+  wind: 'cover-windmill', airplane: 'builtin-starfall', 'brown-noise': 'builtin-deep-rest',
+  'white-noise': 'cover-ice', 'pink-noise': 'builtin-desert-moon',
 };
+const byId = new Map<string, Artwork>([...SCENES, ...MIX_COVERS, ...ALTERNATE_ART].map(a => [a.id, a]));
 
 /** Restore a chosen cover, with a sound-based fallback for older mixes. */
 export function artworkFor(artworkId?: string, lead?: string): Artwork {
-  return MIX_COVERS.find(cover => cover.id === artworkId)
-    ?? ALTERNATE_ART.find(cover => cover.id === artworkId)
-    ?? SCENES.find(s => s.id === artworkId)
-    ?? SCENES.find(s => s.id === 'builtin-' + setting[lead ?? ''])
-    ?? SCENES[0];
+  return byId.get(artworkId ?? '') ?? byId.get(setting[lead ?? '']) ?? SCENES[0];
 }

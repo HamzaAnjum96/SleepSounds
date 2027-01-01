@@ -148,6 +148,21 @@ together; it's recomputed whenever the active set changes.
   fading in — and isn't reported as a failure to start;
 - gates each layer's level by mute/solo and applies masking shaping.
 
+## System media controls
+
+`useMediaSession` keeps the system title, artwork and playback state
+in sync with the mixer. The APK uses its own Android media session and
+reads only packaged images. Both platforms use the wide painting so the
+system can fill the media card. The OS controls the final crop and layout.
+Stop clears the metadata and handlers.
+The system player has no seek bar because soundscapes run continuously.
+
+Previous and Next move through scenes and then saved mixes. During remote
+navigation, a temporary map in App keeps each mix’s live levels, tuning
+and painting. An unsaved mix has a single slot keyed by null. Choosing a
+new scene in the app or emptying the mixer clears this history. Skipping
+keeps the current master level, timer and pause state.
+
 ## Backgrounding and interruptions
 
 A sleep mixer has to keep playing with the screen off and must *not* fight other
@@ -176,7 +191,7 @@ The heart stores built-in scene IDs in `starlight-saved-scenes`. App startup
 checks these IDs against the scene list. `starlight-alternate-art` holds
 the built-in scene IDs whose alternate paintings are selected. The scene
 picker and favourites use the preference, while a saved mix keeps its
-explicit cover. Eight more covers are exclusive to custom mixes. Saved
+explicit cover. Eight more covers are available for custom mixes. Saved
 mixes and the last session store an optional `artworkId` separately from the playback preset. Missing or
 retired IDs fall back to the leading sound. Last-session writes are debounced
 and flush when the document hides or leaves. The APK and browser have

@@ -126,3 +126,60 @@ test('the fire and reflected light brighten slowly', async ({ page }) => {
   }));
   expect(Math.min(...steps)).toBeGreaterThan(800);
 });
+
+test('rain follows the painted streaks when switching covers and opening Drift', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.getByRole('button', { name: 'Play scene Rainfall', exact: true }).click();
+  const streak = page.locator('.atmosphere[data-effect="rain"][data-visible] i').first();
+  const travel = async (scene: string) => {
+    await expect(page.locator('.atmosphere[data-visible]')).toHaveAttribute('data-scene', scene);
+    await expect(streak).toBeVisible();
+    return streak.evaluate(el => {
+      // Sample the actual transforms at two points, independent of frame rate.
+      const animation = el.getAnimations()[0];
+      animation.pause();
+      const timing = animation.effect!.getTiming();
+      const at = (progress: number) => {
+        animation.currentTime = Number(timing.delay) + progress * Number(timing.duration);
+        return new DOMMatrix(getComputedStyle(el).transform);
+      };
+      const start = at(.2), end = at(.8);
+      return { x: end.e - start.e, y: end.f - start.f, tilt: start.b };
+    });
+  };
+
+  const pavilion = await travel('builtin-rainfall');
+  expect(pavilion.x).toBe(0);
+  expect(pavilion.y).toBeGreaterThan(0);
+  expect(pavilion.tilt).toBe(0);
+  await page.locator('.expand-art').click();
+  expect(await travel('builtin-rainfall')).toEqual(pavilion);
+  await page.keyboard.press('Escape');
+  await page.locator('.mp-body').click();
+  await page.getByRole('button', { name: 'Change artwork for Rainfall' }).click();
+  await page.locator('.sheet-close').click();
+  const maple = await travel('alt-rainfall');
+  expect(maple.x).toBeLessThan(0);
+  expect(maple.y).toBeGreaterThan(0);
+  expect(maple.tilt).toBeGreaterThan(0);
+});
+
+test('sound tiles have distinct still paintings and the lead sound supplies its cover', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const cards = page.locator('.sound-card');
+  await expect(cards.first()).toBeVisible();
+  const images = cards.locator('img.card-landscape[alt=""]');
+  const sources = await images.evaluateAll(nodes => nodes.map(img => img.getAttribute('src')));
+  expect(new Set(sources).size).toBe(await cards.count());
+
+  const white = page.locator('[data-sound-id="white-noise"]');
+  await expect(white.locator('img')).toHaveAttribute('src', /cover-ice-sm/);
+  await white.locator('.sound-card-toggle').click();
+  await expect(white).toHaveClass(/playing/);
+  await expect(white.locator('.card-loader')).toHaveCount(0);
+  await expect(page.locator('.backdrop img[data-art]')).toHaveAttribute('data-art', 'cover-ice');
+  await expect(white.getByRole('slider')).toBeVisible();
+  expect(await white.evaluate(tile => tile.getAnimations({ subtree: true }).some(
+    a => a.effect?.getTiming().iterations === Infinity,
+  ))).toBe(false);
+});

@@ -85,6 +85,51 @@ test('empty Saved lets listeners browse scenes or mix sounds without starting pl
   await expect(page.locator('.mini-player')).toHaveCount(0);
 });
 
+test('a single favourite leaves the sound library within reach above the player', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('drift-cookie-ack', '1'));
+  await page.goto('./');
+  await page.locator('.feature-like').tap();
+  await page.locator('[data-sound-id="rain"] .sound-card-toggle').tap();
+  await page.getByRole('navigation').getByRole('button', { name: 'Saved' }).tap();
+  const player = page.locator('.mini-player');
+  await expect(player).toHaveCSS('position', 'fixed');
+  await expect(player.locator('img')).toHaveCount(0);
+  await expect(player.locator('.mp-title')).toHaveText('Rain');
+  const card = page.locator('#Saved .scene-card');
+  await expect(card).toHaveAccessibleName('Play scene Northern Lights');
+  await expect(card).toBeInViewport({ ratio: 1 });
+  await expect(card.locator('.scene-action')).toBeVisible();
+  await expect(page.locator('#sounds-title')).toBeInViewport({ ratio: 1 });
+  const filters = (await page.locator('.cat-filters').boundingBox())!;
+  expect(filters.y + filters.height).toBeLessThan((await player.boundingBox())!.y);
+  await card.tap();
+  await expect(player.locator('.mp-title')).toHaveText('Northern Lights');
+  await expect(player).toHaveCSS('position', 'static');
+});
+
+test('the player docks before its ring clips under a padded header', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('drift-cookie-ack', '1'));
+  await page.goto('./');
+  await page.locator('.feature-play').tap();
+  const player = page.locator('.mini-player');
+  await expect(player).toHaveCSS('position', 'static');
+  await page.addStyleTag({ content: 'header { padding-top: 28px }' });
+  await page.evaluate(() => document.fonts.ready);
+  const moveToGap = (gap: number) => page.locator('.app').evaluate((root, distance) => {
+    const top = root.querySelector('.feature-controls')!.getBoundingClientRect().top;
+    const edge = root.querySelector('header')!.getBoundingClientRect().bottom;
+    root.scrollTop += top - edge - distance;
+  }, gap);
+  await moveToGap(2); // the ring extends five pixels above the play button
+  await expect(player).toHaveCSS('position', 'fixed');
+  await expect(player).toBeInViewport({ ratio: 1 });
+  await moveToGap(40);
+  await expect(player).toHaveCSS('position', 'static');
+  await expect(player.locator('.mp-play')).toHaveAccessibleName('Pause');
+});
+
 test('all paintings work offline when saving and editing a mix on a small phone', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.addInitScript(() => localStorage.setItem('drift-cookie-ack', '1'));
