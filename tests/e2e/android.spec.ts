@@ -61,6 +61,11 @@ test('Android syncs playback, drift and stop without a browser session or SW', a
   // Stop restores the home painting. Wait for the emulated asset loader to
   // finish handing it back before tearing down the browser context.
   await expect(page.locator('.backdrop img[data-art="builtin-moonlit-lake"]')).toBeAttached();
+  await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('starlight-guide', { detail: 'builtin-rainfall' }));
+  });
+  await expect.poll(() => states.at(-1)).toEqual(['Rainfall', false, true]);
+  await expect(page.locator('.mp-play')).toBeFocused();
   await page.unrouteAll({ behavior: 'wait' });
   expect(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then(r => r.length))).toBe(0);
 });

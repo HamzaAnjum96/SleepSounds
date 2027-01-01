@@ -27,12 +27,18 @@ function showSteps() {
   steps.scrollIntoView({ block: 'nearest' });
 }
 
+function showInstallStatus(message) {
+  const moveFocus = document.activeElement === button || steps.contains(document.activeElement);
+  button.hidden = true;
+  steps.hidden = true;
+  status.textContent = message;
+  if (moveFocus) status.focus();
+}
+
 function markInstalled() {
   window.starlightOffer = null;
   installed = true;
-  button.hidden = true;
-  steps.hidden = true;
-  status.textContent = 'Starlight is installed. Open it from your home screen.';
+  showInstallStatus('Starlight is installed. Open it from your home screen.');
 }
 
 const apple = document.getElementById('ios');
@@ -58,18 +64,19 @@ button.addEventListener('click', async () => {
   // Call prompt in the original tap. An offer is single-use even on dismissal.
   window.starlightOffer = null;
   pending = true;
-  button.disabled = true;
+  // Keep keyboard focus while the native prompt is open. The pending guard
+  // above prevents another activation until this offer resolves.
+  button.setAttribute('aria-disabled', 'true');
   try {
     const result = await current.prompt() || await current.userChoice;
     if (result?.outcome === 'accepted') {
-      button.hidden = true;
-      if (!installed) status.textContent = 'Your browser is installing Starlight.';
+      if (!installed) showInstallStatus('Your browser is installing Starlight.');
       return;
     }
   } catch { /* The browser may have withdrawn its offer. */ }
   finally {
     pending = false;
-    button.disabled = false;
+    button.removeAttribute('aria-disabled');
   }
   if (!installed && !window.starlightOffer) {
     showInstallButton();
@@ -80,8 +87,11 @@ button.addEventListener('click', async () => {
 window.addEventListener('appinstalled', markInstalled);
 
 function showNetworkState() {
+  const focused = document.activeElement;
   offline.textContent = navigator.onLine ? '' : 'Reconnect to download the APK.';
   apk.hidden = !navigator.onLine;
+  if (apk.hidden && focused === apk) offline.focus();
+  if (!apk.hidden && focused === offline) apk.focus();
 }
 showNetworkState();
 window.addEventListener('online', showNetworkState);

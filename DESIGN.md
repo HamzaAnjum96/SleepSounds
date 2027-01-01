@@ -1,6 +1,11 @@
 # Design
 
-## Starlight 0.23.0
+## Starlight 0.24.0
+
+**Make the guides easy to navigate.** Pair each topic with its painting.
+Offer a skip link, an outline of the page and a clear path back to the
+player. Use a single column for narrow screens and enlarged type. Choosing
+a scene from a guide should leave the listener in control of starting audio.
 
 **Start with the place.** Northern Lights fills the opening view. Each of the
 sixteen scenes pairs a sound mix with an original AI-generated landscape.

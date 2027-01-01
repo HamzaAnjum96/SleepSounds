@@ -38,15 +38,26 @@ svg:not(.logo svg) {
   height: 1.27em;
   flex: none;
 }
-header {
+.skip {
+  position: absolute;
+  z-index: 2;
+  left: 1rem;
+  top: -10rem;
+  padding: .6rem 1rem;
+  background: var(--night);
+}
+.skip:focus { top: calc(1rem + env(safe-area-inset-top)); }
+#page-title { scroll-margin-top: 2rem; }
+.bar { position: relative; z-index: 1; }
+.masthead {
   position: relative;
   isolation: isolate;
   background: #061226;
 }
-header::before {
+.masthead::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: calc(-5rem - env(safe-area-inset-top)) 0 0;
   z-index: -1;
   background:
     linear-gradient(180deg, #051228b3, transparent 31%, transparent 61%, var(--night)),
@@ -73,7 +84,7 @@ header::before {
 .intro { padding-block: clamp(4.2rem, 9vw, 8rem) clamp(3.5rem, 7vw, 6rem); }
 h1 { font-size: clamp(3rem, 6.1vw, 5.6rem); text-wrap: balance; }
 .intro p { font-size: clamp(1rem, 1.45vw, 1.2rem); color: #e6eff9; text-wrap: balance; }
-main {
+.options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: clamp(4rem, 9vw, 9rem);
@@ -114,7 +125,7 @@ main:has(#android[open] #install-app:not([hidden])) #download-apk {
 }
 .version { font-size: .85rem; font-weight: 600; color: #aabdd3; text-align: center; margin: .56rem 0 1rem; }
 .status:not(:empty) { margin: .5rem 0 1rem; color: var(--mint); }
-#install-status:empty { display: none; }
+#install-status:empty { padding: 0; }
 #install-status { color: var(--mint); }
 #android-steps:focus-visible { border-radius: .25rem; }
 details { border-top: 1px solid var(--line); }
@@ -143,8 +154,11 @@ strong { color: #f2f6ff; font-weight: 680; }
 code { display: block; user-select: all; font-size: .84rem; padding: .8rem; margin: 0 0 1rem; border-radius: .7rem; background: #162339; }
 footer { font-size: .88rem; color: #aabbd0; padding-bottom: calc(1.2rem + env(safe-area-inset-bottom)); }
 footer::before { content: ""; width: 100%; height: 1px; background: var(--line); margin-bottom: .6rem; }
-nav { gap: 1.5rem; }
+nav { flex-wrap: wrap; gap: 0 1.5rem; }
 nav a { display: inline-flex; align-items: center; }
+@media (forced-colors: active) {
+  .action { border-color: currentColor; }
+}
 @media (hover:hover) {
   nav a:hover { text-decoration: underline; }
   .open:hover { background: #223a52; }
@@ -153,7 +167,8 @@ nav a { display: inline-flex; align-items: center; }
   summary:hover { color: var(--mint); }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .action, .open { transition: background .2s, transform .18s; }
+  .open { transition: background .2s, transform .18s; }
+  .action { transition: transform .18s; }
   .action:active, .open:active { transform: scale(.98); }
   summary::after { transition: rotate .2s; }
 }
@@ -164,12 +179,12 @@ nav a { display: inline-flex; align-items: center; }
   .intro { padding-block: clamp(7.5rem, 32vw, 11rem) 1.8rem; }
   h1 { font-size: clamp(2.6rem, 11vw, 3.8rem); }
   h2 { font-size: 1.94rem; }
-  header::before {
+  .masthead::before {
     background:
       linear-gradient(180deg, #071122cc, #0610251a 30%, transparent 47%, #081427b0 67%, var(--night) 96%),
       url("../src/art/ocean-night-phone.webp") center 22% / cover;
   }
-  main { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; padding-block: .25rem 1.8rem; }
+  .options { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; padding-block: .25rem 1.8rem; }
   section + section::before { inset: -1.8rem 0 auto; height: 1px; width: auto; }
   section > p:first-of-type { margin-bottom: 1rem; }
   footer { justify-content: center; text-align: center; }

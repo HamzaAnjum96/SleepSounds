@@ -12,6 +12,18 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.24.0
+
+- Added a [listening guide](https://starlight.rest/guide/) with all 16
+  scenes, eight rain presets and a comparison of white, pink and brown noise.
+  Read it offline in the web app or APK. Scene links wait for you to press Play.
+- Added a readable first page for visitors and crawlers without JavaScript.
+  Updated the sitemap, plain-text index and structured app and guide data
+  so search tools can find the same information as listeners.
+- Added skip links, section headings and keyboard controls for arranging
+  sounds. Focus follows playback, layer removal, timers and installation.
+  Public pages support keyboard navigation and larger text on small screens.
+
 ### 0.23.0
 
 - Android visitors now see **Install web app** inside the Android section

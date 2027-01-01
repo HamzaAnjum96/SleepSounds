@@ -29,8 +29,10 @@ function listDir(rel) {
 // versioned ones, so previously installed clients update their artwork.
 const icons = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon.svg',
   'icon-192.png', 'icon-512.png', 'manifest.json'];
+const guides = ['./guide/', './guide/rain/', './guide/noise/'];
 const assets = [
   './', './privacy.html', './terms.html', './legal.css', './fonts-v4.css',
+  ...guides,
   './favicon-32.png', './lucide-LICENSE.txt', './react-LICENSE.txt',
   ...icons.flatMap(name => [`./${name}`, `./${name}?v=10`]),
   ...listDir('assets'),
@@ -43,7 +45,8 @@ const assets = [
 if (process.env.SITE_ORIGIN) {
   const { origin, protocol } = new URL(process.env.SITE_ORIGIN);
   if (protocol !== 'https:') throw new Error('SITE_ORIGIN must use HTTPS');
-  for (const name of ['index.html', 'privacy.html', 'terms.html', 'download/index.html']) {
+  for (const name of ['index.html', 'privacy.html', 'terms.html', 'download/index.html',
+    ...guides.map(path => path + 'index.html'), 'sitemap.xml', 'llms.txt', 'robots.txt']) {
     const file = join(DIST, name);
     const html = readFileSync(file, 'utf8').replaceAll('https://starlight.rest/', origin + '/');
     writeFileSync(file, html);
@@ -63,7 +66,7 @@ hash.update(download.replace(/[0-9a-f]{64}/g, '').replace(/\d+\.\d MB/g, ''));
 for (const rel of assets.slice().sort()) {
   hash.update(rel);
   hash.update('\0');
-  const file = rel.slice(2).split('?')[0] || 'index.html';
+  const file = rel.slice(2).split('?')[0] + (rel.endsWith('/') ? 'index.html' : '');
   hash.update(readFileSync(join(DIST, file)));
 }
 const version = hash.digest('hex').slice(0, 10);

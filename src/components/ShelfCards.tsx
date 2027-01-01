@@ -28,7 +28,7 @@ export function MixCollection({ presets, currentId, visiting, navigate, ...actio
   return (
     <section id="Mixes" className="section collection" aria-labelledby="mixes-title">
       <div className="section-head">
-        <h2 id="mixes-title" className="section-title">Mixes</h2>
+        <h2 id="mixes-title" tabIndex={-1} className="section-title">Mixes</h2>
         <button type="button" className="build-mix" onClick={() => navigate('Sounds')}>
           <AudioLines size={18} aria-hidden="true" /> Mix sounds
         </button>

@@ -5,6 +5,11 @@ and [Android](android/README.md). Start with Northern Lights or build a mix
 from 17 sounds. The app synthesises every sound on your device and works
 offline without accounts, ads or tracking.
 
+Browse the [listening guide](https://starlight.rest/guide/), try the
+[rain presets](https://starlight.rest/guide/rain/), compare
+[white, pink and brown noise](https://starlight.rest/guide/noise/) or
+[install Starlight](https://starlight.rest/download/).
+
 The repository is `SleepSounds`. Earlier releases were called *drift away*.
 
 > **Making a change?** Read [CONTRIBUTING.md](CONTRIBUTING.md) first — every

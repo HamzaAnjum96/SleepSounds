@@ -1,5 +1,4 @@
-# starlight — everyone is welcome, including AI crawlers.
-# The app is fully client-side; there is nothing behind this page.
+# The player, guides, downloads and policies are public.
 User-agent: *
 Allow: /
 

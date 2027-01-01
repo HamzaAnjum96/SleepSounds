@@ -1,0 +1,46 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { BUILTIN_PRESETS, releasableSounds } from '../src/data';
+import { SOUND_EDITOR_MODELS } from '../src/components/soundEditorDefs';
+
+const read = (path: string) => readFileSync(path, 'utf8').replaceAll('&amp;', '&');
+const guide = read('guide/index.html');
+const rain = read('guide/rain/index.html');
+const noise = read('guide/noise/index.html');
+const index = read('public/llms.txt');
+
+it('keeps the listening guide and plain-text index aligned with the released library', () => {
+  const sounds = releasableSounds(false);
+  expect(guide).toContain('All ' + sounds.length + ' sounds');
+  for (const { name } of [...sounds, ...BUILTIN_PRESETS]) {
+    expect(guide).toContain(name);
+    expect(index).toContain(name);
+  }
+  const scenes = BUILTIN_PRESETS.map(scene => scene.id);
+  const links = (html: string) => [...html.matchAll(/href="\/?\?scene=([^"]+)"/g)].map(match => match[1]);
+  const targets = scenes.map(id => id + '&start=paused');
+  expect(links(guide).sort()).toEqual(targets.sort());
+  for (const target of links(rain + noise)) expect(targets).toContain(target);
+});
+
+it('documents every Rain preset and names real tone presets for each noise colour', () => {
+  const labels = (id: string) => SOUND_EDITOR_MODELS[id].variants.map(v => v.name);
+  expect([...rain.matchAll(/<dt>([^<]+)<\/dt>/g)].map(m => m[1]).sort()).toEqual(labels('rain').sort());
+  for (const colour of ['white', 'pink', 'brown']) {
+    const presets = labels(colour + '-noise').filter(name => noise.includes('<strong>' + name + '</strong>'));
+    expect(presets.length).toBeGreaterThanOrEqual(2);
+  }
+});
+
+it('publishes canonical URLs in the sitemap and resolves every local plain-text reference', () => {
+  const site = 'https://starlight.rest/';
+  expect(read('public/robots.txt')).toContain('Sitemap: ' + site + 'sitemap.xml');
+  const urls = [...read('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  const references = [...index.matchAll(/\]\((https:\/\/starlight\.rest\/[^)]*)\)/g)].map(m => new URL(m[1]));
+  expect(new Set(references.map(url => url.origin + url.pathname))).toEqual(new Set(urls));
+  for (const { pathname, hash } of references) {
+    const doc = read(pathname.endsWith('/') ? pathname.slice(1) + 'index.html' : 'public' + pathname);
+    expect(doc).toContain('rel="canonical" href="' + site + pathname.slice(1) + '"');
+    if (hash) expect(doc).toContain('id="' + hash.slice(1) + '"');
+  }
+});

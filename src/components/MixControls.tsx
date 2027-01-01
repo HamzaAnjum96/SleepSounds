@@ -34,7 +34,7 @@ const LayerRow = memo(function LayerRow({
     <div className="layer-row" data-cat={sound.category} data-layer-id={sound.id}>
       <span className="layer-icon" aria-hidden="true"><Icon size={21} /></span>
       <div className="layer-main">
-        <div className="layer-head">
+        <div className="layer-head" aria-hidden="true">
           <span className="layer-name">{sound.name}</span>
           <span className="layer-pct">{formatPercent(volume)}</span>
         </div>
@@ -58,21 +58,30 @@ const LayerRow = memo(function LayerRow({
             className={`layer-toggle${muted ? ' on' : ''}`}
             aria-pressed={muted}
             onClick={() => onToggleMute(sound.id)}
-            aria-label={`${muted ? 'Unmute' : 'Mute'} ${sound.name}`}
+            aria-label={`Mute ${sound.name}`}
           >M</button>
           <button
             type="button"
             className={`layer-toggle${soloed ? ' on' : ''}`}
             aria-pressed={soloed}
             onClick={() => onToggleSolo(sound.id)}
-            aria-label={`${soloed ? 'Unsolo' : 'Solo'} ${sound.name}`}
+            aria-label={`Solo ${sound.name}`}
           >S</button>
         </div>
       )}
       <button
         type="button"
         className="layer-remove"
-        onClick={() => onRemoveSound(sound.id)}
+        onClick={event => {
+          // Move to a surviving control before this row disappears. A
+          // repeated Enter should never remove the next layer by mistake.
+          if (event.currentTarget.matches(':focus-visible')) {
+            const row = event.currentTarget.closest('.layer-row');
+            const next = row?.nextElementSibling ?? row?.previousElementSibling;
+            next?.querySelector<HTMLInputElement>('.drift-slider')?.focus();
+          }
+          onRemoveSound(sound.id);
+        }}
         aria-label={`Remove ${sound.name}`}
       ><X size={17} aria-hidden="true" /></button>
     </div>
@@ -310,7 +319,10 @@ export function TimerControls({
               <button
                 type="button"
                 className="timer-btn timer-off"
-                onClick={onTimerClear}
+                onClick={event => {
+                  if (!standalone && event.currentTarget.matches(':focus-visible')) customRef.current?.focus();
+                  onTimerClear();
+                }}
                 aria-label="Turn the sleep timer off"
               >Off</button>
             </div>
@@ -431,7 +443,7 @@ export default function MixControls({
         <div className="sheet-master">
           <div className="sheet-row-head">
             <h3 className="sheet-label"><Volume2 size={18} aria-hidden="true" />Master volume</h3>
-            <span className="sheet-value">{formatPercent(masterVolume)}</span>
+            <span className="sheet-value" aria-hidden="true">{formatPercent(masterVolume)}</span>
           </div>
           <input
             type="range"

@@ -94,6 +94,7 @@ export default function NowPlayingSheet({
   const dragRef = useRef<DragState | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const closeTimer = useRef<number>();
+  const keyboardStop = useRef(false);
   // Undefined follows the opening intent. Null leaves the save editor and
   // returns to the mixer, even on entry directly from the player's Save button.
   const [draft, setDraft] = useState<Artwork | null>();
@@ -108,6 +109,7 @@ export default function NowPlayingSheet({
     const sheet = sheetRef.current;
     const root = sheet?.parentElement;
     if (!sheet || !root || closeTimer.current !== undefined) return;
+    keyboardStop.current = !!after && !!sheet.querySelector(':focus-visible');
     dragRef.current = null;
     const duration = swipe ? 230 : 175;
     const finish = () => {
@@ -140,15 +142,18 @@ export default function NowPlayingSheet({
       setDraft(undefined);
       return;
     }
-    // The save field can already have taken focus on mount.
+    // The save field may already have focus. Starting from Adjust mix
+    // replaces that opener with the mini player's equivalent control.
     const sheet = sheetRef.current;
     const restore = startSaving && sheet?.contains(document.activeElement)
       ? document.querySelector<HTMLElement>('.mp-save')
-      : document.activeElement as HTMLElement | null;
+      : document.activeElement === document.body
+        ? document.querySelector<HTMLElement>('.mp-body')
+        : document.activeElement as HTMLElement | null;
     const initial = startSaving ? sheet?.querySelector<HTMLInputElement>('.preset-save-row input') : closeRef.current;
     initial?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') requestClose();
+      if (e.key === 'Escape' && !e.isComposing) requestClose();
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -156,7 +161,15 @@ export default function NowPlayingSheet({
       window.clearTimeout(closeTimer.current);
       closeTimer.current = undefined;
       dragRef.current = null;
-      restore?.focus({ preventScroll: true });
+      // Removing the last layer also removes the player that opened us.
+      // Keep Undo within reach of keyboard users while its toast is visible.
+      if (keyboardStop.current) {
+        const undo = document.querySelector<HTMLElement>('.toast-action');
+        (undo ?? document.getElementById('sounds-title'))?.focus();
+      } else {
+        restore?.focus({ preventScroll: true });
+      }
+      keyboardStop.current = false;
     };
   }, [open, startSaving, requestClose]);
 

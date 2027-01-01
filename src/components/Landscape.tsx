@@ -284,7 +284,7 @@ export function Feature({ animate, stepScene, player, scene, onPreview, customTi
             <i key={i} style={{ height:n, animationDelay: -i * 0.38 + 's' }} />)}</span>
           {loaded ? (playing ? 'Now playing' : 'Paused') : 'Featured scene'}
         </p>
-        <h2 id="feature-title" aria-live={loaded ? undefined : "polite"} aria-atomic="true" className={title.length > 16 ? 'long-name' : ''}>
+        <h2 id="feature-title" tabIndex={-1} aria-live={loaded ? undefined : "polite"} aria-atomic="true" className={title.length > 16 ? 'long-name' : ''}>
           {title}
         </h2>
         <p className="feature-mood">

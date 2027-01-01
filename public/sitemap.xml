@@ -1,23 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://starlight.rest/download/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://starlight.rest/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://starlight.rest/privacy.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.2</priority>
-  </url>
-  <url>
-    <loc>https://starlight.rest/terms.html</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.2</priority>
-  </url>
+  <url><loc>https://starlight.rest/</loc></url>
+  <url><loc>https://starlight.rest/guide/</loc></url>
+  <url><loc>https://starlight.rest/guide/rain/</loc></url>
+  <url><loc>https://starlight.rest/guide/noise/</loc></url>
+  <url><loc>https://starlight.rest/download/</loc></url>
+  <url><loc>https://starlight.rest/privacy.html</loc></url>
+  <url><loc>https://starlight.rest/terms.html</loc></url>
 </urlset>

@@ -1,30 +1,57 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#051328" />
     <meta name="color-scheme" content="dark" />
     <meta name="darkreader-lock" />
-    <title>Download Starlight · Sleep sounds</title>
-    <meta name="description" content="Add Starlight to your home screen on iPhone, iPad or Android, or download the signed Android APK. Listen offline for free." />
+    <meta name="referrer" content="no-referrer" />
+    <title>Download Starlight · Free sleep sounds for iOS and Android</title>
+    <meta name="description" content="Install Starlight on iPhone, iPad or Android, or download the signed Android APK. Mix sleep sounds and listen offline for free." />
+    <meta name="robots" content="max-image-preview:large" />
     <link rel="canonical" href="https://starlight.rest/download/" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "MobileApplication",
+      "@id": "https://starlight.rest/download/#android-app",
+      "url": "https://starlight.rest/download/",
+      "name": "Starlight",
+      "description": "A free sleep sound mixer for Android with offline listening, saved mixes, a sleep timer and system playback controls.",
+      "applicationCategory": "LifestyleApplication",
+      "operatingSystem": "Android 8.0 or later",
+      "softwareVersion": "{{apkVersion}}",
+      "downloadUrl": "https://starlight.rest/download/starlight-{{apkVersion}}.apk",
+      "fileSize": "{{apkSize}} MB",
+      "image": "https://starlight.rest/icon-512.png",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+    </script>
     <meta name="apple-mobile-web-app-title" content="Starlight" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Starlight" />
-    <meta property="og:title" content="Download Starlight · Sleep sounds" />
-    <meta property="og:description" content="Install the web app on iPhone or Android, or download the Android APK. Free, with offline listening." />
+    <meta property="og:title" content="Download Starlight · Free sleep sounds for iOS and Android" />
+    <meta property="og:description" content="Install Starlight on iPhone, iPad or Android, or download the signed Android APK. Mix sleep sounds and listen offline for free." />
     <meta property="og:url" content="https://starlight.rest/download/" />
     <meta property="og:image" content="https://starlight.rest/og-starlight-13.jpg" />
+    <meta property="og:image:secure_url" content="https://starlight.rest/og-starlight-13.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Starlight over a mountain lake beneath the northern lights" />
+    <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Download Starlight · Free sleep sounds for iOS and Android" />
+    <meta name="twitter:description" content="Install Starlight on iPhone, iPad or Android, or download the signed Android APK. Mix sleep sounds and listen offline for free." />
     <meta name="twitter:image" content="https://starlight.rest/og-starlight-13.jpg" />
     <meta name="twitter:image:alt" content="Starlight over a mountain lake beneath the northern lights" />
-    <link rel="icon" href="/favicon.svg?v=10" type="image/svg+xml" />
+    <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico?v=10" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg?v=10" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=10" />
     <script>
       // Keep even an early offer while the page's module is loading.
@@ -40,69 +67,76 @@
     <script type="module" src="./download.js"></script>
   </head>
   <body>
-    <header>
-      <div class="wrap bar">
-        <a class="logo" href="/" aria-label="Starlight home">
-          <svg viewBox="0 0 40 40" width="34" height="34" fill="currentColor" aria-hidden="true">
-            <path d="M16.5 2.46A18.3 18.3 0 1 0 37.47 23.43A15.45 15.45 0 1 1 16.5 2.46Z" />
-            <path d="M24.3 0.8C25.35 7.7 26.7 9.8 33.1 11.3C26.7 12.8 25.35 14.9 24.3 21.8C23.25 14.9 21.9 12.8 15.5 11.3C21.9 9.8 23.25 7.7 24.3 0.8Z" />
-            <path d="M35 12.7C35.6 15.65 36.05 16.3 39.2 17.2C36.05 18.1 35.6 18.75 35 21.7C34.4 18.75 33.95 18.1 30.8 17.2C33.95 16.3 34.4 15.65 35 12.7Z" />
-          </svg>
-          <span>Starlight</span>
-        </a>
-        <a class="open" href="/">Open player <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
-      </div>
-      <div class="wrap intro">
-        <h1>Get Starlight</h1>
-        <p>Sleep sounds on your phone, even offline.</p>
-      </div>
+    <a class="skip" href="#page-title">Skip to content</a>
+    <header class="wrap bar">
+      <a class="logo" href="/" aria-label="Starlight home">
+        <svg viewBox="0 0 40 40" width="34" height="34" fill="currentColor" aria-hidden="true">
+          <path d="M16.5 2.46A18.3 18.3 0 1 0 37.47 23.43A15.45 15.45 0 1 1 16.5 2.46Z" />
+          <path d="M24.3 0.8C25.35 7.7 26.7 9.8 33.1 11.3C26.7 12.8 25.35 14.9 24.3 21.8C23.25 14.9 21.9 12.8 15.5 11.3C21.9 9.8 23.25 7.7 24.3 0.8Z" />
+          <path d="M35 12.7C35.6 15.65 36.05 16.3 39.2 17.2C36.05 18.1 35.6 18.75 35 21.7C34.4 18.75 33.95 18.1 30.8 17.2C33.95 16.3 34.4 15.65 35 12.7Z" />
+        </svg>
+        <span>Starlight</span>
+      </a>
+      <a class="open" href="/">Open player <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
     </header>
-    <main class="wrap">
-      <section aria-labelledby="web-title">
-        <h2 id="web-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.25" y="2" width="13.5" height="20" rx="3"/><path d="M11 18.5h2M9 10h6M12 7v6"/></svg>Web app</h2>
-        <p>For iPhone, iPad and Android, even if APKs are blocked.</p>
-        <details id="ios">
-          <summary>iPhone or iPad</summary>
-          <ol>
-            <li>Open <a href="/">Starlight</a> in Safari.</li>
-            <li>Tap <strong>Share</strong> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14V2m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg>, then <strong>Add to Home Screen</strong>.</li>
-            <li>Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</li>
-          </ol>
-        </details>
-        <details id="android">
-          <summary>Android</summary>
-          <button type="button" class="action" id="install-app" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Install web app
-          </button>
-          <p role="status" id="install-status"></p>
-          <ol id="android-steps" tabindex="-1">
-            <li>Open <a href="/">Starlight</a> in Chrome.</li>
-            <li>Tap the menu <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M12 4v.01M12 12v.01M12 20v.01"/></svg>, then <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
-            <li>Tap <strong>Install</strong> or <strong>Add</strong>. You can also listen in your browser.</li>
-          </ol>
-        </details>
-      </section>
-      <section aria-labelledby="apk-title">
-        <h2 id="apk-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5v8l9 5.25 9-5.25v-9L12 2 3 7.5v1L12 13l9-5.5M12 13v8.5M7.5 4.75l9 5.5"/></svg>Android APK</h2>
-        <p>Android 8 or later. All sounds included, with lock screen controls.</p>
-        <a id="download-apk" class="action" href="/download/starlight-{{apkVersion}}.apk" download="starlight-{{apkVersion}}.apk">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Download APK
-        </a>
-        <p class="version">v{{apkVersion}} · {{apkSize}} MB</p>
-        <p class="status" role="status" id="offline"></p>
-        <details>
-          <summary>Install or update</summary>
-          <p>Open the downloaded APK and tap <strong>Install</strong> or <strong>Update</strong>. Keep your existing app installed to retain your mixes. If your phone blocks the file, use the web app.</p>
-        </details>
-        <details>
-          <summary>Verify file <span class="hash-label">SHA-256</span></summary>
-          <code>{{apkHash}}</code>
-        </details>
-      </section>
+    <main aria-labelledby="page-title">
+      <div class="masthead">
+        <div class="wrap intro">
+          <h1 id="page-title" tabindex="-1">Get Starlight</h1>
+          <p>Free sleep sounds, even offline.</p>
+        </div>
+      </div>
+      <div class="wrap options">
+        <section aria-labelledby="web-title">
+          <h2 id="web-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.25" y="2" width="13.5" height="20" rx="3"/><path d="M11 18.5h2M9 10h6M12 7v6"/></svg>Web app</h2>
+          <p>For iPhone, iPad and Android. Open it online once to listen offline.</p>
+          <details id="ios">
+            <summary>iPhone or iPad</summary>
+            <ol>
+              <li>Open <a href="/">Starlight</a> in Safari.</li>
+              <li>Tap <strong>Share</strong> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14V2m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg>, then <strong>Add to Home Screen</strong>.</li>
+              <li>Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</li>
+            </ol>
+          </details>
+          <details id="android">
+            <summary>Android</summary>
+            <button type="button" class="action" id="install-app" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Install web app
+            </button>
+            <p role="status" id="install-status" tabindex="-1"></p>
+            <ol id="android-steps" tabindex="-1">
+              <li>Open <a href="/">Starlight</a> in Chrome.</li>
+              <li>Tap the menu <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M12 4v.01M12 12v.01M12 20v.01"/></svg>, then <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
+              <li>Tap <strong>Install</strong> or <strong>Add</strong>. You can also listen in your browser.</li>
+            </ol>
+          </details>
+        </section>
+        <section aria-labelledby="apk-title">
+          <h2 id="apk-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5v8l9 5.25 9-5.25v-9L12 2 3 7.5v1L12 13l9-5.5M12 13v8.5M7.5 4.75l9 5.5"/></svg>Android APK</h2>
+          <p>For Android 8 or later. Works offline from first launch with lock screen controls.</p>
+          <a id="download-apk" class="action" aria-describedby="apk-version" href="/download/starlight-{{apkVersion}}.apk" download="starlight-{{apkVersion}}.apk">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Download APK
+          </a>
+          <p class="version" id="apk-version">v{{apkVersion}} · {{apkSize}} MB</p>
+          <p class="status" role="status" id="offline" tabindex="-1"></p>
+          <details>
+            <summary>Install or update</summary>
+            <p>Open the downloaded APK and tap <strong>Install</strong> or <strong>Update</strong>. Keep your existing app installed to retain your mixes. If your phone blocks the file, use the web app.</p>
+          </details>
+          <details>
+            <summary>Verify file <span class="hash-label">SHA-256</span></summary>
+            <code>{{apkHash}}</code>
+          </details>
+        </section>
+      </div>
     </main>
     <footer class="wrap">
       <p>The web app and APK save mixes separately on this device.</p>
-      <nav aria-label="Legal"><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></nav>
+      <nav aria-label="Help and legal">
+        <a href="/guide/" rel="help">Guide</a>
+        <a href="/privacy.html" rel="privacy-policy">Privacy</a>
+        <a href="/terms.html" rel="terms-of-service">Terms</a>
+      </nav>
     </footer>
   </body>
 </html>

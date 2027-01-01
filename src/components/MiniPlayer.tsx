@@ -42,7 +42,7 @@ const MiniPlayer = forwardRef<HTMLDivElement, MiniPlayerProps>(function MiniPlay
   onSave,
 }, ref) {
   return (
-    <div className={onFavorite ? 'mini-player' : 'mini-player personal'} ref={ref}>
+    <div role="region" aria-label="Playback controls" className={onFavorite ? 'mini-player' : 'mini-player personal'} ref={ref}>
       <div className="mp-play-wrap">
         <button
           type="button"

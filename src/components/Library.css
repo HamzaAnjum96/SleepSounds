@@ -352,7 +352,7 @@
   .sb-play-btn:hover { background-color: color-mix(in srgb, var(--card-accent) 70%, white); }
   .sb-finetune:hover { color: var(--card-accent); }
 }
-.sound-card button:focus-visible, .sb-panel button:focus-visible, .sb-panel:focus-visible {
+.sound-card button:focus-visible, .card-grip:focus-visible, .sb-panel button:focus-visible, .sb-panel:focus-visible {
   outline: 2px solid var(--card-accent);
   outline-offset: -3px;
 }
@@ -363,7 +363,7 @@
   outline-offset: 2px;
 }
 .sb-panel:focus-visible { outline-offset: 5px; border-radius: 8px; }
-.sb-play-btn:focus-visible { outline-color: #0c2027; }
+.sb-panel .sb-play-btn:focus-visible { outline-color: #0c2027; }
 @media (prefers-reduced-motion: reduce) {
   .sound-card *, .sound-card, .sounds-grid.dragging .sound-card, .sounds-grid .sound-card.drag-landing, .sb-panel * {
     animation: none !important;
@@ -417,7 +417,7 @@
     padding: clamp(14px,4vw,22px);
   }
   .library .sb-panel, .library .sb-row {
-    scroll-margin-block: calc(var(--head) + 16px + env(safe-area-inset-top)) 22px;
+    scroll-margin-block: 4px 22px;
   }
   .library .sb-variant { min-height: 46px; border-radius: 14px; }
   .library .sb-variant:not(.active) { background: #c4e3ff08; border-color: #c4e3ff18; }

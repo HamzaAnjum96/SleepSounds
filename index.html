@@ -15,7 +15,8 @@
     <!-- Browser chrome (tab bar / address bar) melts into the night canvas. -->
     <meta name="theme-color" content="#091322" />
     <meta name="color-scheme" content="dark" />
-    <meta name="description" content="Mix 17 sleep sounds or start with one of 16 illustrated scenes. Save a mix, set a custom sleep timer and listen offline. Free, private and generated on your device." />
+    <meta name="description" content="Mix free rain sounds, ocean waves, white noise and more. Save your mix, set a sleep timer and listen offline on iPhone or Android. No account or ads." />
+    <meta name="robots" content="max-image-preview:large" />
     <meta name="application-name" content="Starlight" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -46,16 +47,20 @@
     <meta name="twitter:image" content="https://starlight.rest/og-starlight-13.jpg" />
     <meta name="twitter:image:alt" content="Starlight over a mountain lake beneath the northern lights" />
 
-    <!-- Structured data: one WebApplication entity for search engines and
-         AI readers. Kept in sync by hand with the meta description above. -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "WebApplication",
+      "@id": "https://starlight.rest/#app",
       "name": "Starlight",
       "alternateName": "Starlight — Sleep sounds",
       "url": "https://starlight.rest/",
-      "description": "A calm, free sleep-sound mixer. 17 ambient sounds — rain, fire, ocean, wind, thunder, a stream, wind chimes and more — all synthesized in the browser at runtime: no recordings, no streaming, works fully offline as an installable PWA. Layer sounds, fine-tune each one, save mixes, and set a custom sleep timer with a gentle wind-down. The same mixer also runs in a standalone Android APK.",
+      "description": "Mix 17 sleep sounds generated on your device, including rain, ocean waves, white noise, pink noise and brown noise. Save a mix and listen offline with a sleep timer.",
+      "isAccessibleForFree": true,
+      "inLanguage": "en",
+      "installUrl": "https://starlight.rest/download/",
+      "softwareHelp": { "@type": "WebPage", "@id": "https://starlight.rest/guide/#page", "url": "https://starlight.rest/guide/" },
+      "softwareVersion": "{{appVersion}}",
       "applicationCategory": "LifestyleApplication",
       "operatingSystem": "Any (web browser)",
       "browserRequirements": "Requires a modern browser with Web Audio",
@@ -76,7 +81,7 @@
       ]
     }
     </script>
-    <title>Starlight — Sleep sounds</title>
+    <title>Free Sleep Sounds, Rain &amp; White Noise | Starlight</title>
     <link rel="canonical" href="https://starlight.rest/" />
     <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico?v=10" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -88,7 +93,6 @@
     <!-- Self-hosted type and artwork also ship in the offline build. -->
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/manrope.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/newsreader.woff2" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/newsreader-italic.woff2" />
     <link rel="preload" as="image" href="/src/art/northern-lights-phone.webp" media="(max-width: 920px) and (orientation: portrait)" fetchpriority="high" />
     <link rel="preload" as="image" href="/src/art/northern-lights.webp" media="not all and (max-width: 920px) and (orientation: portrait)" fetchpriority="high" />
     <link rel="stylesheet" href="/fonts-v4.css" />
@@ -98,12 +102,29 @@
          segment their crawler looks for, kept in the body but visually hidden so
          it doesn't disturb the app. (The head meta tag above is the same proof.) -->
     <p aria-hidden="true" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);border:0;">Impact-Site-Verification: 574c0cfc-c400-465a-8c27-d2e1aeff5102</p>
-    <div id="root"></div>
-    <noscript>
-      <div style="font-family: Georgia, serif; font-style: italic; color: #dfe3ed; background: #091322; min-height: 100vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px;">
-        starlight mixes its sounds in your browser, so it needs JavaScript turned on.
-      </div>
-    </noscript>
+    <div id="root">
+      <!-- React replaces this introduction when the player is ready. These
+           links also work on a slow connection or with scripting disabled. -->
+      <main id="initial-view">
+        <div>
+          <h1>Starlight sleep sounds</h1>
+          <p>Start with rain on a roof, waves at night or a crackling fire.
+            Mix 17 free sounds or choose from 16 illustrated scenes.</p>
+          <p>Starlight generates audio on your device. You can save a mix,
+            set a sleep timer for 1 minute to 8 hours and listen offline.
+            There are no ads or accounts.</p>
+          <noscript><p>Turn on JavaScript for the player. The guides and Android download work without it.</p></noscript>
+          <div role="navigation" aria-label="Starlight resources">
+            <a href="/guide/">Sleep sound guide</a>
+            <a href="/guide/rain/">Rain sounds</a>
+            <a href="/guide/noise/">White, pink and brown noise</a>
+            <a href="/download/">Download Starlight</a>
+            <a href="/privacy.html">Privacy</a>
+            <a href="/terms.html">Terms</a>
+          </div>
+        </div>
+      </main>
+    </div>
     <script>
       // Capture the install prompt as early as possible: Chrome fires
       // beforeinstallprompt before React mounts, and only shows its own
@@ -129,7 +150,7 @@
       window.addEventListener('load', function () {
         setTimeout(function () {
           var root = document.getElementById('root');
-          if (!root || root.childElementCount > 0) return;
+          if (!root || (root.childElementCount > 0 && !document.getElementById('initial-view'))) return;
           if (!navigator.onLine || sessionStorage.getItem('drift-healed')) return;
           sessionStorage.setItem('drift-healed', '1');
           var done = function () { location.reload(); };

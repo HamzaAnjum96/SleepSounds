@@ -79,10 +79,9 @@ sound's icon renders, then inspect the new mark at card and mixer sizes.
 
 ## Discoverability: SEO, social cards, and AI readers
 
-The app is a client-side React shell, so scrapers that don't run JavaScript
-see nothing in the body. Everything they need lives in explicit surfaces,
-which must be kept in sync by hand when the sound count or a headline feature
-changes:
+The first HTML response includes a short introduction and links to the
+static guides. React replaces it with the player. Keep these public pages
+and their metadata in sync with changes to the library and features.
 
 - **`index.html`** — the meta description, the Open Graph / Twitter card tags
   (absolute URLs; WhatsApp requires them), and one JSON-LD
@@ -93,8 +92,11 @@ changes:
 - **`public/manifest.json` and `public/screenshots/`** — keep the install
   description and previews current. Run `node scripts/capture-screens.mjs`
   against a running production preview after a visual change.
-- **`public/robots.txt` + `public/sitemap.xml`** — everyone welcome, AI
-  crawlers included; the sitemap lists the app, privacy policy and terms of use.
+- **`guide/`** covers sounds, scenes, controls and listening tips. Scene links
+  include `start=paused`. Check the guide against the sound library with
+  `npx vitest run tests/discovery.test.ts`.
+- **`public/robots.txt` and `public/sitemap.xml`** allow public crawling
+  and list the canonical player, guides, download and legal pages.
 - **`public/llms.txt`** — a plain-text summary for AI agents (per the llms.txt
   convention): what the app is, the feature list, key facts, doc links.
 - **`README.md`** — the feature list and the sound count.

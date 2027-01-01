@@ -1,0 +1,104 @@
+:root {
+  color-scheme: dark;
+  --night: #091322;
+  --line: #b3d0ed2e;
+  --mint: #bdf5e5;
+  --ivory: #fff6e7;
+  --gutter: max(6vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  background: var(--night);
+  color: #cbd8e8;
+  font: 480 100%/1.7 Manrope, system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+body, h1, h2, p, dl, dd, ul, ol { margin: 0; }
+body { overflow-wrap: anywhere; }
+.wrap { max-width: 78rem; padding-inline: min(var(--gutter),5rem); margin-inline: auto; }
+a { color: var(--mint); text-underline-offset: .22em; text-decoration-thickness: .08em; }
+a:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; border-radius: .25rem; }
+h1, h2, .brand { font-family: Newsreader, Georgia, serif; color: var(--ivory); font-weight: 480; line-height: 1.06; letter-spacing: -.035em; }
+h1, h2 { scroll-margin-top: 1.4rem; text-wrap: balance; }
+h1 { font-size: clamp(2.6rem,6.6vw,5.6rem); max-width: 14ch; }
+h2 { font-size: clamp(2rem,3.65vw,2.7rem); margin-bottom: .6em; }
+.skip { position: absolute; top: 1.25rem; left: 1.25rem; transform: translateY(-250%); background: var(--night); padding: .75rem; }
+.skip:focus { transform: none; z-index: 3; }
+header, .brand, .open, footer, nav { display: flex; align-items: center; }
+header { position: relative; z-index: 1; justify-content: space-between; flex-wrap: wrap; gap: .6rem; padding-top: calc(1.1rem + env(safe-area-inset-top)); }
+.brand, .open, .back, nav a, footer a, .top { gap: .5em; min-height: 44px; text-decoration: none; }
+.brand { font-size: clamp(1.4rem,4.8vw,2rem); gap: .32em; }
+.brand svg { width: 1.04em; height: 1.04em; }
+.brand span { padding-top: .18em; }
+.open { font-size: .91rem; background: #08142ad1; color: white; padding: .45rem 1rem; border: 1px solid #fff4; border-radius: 2rem; font-weight: 680; }
+.open span { font-size: 1.3em; }
+.back, nav a, footer a, .top { display: inline-flex; align-items: center; }
+.home { --painting: url('../src/art/night-train.webp'); }
+.rain { --painting: url('../src/art/sound-rain.webp'); }
+.noise { --painting: url('../src/art/deep-rest.webp'); }
+body { position: relative; isolation: isolate; }
+.hero { padding-block: clamp(6rem,10vw,10rem) 4rem; }
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: clamp(28rem,38vw,36rem);
+  background: linear-gradient(0deg, var(--night), transparent 41%, #0210260f 75%, #041124c0),
+    linear-gradient(90deg, #061223ed, #061223a8 37%, transparent 78%), var(--painting) center 41% / cover;
+}
+.hero p { max-width: 40ch; line-height: 1.55; color: #f0f5fc; text-wrap: pretty; font-size: clamp(1rem,1.6vw,1.22rem); }
+.hero .wrap { text-shadow: 0 2px 8px #041326; }
+.back { font-size: .94rem; font-weight: 700; margin-bottom: 1rem; }
+.layout { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(0, 3.2fr); column-gap: 7%; }
+nav { flex-direction: column; align-items: flex-start; position: sticky; top: 1.5rem; align-self: start; font-weight: 650; }
+nav a { width: 100%; color: #cbdbed; min-height: 3rem; border-bottom: 1px solid var(--line); }
+nav a:hover, footer a:hover, .back:hover, .top:hover, .read-next a:hover, .scenes a:hover { color: var(--mint); text-decoration: underline; }
+.copy { max-width: 43rem; }
+section { padding-block: .55rem 2.25rem; }
+section + section { border-top: 1px solid var(--line); padding-top: 2.5rem; }
+section > * + * { margin-top: 1rem; }
+strong, dt { color: #f3f7ff; font-weight: 740; }
+ol, ul { padding-left: 1.45rem; }
+li { padding-left: .4rem; }
+li + li { margin-top: .7rem; }
+li::marker { color: var(--mint); }
+.pairs { display: grid; grid-template-columns: 1fr 2.6fr; gap: .9rem 1.5rem; }
+kbd { color: white; background: #1b2a3f; border: 1px solid #cedfff4d; padding: .1em .35em; border-radius: .3rem; }
+.read-next, .scenes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .85rem 1.3rem; }
+.read-next { margin-top: 1.6rem; }
+.read-next a, .scenes a { display: flex; align-items: center; gap: .9rem; text-decoration: none; font-weight: 700; color: #f5f7ff; line-height: 1.42; }
+.read-next img, .scenes img { object-fit: cover; flex: none; border-radius: .8rem; }
+.read-next img { width: 5.25rem; height: 5.25rem; }
+.scenes, .scenes li { list-style: none; padding: 0; }
+.scenes li { margin: 0; }
+small { display: block; margin-top: .3em; font-size: .88rem; font-weight: 500; color: #bccbdf; }
+footer { flex-wrap: wrap; justify-content: center; margin-top: 2.75rem; gap: .3rem 1.45rem; padding-block: 1.4rem calc(1.8rem + env(safe-area-inset-bottom)); font-size: .94rem; }
+footer::before { content: ''; width: 100%; height: 1px; background: var(--line); margin-bottom: .85rem; }
+@media (max-width: 54rem), (max-height: 34rem) {
+  .layout { display: block; }
+  nav { position: static; flex-flow: row wrap; gap: 0 1.2rem; padding-block: .45rem; border-block: 1px solid var(--line); margin-bottom: 1.7rem; }
+  nav a { width: auto; border: 0; min-height: 44px; color: var(--mint); }
+  .layout { max-width: 48rem; }
+}
+@media (max-width: 43rem) {
+  header { padding-top: calc(.72rem + env(safe-area-inset-top)); }
+  .brand { font-size: clamp(1.38rem,6vw,1.86rem); }
+  .open { padding-inline: .8rem; font-size: .84rem; }
+  .hero { padding-block: clamp(8rem,33vw,13rem) 1.8rem; }
+  .hero::before { height: clamp(20rem,78vw,28rem); background: linear-gradient(0deg, var(--night) 3%, #061223ac 40%, transparent 63%, #05132bb8), var(--painting) 72% center / cover; }
+  .hero h1 { font-size: clamp(2.4rem,10vw,3.5rem); }
+  .back { margin-bottom: .3rem; }
+  .read-next, .scenes, .pairs { grid-template-columns: 1fr; }
+  .pairs { gap: .15rem; }
+  .pairs dd + dt { margin-top: .8rem; }
+  nav { font-size: .92rem; }
+}
+@media (max-width: 23rem) {
+  .open { padding: 0; border-color: transparent; background: none; }
+  .open span { display: none; }
+}
+@media (forced-colors: active) {
+  .hero .wrap { text-shadow: none; }
+  a { text-decoration: underline !important; }
+  a:focus-visible { outline-color: Highlight; }
+}

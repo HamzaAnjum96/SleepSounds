@@ -127,6 +127,7 @@ export default function SoundEditor({
 
   return (
     <div
+      id={`sound-editor-${soundId}`}
       className="sb-panel"
       role="group"
       aria-label={`${soundType.label} editor`}
@@ -140,7 +141,15 @@ export default function SoundEditor({
           <button
             type="button"
             className="sb-play-btn"
-            onClick={onPlay}
+            onClick={event => {
+              // Play disappears once this layer joins the mix. Continue at
+              // the selected preset, or at Fine-tune for a custom sound.
+              if (event.currentTarget.matches(':focus-visible')) {
+                const next = panel.current?.querySelector<HTMLElement>('.sb-variant.active, .sb-finetune');
+                (next ?? panel.current)?.focus();
+              }
+              onPlay();
+            }}
             aria-label={`Play ${title} to hear your changes`}
           >
             <Play size={15} strokeWidth={1.7} fill="currentColor" aria-hidden="true" />
@@ -202,11 +211,11 @@ export default function SoundEditor({
 
       {showSliders && soundType.groups.map(group => (
         <div key={group.label} className="sb-group" role="group" aria-label={group.label}>
-          {showGroupLabels && <div className="sb-group-label">{group.label}</div>}
+          {showGroupLabels && <div className="sb-group-label" aria-hidden="true">{group.label}</div>}
           <div className="sb-rows">
             {group.params.map(p => (
               <div key={p.key} className="sb-row">
-                <div className="sb-row-header">
+                <div className="sb-row-header" aria-hidden="true">
                   <span className="sb-param-label">{p.label}</span>
                   <span className="sb-param-val">{asPercent(values[p.key] ?? p.def, p.min, p.max)}</span>
                 </div>

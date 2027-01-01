@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useLayoutEffect, useRef } from 'react';
 import type { Sound } from '../types';
 import { EDITABLE_SOUND_IDS } from './soundEditorDefs';
 import { artworkFor } from '../lib/scenes';
@@ -72,6 +72,7 @@ interface SoundCardProps {
   loading?: boolean;
   volume: number;
   cardIndex?: number;
+  cardCount?: number;
   editorOpen?: boolean;
   onToggleEditor?: (id: string) => void;
   onToggle: (id: string) => void;
@@ -88,6 +89,8 @@ function SoundCard({
   playing,
   loading = false,
   volume,
+  cardIndex = 0,
+  cardCount = 1,
   editorOpen = false,
   onToggleEditor,
   onToggle,
@@ -96,6 +99,15 @@ function SoundCard({
 }: SoundCardProps) {
   const Glyph = SOUND_GLYPHS[sound.id] ?? AudioLines;
   const canEdit = EDITABLE_SOUND_IDS.includes(sound.id);
+  const grip = useRef<HTMLDivElement>(null);
+
+  // React keeps focus on the moved node, even when Home or End takes it
+  // several screens away. Reveal the whole card after the grid reflows.
+  useLayoutEffect(() => {
+    if (grip.current?.matches(':focus-visible')) {
+      grip.current.parentElement?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+  }, [cardIndex]);
 
   return (
     <div
@@ -103,14 +115,20 @@ function SoundCard({
       data-cat={sound.category}
       data-sound-id={sound.id}
     >
-      {/* Keyboard/SR path for reordering: hidden until keyboard-focused, so it
-          never competes with touch. Arrows step the card through the grid,
-          Home/End jump to the edges; moves are announced by the live region. */}
-      {onMove && (
-        <button
-          type="button"
+      {/* An adjustable position lets screen readers forward arrow keys
+          and expose increment/decrement actions on touch devices. */}
+      {onMove && cardCount > 1 && (
+        <div
+          ref={grip}
+          role="spinbutton"
+          tabIndex={0}
           className="card-grip"
-          aria-label={`Reorder ${sound.name}. Use arrow keys to move, Home or End to jump.`}
+          aria-label={`Reorder ${sound.name}`}
+          aria-valuemin={1}
+          aria-valuemax={cardCount}
+          aria-valuenow={cardIndex + 1}
+          aria-valuetext={`Position ${cardIndex + 1} of ${cardCount}`}
+          aria-describedby={`reorder-hint-${sound.id}`}
           onKeyDown={(e) => {
             // Left/right are physical keys but the grid's order is logical, so
             // under RTL the arrow that moves a card back is the right one.
@@ -119,8 +137,8 @@ function SoundCard({
             const back = rtl ? 'ArrowRight' : 'ArrowLeft';
             const fwd = rtl ? 'ArrowLeft' : 'ArrowRight';
             const dir =
-              e.key === back || e.key === 'ArrowUp' ? -1 :
-              e.key === fwd || e.key === 'ArrowDown' ? 1 :
+              e.key === back || e.key === 'ArrowDown' ? -1 :
+              e.key === fwd || e.key === 'ArrowUp' ? 1 :
               e.key === 'Home' ? 'start' as const :
               e.key === 'End' ? 'end' as const : null;
             if (dir === null) return;
@@ -130,7 +148,8 @@ function SoundCard({
           }}
         >
           <GripVertical size={20} aria-hidden="true" />
-        </button>
+          <span id={`reorder-hint-${sound.id}`} hidden>Use arrow keys to move, Home or End to jump.</span>
+        </div>
       )}
       <button
         type="button"
@@ -184,6 +203,7 @@ function SoundCard({
           // the disclosure state — matching the editor's own "fine-tune" toggle,
           // which already carries aria-expanded.
           aria-expanded={editorOpen}
+          aria-controls={editorOpen ? `sound-editor-${sound.id}` : undefined}
           title={`Edit ${sound.name}`}
           onClick={(e) => {
             e.stopPropagation();

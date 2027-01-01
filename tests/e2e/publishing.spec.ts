@@ -4,8 +4,16 @@ test('a link scraper can read the cover, canonical address and icons without Jav
   const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL, userAgent: 'WhatsApp/2.24' });
   try {
     const page = await ctx.newPage();
-    for (const path of ['', 'privacy.html', 'terms.html', 'download/']) {
+    const titles = new Set<string>();
+    const descriptions = new Set<string>();
+    for (const path of ['', 'privacy.html', 'terms.html', 'download/', 'guide/', 'guide/rain/', 'guide/noise/']) {
       await page.goto('./' + path);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      await expect(page.getByRole('main')).toBeVisible();
+      const description = await page.locator('meta[name="description"]').getAttribute('content');
+      expect(description).toBeTruthy();
+      titles.add(await page.title());
+      descriptions.add(description!);
       const canonical = 'https://starlight.rest/' + path;
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
       const meta = (property: string) => page.locator('meta[property="' + property + '"]');
@@ -25,6 +33,8 @@ test('a link scraper can read the cover, canonical address and icons without Jav
         expect(image.headers()['content-type']).toMatch(/^image\//);
       }
     }
+    expect(titles.size).toBe(7);
+    expect(descriptions.size).toBe(7);
   } finally {
     await ctx.close();
   }

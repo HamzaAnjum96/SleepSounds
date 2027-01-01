@@ -1,48 +1,28 @@
 # Starlight
 
-> Mix sleep sounds, favourite a scene and set a timer at https://starlight.rest/.
-> The free web app and Android APK generate sound on the device. There are
-> no recordings, streams, accounts, ads, analytics or tracking.
+> Starlight is a free sleep sound mixer at https://starlight.rest/. It generates audio locally in a web browser or the Android app. It needs no account and has no ads, analytics or audio streams.
 
-## Listening
+## Player and listening guides
 
-- Northern Lights is the default scene. It blends small waves, a pine forest
-  and a light breeze. The other scenes are Starfall, Snowfall, Rainfall, Night Train,
-  Desert Moon, Hidden Falls, Fireside, Ocean Night,
-  Windy Forest, Distant Storm, Window Seat, Deep Rest, Fan & Rain, Underwater
-  and Evening Porch. Each has original AI-generated landscape artwork
-  for wide and portrait screens. Northern Lights, Starfall, Snowfall,
-  Rainfall and Ocean Night have a second painting in Now playing.
-  All 46 paintings work offline. Each sound has its own cover.
-- The library offers 17 sounds. Choose Rain, Fire, Fan, Thunder, Windy Forest,
-  Ocean, Wind, Underwater, White Noise, Pink Noise, Brown Noise, Train,
-  Airplane, Wind Chimes, Ticking Clock, Stream or Shower.
-- Twelve sounds run continuously on devices with AudioWorklet support.
-  Other browsers use crossfaded loops.
-- Layer sounds, adjust individual volumes, choose character presets and
-  fine-tune each sound. Use the heart to favourite a scene or name a custom mix.
-  Edit a saved mix to change its name or cover. Switching scenes crossfades
-  the audio.
-- Set the sleep timer before or during playback. Choose a preset or 1–480
-  minutes. The countdown pauses with playback. The sound fades over the
-  last 90 seconds, or over the whole minute on a one-minute timer.
-- Drift mode shows a full-screen clock and can keep the screen awake.
-  Choose full artwork, dim artwork or a dark clock. In the first two
-  views, tap the picture icon to hide the clock and show only the artwork.
+- [Starlight player](https://starlight.rest/): Mix sounds, save mixes with a cover or start with Northern Lights. The web player requires JavaScript and Web Audio.
+- [Sleep sounds and scenes](https://starlight.rest/guide/): All 17 sounds, 16 scenes and their layers. Includes keyboard controls, personal mixes and offline listening.
+- [Rain sounds](https://starlight.rest/guide/rain/): Compare the eight rain presets and adjust close drops, background, softness and movement. Rainfall uses On a Roof. Window Seat uses Drizzle and a ticking clock.
+- [White, pink and brown noise](https://starlight.rest/guide/noise/): Compare brightness and bass, choose a starting preset and adjust it on headphones or a phone speaker.
+- [Sleep timer](https://starlight.rest/guide/#timer): Choose 1 to 480 minutes. The timer pauses with playback. Sound fades over the last 90 seconds or the whole minute for a one-minute timer.
 
-## Offline use and privacy
+## Library
 
-[Download Starlight](https://starlight.rest/download/) has web app install
-instructions for iPhones, iPads and Android and a signed Android APK.
+- [Sounds](https://starlight.rest/guide/#sounds) include Rain, Ocean, Underwater, Stream, Shower, Fan, Thunder, Wind, Fire, Windy Forest, White Noise, Pink Noise, Brown Noise, Train, Airplane, Wind Chimes and Ticking Clock.
+- [Scenes](https://starlight.rest/guide/#scenes) include Northern Lights, Starfall, Snowfall, Rainfall, Night Train, Desert Moon, Hidden Falls, Fireside, Ocean Night, Windy Forest, Distant Storm, Window Seat, Deep Rest, Fan & Rain, Underwater and Evening Porch. Links from the guide open paused.
 
-The installed web app works offline once its files have been cached. The
-Android APK bundles those files and works offline from first launch.
-The website and Android app keep separate local copies of saved mixes,
-scenes and settings.
+## Installation and privacy
 
-- [Open Starlight](https://starlight.rest/)
-- [Privacy policy](https://starlight.rest/privacy.html)
-- [Terms of use](https://starlight.rest/terms.html)
-- [Project and setup](https://github.com/HamzaAnjum96/SleepSounds)
-- [Audio and app architecture](https://github.com/HamzaAnjum96/SleepSounds/blob/main/ARCHITECTURE.md)
-- [Android build](https://github.com/HamzaAnjum96/SleepSounds/blob/main/android/README.md)
+- [Download and installation](https://starlight.rest/download/): Use Safari's Add to Home Screen on iPhone or iPad. On Android choose Install web app or download the signed APK for Android 8 and later. The web app needs an initial online visit to cache its files. The APK works offline on first launch.
+- [Privacy policy](https://starlight.rest/privacy.html): Mixes, favourite scenes and settings stay on the device. Browser and APK storage are separate. Clearing site or app data removes those saved choices.
+- [Terms of use](https://starlight.rest/terms.html): Safe listening, playback and software notices.
+
+## Optional
+
+- [Source and setup](https://github.com/HamzaAnjum96/SleepSounds)
+- [Audio architecture](https://github.com/HamzaAnjum96/SleepSounds/blob/main/ARCHITECTURE.md)
+- [Android packaging and verification](https://github.com/HamzaAnjum96/SleepSounds/blob/main/android/README.md)

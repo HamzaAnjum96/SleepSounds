@@ -98,15 +98,23 @@ public final class MainActivity extends Activity {
                 Uri url = request.getUrl();
                 if (LocalAssets.local(url)) {
                     String path = url.getPath();
-                    boolean policy = "/privacy.html".equals(path) || "/terms.html".equals(path);
+                    boolean document = "/privacy.html".equals(path) || "/terms.html".equals(path)
+                        || "/guide/".equals(path) || "/guide/rain/".equals(path) || "/guide/noise/".equals(path);
                     if (view == legal) {
-                        // Keep policy links, anchors and notices in the script-free reader.
-                        if (policy || "/react-LICENSE.txt".equals(path) || "/lucide-LICENSE.txt".equals(path)
+                        // Keep guides, policy links, anchors and notices in the script-free reader.
+                        if (document || "/react-LICENSE.txt".equals(path) || "/lucide-LICENSE.txt".equals(path)
                             || "/fonts/manrope-LICENSE.txt".equals(path) || "/fonts/newsreader-LICENSE.txt".equals(path)) {
                             return false;
                         }
-                        if ("/".equals(path) || "/index.html".equals(path)) closeLegal();
-                    } else if (policy && legal == null) {
+                        if ("/".equals(path) || "/index.html".equals(path)) {
+                            String scene = url.getQueryParameter("scene");
+                            closeLegal();
+                            if (scene != null && scene.matches("builtin-[a-z-]{1,40}")) {
+                                mixer.evaluateJavascript("window.dispatchEvent(new CustomEvent('starlight-guide',"
+                                    + "{detail:" + org.json.JSONObject.quote(scene) + "}))", null);
+                            }
+                        }
+                    } else if (document && legal == null) {
                         // Keep the mixer document and its running audio graph intact.
                         mixer.setImportantForAccessibility(WebView.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
                         legal = createView();

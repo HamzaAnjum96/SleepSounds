@@ -47,6 +47,7 @@ const tabs = [
   { label: 'Sounds', Icon: AudioLines },
 ] as const;
 type Section = typeof tabs[number]['label'];
+const sectionHeadings = { Scenes: 'feature-title', Mixes: 'mixes-title', Sounds: 'sounds-title' } as const;
 
 const favoritesKey = 'starlight-saved-scenes';
 const sceneArtKey = 'starlight-alternate-art';
@@ -380,7 +381,7 @@ export default function App() {
 
   const handlePlayPreset = useCallback((preset: Preset, play = true) => {
     if (play) haptic(10);
-    if (activeMixId === preset.id && activeSounds.length > 0) {
+    if (play && activeMixId === preset.id && activeSounds.length > 0) {
       // Tapping the playing scene pauses/resumes it — handleMasterToggle primes
       // on its own play path, so don't prime here (it might be a pause).
       handleMasterToggle();
@@ -400,9 +401,33 @@ export default function App() {
   // refs keeps a constant identity so a timer tick never invalidates the cards.
   const handlePlayPresetRef = useRef(handlePlayPreset);
   handlePlayPresetRef.current = handlePlayPreset;
+  // The native reader opens above the existing mixer. A guide link loads a
+  // scene paused, matching the browser without tearing down the audio graph.
+  useEffect(() => {
+    if (!platform.isNative) return;
+    const open = (event: Event) => {
+      const selected = SCENES.find(scene => scene.id === (event as CustomEvent<string>).detail);
+      if (!selected) return;
+      handlePlayPresetRef.current(selected.preset, false);
+      setVisitMixes(false);
+      appScrollRef.current?.scrollTo({ top: 0 });
+      requestAnimationFrame(() => miniPlayerRef.current?.querySelector<HTMLButtonElement>('.mp-play')?.focus());
+    };
+    window.addEventListener('starlight-guide', open);
+    return () => window.removeEventListener('starlight-guide', open);
+  }, []);
   const stablePlayPreset = useCallback((preset: Preset) => {
+    // Playing a scene replaces its play button, and the selected scene may
+    // leave the shelf. Keep keyboard focus on the new transport in both cases.
+    const trigger = document.activeElement;
+    const fromKeyboard = trigger?.matches(':is(.feature-play, .scene-card, .mix-card-body):focus-visible');
     handlePlayPresetRef.current(preset);
     setVisitMixes(false);
+    if (fromKeyboard) requestAnimationFrame(() => {
+      if (document.activeElement === trigger || document.activeElement === document.body) {
+        miniPlayerRef.current?.querySelector<HTMLButtonElement>('.mp-play')?.focus({ preventScroll: true });
+      }
+    });
     const app = appScrollRef.current;
     if (app && app.scrollTop > 0) {
       app.scrollTo({ top: 0, behavior: scrollBehavior() });
@@ -467,7 +492,8 @@ export default function App() {
   useEffect(() => {
     if (launchedRef.current) return;
     launchedRef.current = true;
-    const sceneId = new URLSearchParams(window.location.search).get('scene');
+    const query = new URLSearchParams(window.location.search);
+    const sceneId = query.get('scene');
     if (sceneId) {
       // Clean the param so refreshes don't re-trigger.
       window.history.replaceState(null, '', window.location.pathname);
@@ -475,7 +501,8 @@ export default function App() {
       if (scene) {
         // With autoplay blocked, resume() can stay pending indefinitely.
         // Keep Play available so the first tap can unlock the actual context.
-        const canPlay = platform.isNative || (typeof AudioContext !== 'undefined' && getAudioContext().state === 'running');
+        const canPlay = query.get('start') !== 'paused' &&
+          (platform.isNative || (typeof AudioContext !== 'undefined' && getAudioContext().state === 'running'));
         handlePlayPreset(scene.preset, canPlay);
         return;
       }
@@ -768,13 +795,16 @@ export default function App() {
     return () => { for (const event of events) root.removeEventListener(event, release); };
   }, []);
 
-  function navigate(target: Section) {
+  function navigate(target: Section, focusHeading = true) {
     flushSync(() => setVisitMixes(target === 'Mixes'));
     setSection(target);
     const el = appScrollRef.current!;
-    navigating.current = 'onscrollend' in el && scrollBehavior() === 'smooth';
-    if (target === 'Scenes') el.scrollTo({ top: 0, behavior: scrollBehavior() });
-    else el.querySelector('#' + target)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    // Arrive before the next Tab. Pointer navigation can still glide.
+    const behavior = focusHeading ? 'instant' : scrollBehavior();
+    navigating.current = 'onscrollend' in el && behavior === 'smooth';
+    if (target === 'Scenes') el.scrollTo({ top: 0, behavior });
+    else el.querySelector('#' + target)?.scrollIntoView({ behavior, block: 'start' });
+    if (focusHeading) document.getElementById(sectionHeadings[target])?.focus({ preventScroll: true });
   }
 
   // Keep one transport mounted. As it reaches the sticky header the same
@@ -989,16 +1019,22 @@ export default function App() {
     <>
       <div ref={appScrollRef} data-sky={featured.sceneId ?? featured.id} className={`app${driftOpen ? ' app-quiet' : ''}${hasPlayer ? ' has-player' : ''}${inScene ? ' in-scene' : ''}`} onScroll={handleAppScroll}>
         <header className={scrolled ? 'scrolled' : ''}>
+          <a className="skip-link" href="#feature-title" onClick={event => { event.preventDefault(); navigate('Scenes'); }}>
+            Skip to player
+          </a>
+          <a className="skip-link" href="#sounds-title" onClick={event => { event.preventDefault(); navigate('Sounds'); }}>
+            Skip to sound library
+          </a>
           <div className="topbar">
-            <h1 className="wordmark">
-              <button className="moon" aria-label="Starlight home" onClick={() => { handleMoonTap(); navigate('Scenes'); }}>
+            <div className="wordmark">
+              <button className="moon" aria-label="Starlight home" onClick={event => { handleMoonTap(); navigate('Scenes', event.detail === 0); }}>
                 <BrandMark /><span>Starlight</span>
               </button>
-            </h1>
+            </div>
             <nav aria-label="Main" style={{ '--tab': tabs.findIndex(tab => tab.label === section) } as React.CSSProperties}>
               {tabs.map(({ label, Icon }) => (
                 <button key={label} aria-current={section === label ? 'location' : undefined}
-                  onClick={() => navigate(label)}><Icon aria-hidden="true" size={19} />{label}</button>
+                  onClick={event => navigate(label, event.detail === 0)}><Icon aria-hidden="true" size={19} />{label}</button>
               ))}
             </nav>
             <div className="utilities">
@@ -1012,6 +1048,7 @@ export default function App() {
           </div>
         </header>
         <main>
+          <h1 className="sr-only">Starlight sleep sounds and ambient sound mixer</h1>
           <Feature stepScene={canStep ? stepScene : undefined} animate={isPlaying && !driftOpen && !sheetOpen && !timerOpen}
             player={hasPlayer && !driftOpen && (
               <MiniPlayer
@@ -1047,7 +1084,7 @@ export default function App() {
             <h2 className="section-title" id="sounds-title" tabIndex={-1}>Sound library</h2>
             <span className="section-meta">{visibleSounds.length} {visibleSounds.length === 1 ? 'sound' : 'sounds'}<span className="arrange-hint"> · Hold to rearrange</span></span>
           </div>
-          <div className="cat-filters">
+          <div className="cat-filters" role="group" aria-label="Filter sounds">
             {CATEGORIES.filter(cat => cat === 'All' || library.some(s => s.category === cat)).map((cat) => {
               const n = activeInCategory(cat);
               const hasCount = n > 0;
@@ -1082,6 +1119,7 @@ export default function App() {
                   loading={loadingState[sound.id] ?? false}
                   volume={soundState[sound.id]?.volume ?? 0.5}
                   cardIndex={i}
+                  cardCount={visibleSounds.length}
                   editorOpen={openEditorSoundId === sound.id}
                   onToggleEditor={stableToggleEditor}
                   onToggle={stableToggleSound}
@@ -1144,6 +1182,8 @@ export default function App() {
             <span className="footer-sep" aria-hidden="true">·</span>
             <a className="footer-download" href={platform.isNative ? 'https://starlight.rest/download/' : '/download/'}
               target="_blank" rel="noopener noreferrer">Download</a>
+            <span className="footer-sep" aria-hidden="true">·</span>
+            <a href="/guide/" target="_blank" rel="noopener noreferrer">Guide</a>
             <span className="footer-sep" aria-hidden="true">·</span>
             <a
               className="footer-privacy"
@@ -1214,7 +1254,7 @@ export default function App() {
             onAddSound={() => {
               stableCloseSheet();
               setCategory('All');
-              navigate('Sounds');
+              navigate('Sounds', false);
               requestAnimationFrame(() => document.getElementById('sounds-title')?.focus({ preventScroll: true }));
             }}
             mutedIds={mutedIds}

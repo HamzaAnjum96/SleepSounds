@@ -29,7 +29,7 @@ final class LocalAssets {
     static WebResourceResponse open(AssetManager assets, Uri url) {
         String path = url.getPath();
         if (local(url) && path != null && path.matches("/[A-Za-z0-9._/-]*") && !path.contains("..")) {
-            String name = path.equals("/") ? "index.html" : path.substring(1);
+            String name = path.substring(1) + (path.endsWith("/") ? "index.html" : "");
             try {
                 InputStream data = assets.open(name);
                 Map<String, String> headers = new HashMap<>();

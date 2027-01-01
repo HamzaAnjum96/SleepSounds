@@ -61,6 +61,13 @@ verifies the published release against that record before deployment.
 The service worker stores the installation guide and bypasses requests
 for the APK. Android omits the download directory from its own bundle.
 
+The three HTML pages under `/guide/` share a stylesheet. Vite resolves
+their local art. The service worker caches the directory URLs and registers
+even if someone first visits a guide. The initial player HTML links all
+seven public pages before React mounts. Links from the guide include
+`?scene=…&start=paused`. The APK's script-free reader passes the scene ID
+to the mounted mixer, which looks it up in the built-in scene list.
+
 During playback, `Atmosphere.tsx` manages visibility and particles.
 `PaintedLight.tsx` aligns small regions from `lightMaps.ts` with the
 decoded painting and animates their opacity. A resize observer recalculates

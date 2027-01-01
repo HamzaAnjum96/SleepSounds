@@ -114,7 +114,9 @@ against the signed local file after deployment.
   Missing assets return 404. The APK requests no Internet permission. The
   web service worker and update checks are skipped inside the APK.
 - `MainActivity` keeps the mixer mounted through rotation, visits to the legal pages,
-  and Back. Back dismisses an open dialog or navigates the legal reader first, then sends
+  listening guides and Back. The reader opens local documents without JavaScript.
+  Choosing a scene sends its ID to the mixer and opens it paused.
+  Back dismisses an open dialog or navigates the reader first, then sends
   the task to the background. External HTTPS links open in a browser. Drift
   mode can keep the screen on while the app is visible.
 - `PlaybackService` runs in the foreground while a mix plays. The media
