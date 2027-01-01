@@ -298,7 +298,7 @@ nav button[aria-current]::after {
   background:
     linear-gradient(0deg, var(--bg), #091322bb 10%, transparent 28%),
     linear-gradient(180deg, #020b1c91, transparent 21%),
-    linear-gradient(90deg, #02091a91, #03142b96 41%, transparent 64%);
+    linear-gradient(90deg, #02091a91, #03142ba9 43%, transparent 64%);
 }
 .feature-caption {
   width: min(67%, 930px);

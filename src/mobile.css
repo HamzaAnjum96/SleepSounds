@@ -280,6 +280,10 @@
   .feature .feature-controls button:active { transform: scale(.94); }
 }
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 760px) {
+  .feature .backdrop:not([data-landscape])::after {
+    background: linear-gradient(180deg, #02091d9e, transparent 19%, transparent 36%,
+      #06132d66 50%, #041128ad 60%, #071329d6 75%, var(--bg) 99%);
+  }
   .app .feature, .app:not(.has-player) .feature { min-height: 61svh; padding-top: calc(max(192px,32svh) + env(safe-area-inset-top)); }
   .feature { --disc: 60px; --side: 45px; }
   .feature .backdrop img:not([src*="northern-lights"]) { object-position: center 57%; }

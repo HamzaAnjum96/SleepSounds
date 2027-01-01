@@ -325,3 +325,37 @@ test('scene names stay upright and window rain stays in the painting', async ({ 
     await page.keyboard.press('Escape');
   }
 });
+
+test('the beacon follows the chosen painting through rotation, Drift and reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Play scene Ocean Night', exact: true }).click();
+  const glow = page.locator('.coast-light .beacon');
+  await expect(glow).toBeHidden();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+  async function aligned(art: RegExp) {
+    await expect(glow).toBeVisible();
+    await expect(glow).toHaveCSS('background-image', art);
+    await expect.poll(() => glow.evaluate(el => {
+      const image = el.closest('.backdrop, .drift-sky')!.querySelector('picture img') as HTMLImageElement;
+      const paint = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      return paint.backgroundImage.includes(image.currentSrc)
+        && rect.left > 0 && rect.right <= window.innerWidth + 1;
+    })).toBe(true);
+  }
+  await aligned(/ocean-night-phone/);
+  await page.locator('.mp-body').click();
+  await page.getByRole('button', { name: 'Change artwork for Ocean Night' }).click();
+  await page.locator('.sheet-close').click();
+  await aligned(/alt-ocean-night-phone/);
+  await page.setViewportSize({ width: 1366, height: 850 });
+  await aligned(/alt-ocean-night-(?!phone)/);
+  await page.locator('.expand-art').click();
+  await expect(page.locator('.drift-sky .coast-light .beacon')).toBeVisible();
+  await page.getByRole('button', { name: 'Dark clock' }).click();
+  await expect(glow).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.locator('.mp-play').click();
+  await expect(glow).toHaveCount(0);
+});

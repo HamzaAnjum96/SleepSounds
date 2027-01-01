@@ -1,11 +1,13 @@
 import { memo, useEffect, useRef, type CSSProperties } from 'react';
+import { CoastLight } from './CoastLight';
 import './Atmosphere.css';
 
-const counts = { stars: 12, mist: 10, bubbles: 10, snow: 24, sparks: 9, rain: 28 };
+const counts = { coast: 0, stars: 12, mist: 10, bubbles: 10, snow: 24, sparks: 9, rain: 28 };
 
-// The window panes and sea reflections are part of the painting. Only
-// outdoor rain crosses the scene during playback.
+// Rain on indoor window panes stays in the painting.
 const weather: Partial<Record<string, keyof typeof counts>> = {
+  'builtin-ocean-night': 'coast',
+  'alt-ocean-night': 'coast',
   'builtin-moonlit-lake': 'stars',
   'builtin-desert-moon': 'stars',
   'builtin-deep-rest': 'stars',
@@ -58,7 +60,8 @@ function Weather({ sceneId, effect }: { sceneId: string; effect: keyof typeof co
 
   return (
     <div ref={layer} className="atmosphere" data-effect={effect} data-scene={sceneId} aria-hidden="true">
-      {particles.slice(0, counts[effect]).map((style, i) => <i key={i} style={style} />)}
+      {effect === 'coast' ? <CoastLight alternate={sceneId === 'alt-ocean-night'} />
+        : particles.slice(0, counts[effect]).map((style, i) => <i key={i} style={style} />)}
     </div>
   );
 }

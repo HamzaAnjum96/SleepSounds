@@ -12,6 +12,14 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.13.1
+
+- In both Ocean Night paintings, the beacon brightens through the mist
+  and successive waves catch the moonlight. The reflections follow the
+  brushwork in each crop. Reduced motion keeps the scene still.
+- Rain in the garden and distant storm is softer. Both rainy windows
+  stay still. Forest light and star movement keep their original timing.
+
 ### 0.13.0
 
 - All 16 scenes share the brushwork of Ocean Night. Each setting keeps
