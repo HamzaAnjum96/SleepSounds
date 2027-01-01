@@ -1,6 +1,7 @@
 import ambientModule from './audio/ambient.worklet.ts?worker&url';
 import fireModule from './audio/fire.worklet.ts?worker&url';
 import noiseModule from './audio/noise.worklet.ts?worker&url';
+import rainModule from './audio/rain.worklet.ts?worker&url';
 import type { Preset, Sound, SoundQuality, SoundSource, SoundState } from './types';
 import { SOUND_EDITOR_MODELS } from './components/soundEditorDefs';
 
@@ -139,7 +140,7 @@ function workletSound(id: string, name: string, category: string, module: string
 // flagship worklets; fan / birdsong / insects are long-settled; then the rest,
 // newest builds last. The hidden (pulled) sounds close the list.
 export const SOUND_LIBRARY: Sound[] = [
-  workletSound('rain',      'Rain',          'Water',    'rain.worklet.js',        'rain-gen'),
+  workletSound('rain',      'Rain',          'Water',    rainModule,               'rain-gen'),
   workletSound('fire',      'Fire',          'Fire',     fireModule,               'fire-synth'),
   wavSound('fan',           'Fan',           'Air'),
   workletSound('birdsong',  'Birdsong',      'Wildlife', 'birdsong.worklet.js',    'birdsong-synth'),
@@ -241,7 +242,7 @@ export const BUILTIN_PRESETS: Preset[] = [
   { id: 'builtin-distant-storm', name: 'Distant Storm', createdAt: '', masterVolume: 0.78, state: builtinState([['thunder', 0.62], ['rain', 0.68], ['wind', 0.16]]) },
   { id: 'builtin-curled-up', name: 'Window Seat', createdAt: '', masterVolume: 0.75, state: builtinState([['clock', 0.20], ['rain', 0.78, character('rain', 'Drizzle')]]) },
   { id: 'builtin-deep-rest', name: 'Deep Rest', createdAt: '', masterVolume: 0.7, state: builtinState([['brown-noise', 0.50], ['wind', 0.15]]) },
-  { id: 'builtin-fan-rain', name: 'Fan & Rain', createdAt: '', masterVolume: 0.8, state: builtinState([['fan', 0.24], ['rain', 0.58, character('rain', 'At a Window')]]) },
+  { id: 'builtin-fan-rain', name: 'Fan & Rain', createdAt: '', masterVolume: 0.8, state: builtinState([['fan', 0.12], ['rain', 0.75, character('rain', 'At a Window')]]) },
   { id: 'builtin-underwater', name: 'Underwater', createdAt: '', masterVolume: 0.75, state: builtinState([['underwater', 0.60]]) },
   { id: 'builtin-evening-porch', name: 'Evening Porch', createdAt: '', masterVolume: 0.78, state: builtinState([['chimes', 0.52], ['wind', 0.24, character('wind', 'Night Breeze')]]) },
 ];

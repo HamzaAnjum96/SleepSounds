@@ -7,6 +7,7 @@ import {
   whiteNoise, brownNoise, pinkNoise, random, seedRandom, hashSeed,
 } from './dsp';
 
+import { rainDefaults, RainVoice } from './rain';
 import { renderFire } from './fire';
 import { ambient, type AmbientId } from './ambient';
 import { NoiseVoice, controls, defaults, type Colour } from './noise';
@@ -165,68 +166,13 @@ function genFan(params?: Record<string, number>): string {
   return gen(mix, 0.65);
 }
 
-function genRain(params?: Record<string, number>): string {
-  const {
-    intensity = 0.48, heaviness = 0.42, surface = 0.55, bed = 0.62,
-    drops = 0.07, movement = 0.22, space = 0.18, metallic = 0,
-  } = params ?? {};
-
-  // A shared low centre and independent high detail keep the curtain
-  // spacious on headphones without a delayed copy combing in mono.
-  const mid = pinkNoise();
-  const side = pinkNoise();
-  const centre = 1310 - 320 * heaviness - 210 * surface + 480 * metallic;
-  const cutoff = 4680 - surface * 800 + metallic * 4200;
-  for (const channel of [mid, side]) {
-    bp2(channel, centre, 0.36);
-    lp1(channel, cutoff);
+function genRain(params: Record<string, number> = {}): string {
+  const voice = new RainVoice(SR, random);
+  const settings = { ...rainDefaults, ...params };
+  const left = new Float32Array(N), right = new Float32Array(N);
+  for (let i = 0; i < N; i += 128) {
+    voice.render(left.subarray(i, i + 128), right.subarray(i, i + 128), settings);
   }
-  hp1(side, 360);
-  const gust = smoothRandomLfo(1 - 0.38 * movement, 1 + 0.38 * movement, 1.7, 8);
-  const width = 0.62 + space * 0.5;
-
-  // A short, independently excited splash for each arrival. Sprays from
-  // the same patch share a direction, but vary in weight and timing.
-  const left = new Float32Array(N);
-  const right = new Float32Array(N);
-  const rate = (0.08 + intensity * 1.4) * 44;
-  const dropGain = 0.5 + drops * 3;
-  let pos = 0;
-  while (pos < N) {
-    pos += 1 + Math.floor(-Math.log(1 - random()) * SR / (rate * gust[pos]));
-    const direction = rand(-0.82, 0.82);
-    const count = chance(0.04 + movement * 0.08) ? 2 + Math.floor(random() * 5) : 1;
-    for (let j = 0; j < count && pos < N; j++) {
-      const start = pos + Math.floor(j * rand(0.008, 0.034) * SR);
-      const pan = (direction + rand(-0.16, 0.16)) * Math.min(1, width);
-      const weight = (0.6 + 0.8 * heaviness) * rand(0.55, 1.45);
-      const amp = dropGain * (0.012 + Math.pow(random(), 3) * 0.069) * weight;
-      const l = amp * Math.sqrt((1 - pan) * 0.5);
-      const r = amp * Math.sqrt((1 + pan) * 0.5);
-      const length = Math.floor(SR * weight * rand(0.025, 0.12));
-      const decay = Math.exp(-7 / length);
-      const attack = Math.floor(SR * (0.0012 + 0.0016 * surface));
-      let env = 1;
-      for (let i = 0; i < length && start + i < N; i++) {
-        const burst = (random() * 2 - 1) * env * Math.min(1, i / attack);
-        left[start + i] += l * burst;
-        right[start + i] += r * burst;
-        env *= decay;
-      }
-    }
-  }
-  for (const channel of [left, right]) {
-    bp2(channel, centre + 1800 * metallic, 0.59 + metallic * 0.66);
-    lp1(channel, 2600 + metallic * 6500);
-  }
-
-  const level = (0.12 + 0.55 * intensity) * (0.39 + 0.14 * heaviness) * bed;
-  for (let i = 0; i < N; i++) {
-    const wash = level * gust[i];
-    left[i] += (mid[i] + side[i] * width) * wash;
-    right[i] += (mid[i] - side[i] * width) * wash;
-  }
-  // A quiet drizzle must not jump to full volume on worklet failure.
   return encodeCalibrated(left, right);
 }
 

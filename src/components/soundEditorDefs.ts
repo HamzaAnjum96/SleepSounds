@@ -196,13 +196,8 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
       ],
     },
   ], variants: vlist(
-    // Open-air variants (Light Rain, Drizzle, Steady, Downpour): the drops are a
-    // super-muted, soft, dull patter — rain on soft ground or a tent canvas — so
-    // `drops` stays low and the hits sit under the wash. The surface variants
-    // below raise `drops` to push their crisp hits forward (compensating for the
-    // lower dropGain floor, so their prominence is unchanged).
-    // Open-air variants first as a fine→heavy ramp (mist, then 1/2/3 drops),
-    // then the three surface scenes (roof, window, tin) always grouped last.
+    // Open air first, then three surfaces. All have fine spray and wet
+    // impacts. The surface presets bring out the longer, resonant tails.
     ['Drizzle',     { intensity: 0.32, heaviness: 0.30, surface: 0.55, bed: 0.85, drops: 0.06, movement: 0.30 }, 'mist'],
     // Very sparse, intermittent light rain — a thin wash with soft, far patter.
     ['Light Rain',  { intensity: 0.18, heaviness: 0.22, surface: 0.55, bed: 0.50, drops: 0.08, movement: 0.40, space: 0.20 }, 'drop1'],

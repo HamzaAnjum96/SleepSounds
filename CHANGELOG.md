@@ -12,6 +12,16 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.11.0
+
+- All seven rain presets now layer fine spray, irregular splashes and softer
+  follow-up drops. Wood, glass and tin have distinct responses.
+- Fan & Rain gives the window taps more room over a quieter fan.
+- The live generator and the local fallback share the same rain model.
+  Saved mixes retain their controls and volume settings.
+- [Listening notes and measurements](docs/research/starlight-011-rain.md)
+  compare the new rain with 0.10.1 and two field recordings.
+
 ### 0.10.1
 
 - Mixer controls stay legible throughout the opening animation.

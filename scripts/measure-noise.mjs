@@ -1,16 +1,17 @@
 // Run after npm run build with: node scripts/measure-noise.mjs
-// Use --ambient for water and wind or --fire for the hearth. The legacy
-// 32-second WAV has a 1.4 s overlap, so test the 30.6 s lag as well.
+// Use --ambient for water and wind, --rain for rain or --fire for the hearth.
+// The legacy 32-second WAV has a 1.4 s overlap, so test the 30.6 s lag as well.
 // Measure the production worklet before mixer gain. The processor draws
 // fresh noise, so individual values will differ slightly between runs.
 import { existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
-const family = process.argv.includes('--ambient') ? 'ambient' : process.argv.includes('--fire') ? 'fire' : 'noise';
+const family = ['ambient', 'fire', 'rain'].find(name => process.argv.includes('--' + name)) ?? 'noise';
 const processors = {
   ambient: ['ocean', 'stream', 'wind', 'shower', 'underwater'],
   fire: ['fire-synth'],
+  rain: ['rain-gen'],
   noise: ['white-noise', 'pink-noise', 'brown-noise'],
 }[family];
 const seconds = family === 'noise' ? 64 : 96;

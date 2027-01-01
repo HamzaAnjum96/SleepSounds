@@ -1,0 +1,102 @@
+import { expect, test, type Page } from '@playwright/test';
+import { SOUND_EDITOR_MODELS } from '../../src/components/soundEditorDefs';
+
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+type Traced = typeof window & {
+  __driftMasterPeak?: () => number;
+  rainNodes: AudioWorkletNode[];
+  rainMeter: AnalyserNode;
+  rainRenders: number;
+  rainStops: number;
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('drift-cookie-ack', '1');
+    const trace = window as Traced;
+    trace.rainRenders = 0;
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      if ((args[0] as { soundId: string }).soundId === 'rain') trace.rainRenders++;
+      return Reflect.apply(post, this, args);
+    };
+  });
+});
+
+async function openOffline(page: Page) {
+  const context = page.context();
+  await page.goto('./');
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+  await context.route('**/*', route => route.abort('internetdisconnected'));
+  await context.setOffline(true);
+  await page.reload();
+}
+
+test('one live rain generator follows roof and window scenes and fine-tuning offline without a WAV', async ({ page }) => {
+  await page.addInitScript(() => {
+    const trace = window as Traced;
+    trace.rainNodes = [];
+    trace.rainStops = 0;
+    window.AudioWorkletNode = class extends AudioWorkletNode {
+      constructor(ctx: BaseAudioContext, id: string, options?: AudioWorkletNodeOptions) {
+        super(ctx, id, options);
+        if (id !== 'rain-gen') return;
+        trace.rainNodes.push(this);
+        // Isolate the rain signal even while Night Train's other layers play.
+        trace.rainMeter = ctx.createAnalyser();
+        this.connect(trace.rainMeter);
+        const running = this.parameters.get('running')!;
+        const set = running.setValueAtTime.bind(running);
+        running.setValueAtTime = (value, time) => {
+          if (value === 0) trace.rainStops++;
+          return set(value, time);
+        };
+      }
+    };
+  });
+  const rain = SOUND_EDITOR_MODELS.rain;
+  const defaults = Object.fromEntries(rain.groups.flatMap(g => g.params.map(p => [p.key, p.def])));
+  const preset = (name: string) => ({ ...defaults, ...rain.variants!.find(v => v.name === name)!.values });
+  const live = () => page.evaluate(keys => {
+    const { rainNodes, rainMeter } = window as Traced;
+    if (rainNodes.length !== 1) return null;
+    const pcm = new Float32Array(rainMeter.fftSize);
+    rainMeter.getFloatTimeDomainData(pcm);
+    if (!pcm.some(x => Math.abs(x) > .001)) return null;
+    return Object.fromEntries(keys.map(k => [k, Number(rainNodes[0].parameters.get(k)!.value.toFixed(2))]));
+  }, Object.keys(defaults));
+
+  await openOffline(page);
+  await page.getByRole('button', { name: 'Play scene Rainfall' }).click();
+  await expect.poll(live).toEqual(preset('On a Roof'));
+  await page.getByRole('button', { name: 'Play scene Night Train' }).click();
+  await expect.poll(live).toEqual(preset('At a Window'));
+  await page.locator('[data-sound-id="rain"] .card-editor-icon').click();
+  await page.getByRole('button', { name: 'Downpour' }).click();
+  await expect.poll(live).toEqual(preset('Downpour'));
+  await page.getByRole('button', { name: 'Fine-tune' }).click();
+  await page.getByRole('slider', { name: 'intensity', exact: true }).press('End');
+  await expect.poll(live).toEqual({ ...preset('Downpour'), intensity: 1 });
+  expect(await page.evaluate(() => (window as Traced).rainStops)).toBe(0);
+  expect(await page.evaluate(() => (window as Traced).rainRenders)).toBe(0);
+});
+
+test('rain still plays and retunes offline when AudioWorklet is unavailable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(AudioContext.prototype, 'audioWorklet', { get: () => undefined });
+  });
+  await openOffline(page);
+  const level = () => page.evaluate(() => (window as Traced).__driftMasterPeak?.() ?? 0);
+  const rain = page.locator('[data-sound-id="rain"]');
+  await rain.locator('.sound-card-toggle').click();
+  await expect.poll(level, { timeout: 15000 }).toBeGreaterThan(.002);
+  await rain.locator('.card-editor-icon').click();
+  await page.getByRole('button', { name: 'On a Roof' }).click();
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.evaluate(() => (window as Traced).rainRenders)).toBe(2);
+  await page.locator('.mp-play').click();
+  await expect.poll(level).toBeLessThan(.0001);
+  await page.locator('.mp-play').click();
+  await expect.poll(level, { timeout: 15000 }).toBeGreaterThan(.002);
+});
