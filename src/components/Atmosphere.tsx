@@ -1,9 +1,11 @@
 import { memo, useEffect, useRef, type CSSProperties } from 'react';
 import './Atmosphere.css';
 
-const counts = { stars: 12, mist: 10, bubbles: 10, snow: 24, sparks: 9, rain: 28, glints: 12 };
+const counts = { stars: 12, mist: 10, bubbles: 10, snow: 24, sparks: 9, rain: 28 };
 
-const weather: Record<string, keyof typeof counts> = {
+// The window panes and sea reflections are part of the painting. Only
+// outdoor rain crosses the scene during playback.
+const weather: Partial<Record<string, keyof typeof counts>> = {
   'builtin-moonlit-lake': 'stars',
   'builtin-desert-moon': 'stars',
   'builtin-deep-rest': 'stars',
@@ -17,9 +19,13 @@ const weather: Record<string, keyof typeof counts> = {
   'builtin-fireside': 'sparks',
   'builtin-rainfall': 'rain',
   'builtin-distant-storm': 'rain',
-  'builtin-curled-up': 'rain',
-  'builtin-fan-rain': 'rain',
-  'builtin-ocean-night': 'glints',
+  'cover-windmill': 'stars',
+  'cover-greenhouse': 'mist',
+  'cover-viaduct': 'mist',
+  'alt-northern-lights': 'stars',
+  'alt-starfall': 'stars',
+  'alt-snowfall': 'snow',
+  'alt-rainfall': 'rain',
 };
 
 // Stagger depth and position independently. The arrangement is fixed across
@@ -32,9 +38,8 @@ const particles = Array.from({ length: Math.max(...Object.values(counts)) }, (_,
   '--veer': `${(i * 29) % 53 - 26}px`,
 } as CSSProperties));
 
-function Weather({ sceneId }: { sceneId: string }) {
+function Weather({ sceneId, effect }: { sceneId: string; effect: keyof typeof counts }) {
   const layer = useRef<HTMLDivElement>(null);
-  const effect = weather[sceneId];
   useEffect(() => {
     const node = layer.current!;
     let inView = false;
@@ -59,5 +64,6 @@ function Weather({ sceneId }: { sceneId: string }) {
 }
 
 export const Atmosphere = memo(function Atmosphere({ sceneId, active }: { sceneId: string; active: boolean }) {
-  return active && weather[sceneId] ? <Weather key={sceneId} sceneId={sceneId} /> : null;
+  const effect = weather[sceneId];
+  return active && effect ? <Weather key={sceneId} sceneId={sceneId} effect={effect} /> : null;
 });

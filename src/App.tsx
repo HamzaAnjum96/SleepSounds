@@ -31,7 +31,7 @@ import { haptic } from './lib/haptics';
 import { whenIdle } from './lib/idle';
 import { primeBackgroundAudio, setKeepAlive, setKeepAliveInterruptionHandler } from './lib/backgroundAudio';
 import { getAudioContext, setAudioInterruptionHandler, setAudioIntent } from './audio/graph';
-import { SCENES, artworkFor, presetSoundIds } from './lib/scenes';
+import { ALTERNATE_ART, SCENES, artworkFor, presetSoundIds, type SceneArt } from './lib/scenes';
 import { formatCountdown } from './lib/time';
 
 // Post-interaction surfaces are split out of the initial bundle: the sound
@@ -42,9 +42,10 @@ const LazyNowPlayingSheet = lazy(() => import('./components/NowPlayingSheet'));
 const LazyDriftMode = lazy(() => import('./components/DriftMode'));
 
 const savedKey = 'starlight-saved-scenes';
-function loadFavorites(): string[] {
+const sceneArtKey = 'starlight-alternate-art';
+function loadSceneIds(key: string): string[] {
   try {
-    const ids: unknown = JSON.parse(localStorage.getItem(savedKey) || '[]');
+    const ids: unknown = JSON.parse(localStorage.getItem(key) || '[]');
     if (Array.isArray(ids)) return SCENES.filter(s => ids.includes(s.preset.id)).map(s => s.preset.id);
   } catch { /* Storage may be unavailable. */ }
   return [];
@@ -107,7 +108,11 @@ export default function App() {
   // load is deferred.
   const [sheetMounted, setSheetMounted] = useState(false);
   const [driftMounted, setDriftMounted] = useState(false);
-  const [favorites, setFavorites] = useState(loadFavorites);
+  const [favorites, setFavorites] = useState(() => loadSceneIds(savedKey));
+  const [alternateIds, setAlternateIds] = useState(() => loadSceneIds(sceneArtKey));
+  const sceneArt = useMemo<SceneArt>(() => Object.fromEntries(
+    ALTERNATE_ART.filter(art => alternateIds.includes(art.sceneId)).map(art => [art.sceneId, art])
+  ), [alternateIds]);
   const [visitSaved, setVisitSaved] = useState(false);
   const [section, setSection] = useState('Scenes');
   const [scrolled, setScrolled] = useState(false);
@@ -121,7 +126,11 @@ export default function App() {
   const [artworkId, setArtworkId] = useState<string>();
   const selectedScene = SCENES.find(s => s.preset.id === activeMixId);
   const [preview, setPreview] = useState(SCENES[0]);
-  const featured = activeSounds.length ? selectedScene ?? artworkFor(artworkId, activeSounds[0]?.id) : preview;
+  // Scene preferences never override the explicit painting saved with a mix.
+  const scene = activeSounds.length ? selectedScene : preview;
+  const featured = scene ? sceneArt[scene.id] ?? scene : artworkFor(artworkId, activeSounds[0]?.id);
+  const otherPainting = selectedScene && (sceneArt[selectedScene.id] ? selectedScene
+    : ALTERNATE_ART.find(art => art.sceneId === selectedScene.id));
   // Prompt discipline: the storage notice and the install row are held back
   // until the first sound has actually played, and never appear together — the
   // path to sound stays clear on first load. `hasPlayed` latches on the first
@@ -213,12 +222,12 @@ export default function App() {
     }
   };
 
-  const handleSaveMix = (name: string) => {
+  const handleSaveMix = (name: string, artworkId: string) => {
     const preset: Preset = {
       // [v0.0.18 fix] newMixId (not a bare crypto.randomUUID, which is undefined
       // in insecure contexts / older browsers) so saving a mix can never throw.
       id: newMixId(),
-      artworkId: featured.preset.id,
+      artworkId,
       name,
       createdAt: new Date().toISOString(),
       // [v0.0.16/0.0.20 fix] Bake each layer's effective tuning into the saved
@@ -348,7 +357,7 @@ export default function App() {
       restoreMixerState(snapshot.state, snapshot.master, !isPaused);
       syncEditorValues(snapshot.state);
       setActiveMixId(restoredId);
-      setArtworkId(featured.preset.id);
+      setArtworkId(featured.id);
       setIsPaused(isPaused);
     });
   }, [soundState, masterVolume, activeMixId, featured, stopAll, restoreMixerState, showToast, bakeForSave, syncEditorValues, isPaused]);
@@ -365,9 +374,9 @@ export default function App() {
     restoreMixerState(enrichPresetState(preset.state), preset.masterVolume, play);
     syncEditorValues(preset.state);
     setActiveMixId(preset.id);
-    setArtworkId(preset.artworkId ?? artworkFor(preset.id, presetSoundIds(preset)[0]).preset.id);
+    setArtworkId(preset.artworkId ?? sceneArt[preset.id]?.id ?? artworkFor(preset.id, presetSoundIds(preset)[0]).id);
     setIsPaused(!play);
-  }, [activeMixId, activeSounds.length, handleMasterToggle, restoreMixerState, enrichPresetState, syncEditorValues]);
+  }, [activeMixId, activeSounds.length, handleMasterToggle, restoreMixerState, enrichPresetState, syncEditorValues, sceneArt]);
 
   // [v0.0.21 perf] Stable handlers for the memo'd scene/mix cards. handlePlayPreset
   // and handleDeletePreset both change identity as the mix changes; routing through
@@ -481,7 +490,7 @@ export default function App() {
     const flush = () => {
       if (!pending) return;
       pending = false;
-      saveLastSession(bakeForSave(soundState), masterVolume, activeMixId, featured.preset.id);
+      saveLastSession(bakeForSave(soundState), masterVolume, activeMixId, featured.id);
     };
     const onVisibility = () => { if (document.hidden) flush(); };
     const t = window.setTimeout(flush, 500);
@@ -594,7 +603,7 @@ export default function App() {
   }, []);
   const saveMixRef = useRef(handleSaveMix);
   saveMixRef.current = handleSaveMix;
-  const stableSaveMix = useCallback((name: string) => saveMixRef.current(name), []);
+  const stableSaveMix = useCallback((name: string, artworkId: string) => saveMixRef.current(name, artworkId), []);
   const timerSelectRef = useRef(handleTimerSelect);
   timerSelectRef.current = handleTimerSelect;
   const stableTimerSelect = useCallback((secs: number) => timerSelectRef.current(secs), []);
@@ -881,13 +890,29 @@ export default function App() {
     void restoreMixerState(enrichPresetState(preset.state), masterVolume, isPlaying);
     syncEditorValues(preset.state);
     setActiveMixId(preset.id);
-    setArtworkId(preset.id);
+    setArtworkId(sceneArt[preset.id]?.id ?? preset.id);
     announce(preset.name);
   }
 
-  const custom = hasPlayer && !selectedScene;
-  const saved = favorites.includes(featured.preset.id);
+  const custom = !scene;
+  const saved = !!scene && favorites.includes(scene.id);
+  const summary = scene?.mood ?? (mixNames.slice(0, 3).join(' · ') + (mixNames.length > 3 ? ` +${mixNames.length - 3}` : ''));
   const customTitle = custom ? presets.find(p => p.id === activeMixId)?.name ?? 'Your mix' : undefined;
+
+  function changeArtwork() {
+    if (!selectedScene || !otherPainting) return;
+    const { id, name } = selectedScene;
+    const alternate = otherPainting !== selectedScene;
+    const next = alternate ? [...alternateIds, id] : alternateIds.filter(item => item !== id);
+    setAlternateIds(next);
+    setArtworkId(otherPainting.id);
+    announce(`${alternate ? 'Alternate' : 'Standard'} painting for ${name}`);
+    try {
+      localStorage.setItem(sceneArtKey, JSON.stringify(next));
+    } catch {
+      showToast('This artwork choice will only last this session.');
+    }
+  }
 
   const toggleFavorite = (id: string) => {
     const remove = favorites.includes(id);
@@ -904,17 +929,17 @@ export default function App() {
   };
   function prepareMix() {
     if (hasPlayer) return;
-    const {state, masterVolume} = featured.preset;
+    const {state, masterVolume} = preview.preset;
     void restoreMixerState(enrichPresetState(state), masterVolume, false);
     syncEditorValues(state);
-    setActiveMixId(featured.preset.id);
-    setArtworkId(featured.preset.id);
+    setActiveMixId(preview.id);
+    setArtworkId(featured.id);
     setIsPaused(true);
   }
 
   return (
     <>
-      <div ref={appScrollRef} data-sky={featured.preset.id} className={`app${driftOpen ? ' app-quiet' : ''}${hasPlayer ? ' has-player' : ''}${inScene ? ' in-scene' : ''}`} onScroll={handleAppScroll}>
+      <div ref={appScrollRef} data-sky={featured.sceneId ?? featured.id} className={`app${driftOpen ? ' app-quiet' : ''}${hasPlayer ? ' has-player' : ''}${inScene ? ' in-scene' : ''}`} onScroll={handleAppScroll}>
         <header className={scrolled ? 'scrolled' : ''}>
           <div className="topbar">
             <h1 className="wordmark">
@@ -946,7 +971,7 @@ export default function App() {
                 ref={miniPlayerRef}
                 cover={featured.thumbnail}
                 saved={saved}
-                onFavorite={custom ? undefined : () => toggleFavorite(featured.preset.id)}
+                onFavorite={scene ? () => toggleFavorite(scene.id) : undefined}
                 volume={masterVolume} onVolume={setMasterVolume}
                 title={mixTitle}
                 subtitle={mixSubtitle}
@@ -957,14 +982,14 @@ export default function App() {
                 onSave={handleSaveIntent}
               />
             )}
-            scene={featured} onPreview={setPreview} customTitle={customTitle} summary={mixNames.slice(0,3).join(' · ') + (mixNames.length > 3 ? ` +${mixNames.length-3}` : '')}
+            scene={featured} onPreview={setPreview} customTitle={customTitle} summary={summary}
             playing={isPlaying} loaded={hasPlayer} dim={skyDim} saved={!custom && saved}
-            onPlay={() => hasPlayer ? stableMasterToggle() : stablePlayPreset(featured.preset)}
+            onPlay={() => hasPlayer ? stableMasterToggle() : stablePlayPreset(preview.preset)}
             onMix={() => { prepareMix(); stableOpenSheet(); }}
-            onFavorite={() => custom ? handleSaveIntent() : toggleFavorite(featured.preset.id)} />
-          <SceneGallery favorites={favorites} onFavorite={toggleFavorite} currentId={activeMixId} playing={isPlaying} onPlay={stablePlayPreset} />
+            onFavorite={() => scene ? toggleFavorite(scene.id) : handleSaveIntent()} />
+          <SceneGallery sceneArt={sceneArt} favorites={favorites} onFavorite={toggleFavorite} currentId={activeMixId} playing={isPlaying} onPlay={stablePlayPreset} />
 
-          <SavedCollection visiting={visitSaved} favorites={favorites} presets={presets}
+          <SavedCollection sceneArt={sceneArt} visiting={visitSaved} favorites={favorites} presets={presets}
             currentId={hasPlayer ? activeMixId : null} isPlaying={isPlaying} navigate={navigate}
             onFavorite={toggleFavorite} onPlay={stablePlayPreset} onEdit={handleEditMix} onDelete={stableDeletePreset} />
 
@@ -1114,7 +1139,9 @@ export default function App() {
             open={sheetOpen}
             onClose={stableCloseSheet}
             startSaving={sheetStartSaving}
-            cover={featured.bedside ?? featured.portrait}
+            artwork={featured}
+            otherPainting={otherPainting}
+            onChangeArtwork={changeArtwork}
             title={mixTitle || 'your mix'}
             activeSounds={activeSounds}
             soundState={soundState}
@@ -1150,7 +1177,7 @@ export default function App() {
 
       {driftMounted && (
         <Suspense fallback={null}>
-          <LazyDriftMode sceneId={featured.preset.id}
+          <LazyDriftMode sceneId={featured.id}
             title={mixTitle} timerTotal={timerTotal}
             art={featured.cover} portrait={featured.bedside ?? featured.portrait}
             open={driftOpen}

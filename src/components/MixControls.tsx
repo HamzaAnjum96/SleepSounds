@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import type { Sound, SoundState } from '../types';
 import { AudioLines, Bookmark, Layers, MoonStar, Plus, Square, Timer, Volume2, X } from 'lucide-react';
 import { SOUND_GLYPHS } from './SoundCard';
@@ -7,6 +7,8 @@ import { sliderFill } from '../lib/sliderFill';
 import { haptic } from '../lib/haptics';
 import { formatCountdown } from '../lib/time';
 import { formatPercent } from '../lib/format';
+import type { Artwork } from '../lib/scenes';
+import CoverPicker from './CoverPicker';
 import TimerSky from './TimerSky';
 import './SleepTimer.css';
 
@@ -139,10 +141,11 @@ interface MixControlsProps {
   onTimerClear: () => void;
   onClearMix: () => void;
   onDrift: () => void;
-  onSave: (name: string) => void;
+  onSave: (name: string, artworkId: string) => void;
+  artwork: Artwork;
+  onPickCover: (cover: Artwork | null) => void;
   onAddSound: () => void;
-  /** Open straight into the save-name field. */
-  startSaving?: boolean;
+  saving: boolean;
   mutedIds: string[];
   soloIds: string[];
   onToggleMute: (id: string) => void;
@@ -335,8 +338,8 @@ export default function MixControls({
   onTimerClear,
   onClearMix,
   onDrift,
-  onSave, onAddSound,
-  startSaving = false,
+  onSave, onAddSound, artwork, onPickCover,
+  saving,
   mutedIds,
   soloIds,
   onToggleMute,
@@ -344,20 +347,48 @@ export default function MixControls({
   sleepSafe,
   onSleepSafe,
 }: MixControlsProps) {
-  const [saving, setSaving] = useState(startSaving);
   const [name, setName] = useState('');
+  const saveButton = useRef<HTMLButtonElement>(null);
 
-  // The host re-mounts/keys this when its open/save intent changes, but also
-  // sync if the intent flips while mounted (desktop panel stays mounted).
-  useEffect(() => { setSaving(startSaving); }, [startSaving]);
-
-  const handleSave = useCallback(() => {
-    if (!name.trim()) return;
-    haptic(12);
-    onSave(name.trim());
+  function closeEditor() {
     setName('');
-    setSaving(false);
-  }, [name, onSave]);
+    onPickCover(null);
+    requestAnimationFrame(() => saveButton.current?.focus({ preventScroll: true }));
+  }
+
+  if (saving) return (
+    <form className="preset-save-row" onSubmit={e => {
+      e.preventDefault();
+      if (!name.trim()) return;
+      haptic(12);
+      onSave(name.trim(), artwork.id);
+      closeEditor();
+    }} onKeyDownCapture={e => {
+      if (e.key === 'Escape' && !e.nativeEvent.isComposing) {
+        e.stopPropagation();
+        closeEditor();
+      }
+    }}>
+      <div className="sheet-scroll">
+        <label className="sheet-label">
+          Mix name
+          <input className="preset-input" placeholder="Name this mix…"
+            value={name} dir="auto" maxLength={40} enterKeyHint="done"
+            autoComplete="off" autoCorrect="off" spellCheck={false}
+            // The listener opened the name field using Save mix.
+            // eslint-disable-next-line jsx-a11y/no-autofocus
+            autoFocus onChange={e => setName(e.target.value)} />
+        </label>
+        <CoverPicker value={artwork} onSelect={onPickCover} />
+      </div>
+      <div className="sheet-actions">
+        <button type="button" className="sheet-action" aria-label="Cancel saving mix" onClick={closeEditor}>
+          Cancel
+        </button>
+        <button type="submit" className="preset-save-btn" disabled={!name.trim()}>Save</button>
+      </div>
+    </form>
+  );
 
   return (
     <>
@@ -438,63 +469,20 @@ export default function MixControls({
         />
       </div>
       <div className="sheet-actions">
-        {!saving ? (
-          <>
-            <button type="button" className="sheet-action accent" onClick={onDrift}>
-              <MoonStar size={18} aria-hidden="true" />
-              Drift mode
-            </button>
-            <button
-              type="button"
-              className="sheet-action warm"
-              onClick={() => setSaving(true)}
-              disabled={activeSounds.length === 0}
-            >
-              <Bookmark size={18} aria-hidden="true" />
-              Save mix
-            </button>
-          </>
-        ) : (
-          <div className="preset-save-row">
-            <input
-              className="preset-input"
-              // [v0.0.27 a11y] A placeholder is not a reliable accessible name
-              // (it vanishes on input and isn't consistently announced), so the
-              // field carries an explicit label for screen readers.
-              aria-label="Name this mix"
-              placeholder="Name this mix…"
-              value={name}
-              maxLength={40}
-              // [v0.0.28] Mobile-keyboard polish: the action key reads "done"
-              // (Enter already saves), and autocorrect/spellcheck stay out of the
-              // way so a short mix name — often a proper noun — isn't mangled.
-              enterKeyHint="done"
-              autoCorrect="off"
-              spellCheck={false}
-              // Focus is user-initiated: the field only appears after the user
-              // taps "save mix" (or the player's save), so auto-focus is expected.
-              // eslint-disable-next-line jsx-a11y/no-autofocus
-              autoFocus
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleSave();
-                if (e.key === 'Escape') { e.stopPropagation(); setSaving(false); setName(''); }
-              }}
-            />
-            <button
-              type="button"
-              className="preset-save-btn"
-              disabled={!name.trim()}
-              onClick={handleSave}
-            >Save</button>
-            <button
-              type="button"
-              className="preset-cancel"
-              aria-label="Cancel saving mix"
-              onClick={() => { setSaving(false); setName(''); }}
-            ><X size={18} aria-hidden="true" /></button>
-          </div>
-        )}
+        <button type="button" className="sheet-action accent" onClick={onDrift}>
+          <MoonStar size={18} aria-hidden="true" />
+          Drift mode
+        </button>
+        <button
+          type="button"
+          ref={saveButton}
+          className="sheet-action warm"
+          onClick={() => onPickCover(artwork)}
+          disabled={activeSounds.length === 0}
+        >
+          <Bookmark size={18} aria-hidden="true" />
+          Save mix
+        </button>
       </div>
     </>
   );

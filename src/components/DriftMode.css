@@ -128,7 +128,7 @@
 @media (orientation: portrait) {
   .drift-mode { padding-bottom: calc(4svh + env(safe-area-inset-bottom)); }
   .drift-mode .drift-art { object-position: center 32%; }
-  .drift-mode .drift-art[src*="fireside"] { object-position: 34% center; }
+  .drift-mode .drift-art[src*="fireside"] { object-position: 56% center; }
   .drift-mode .drift-art[src*="rainfall"] { object-position: 65% center; }
   .drift-mode .drift-art[src*="northern-lights"] {
     top: calc(33px + env(safe-area-inset-top));

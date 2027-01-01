@@ -11,7 +11,9 @@
   Desert Moon, Hidden Falls, Fireside, Ocean Night,
   Windy Forest, Distant Storm, Window Seat, Deep Rest, Fan & Rain, Underwater
   and Evening Porch. Each has original AI-generated landscape artwork
-  for wide and portrait screens. All scenes can play offline.
+  for wide and portrait screens. Northern Lights, Starfall, Snowfall,
+  Rainfall and Ocean Night have a second painting in Now playing.
+  All scenes and all 25 custom mix covers are available offline.
 - The library offers 17 sounds. Choose Rain, Fire, Fan, Thunder, Windy Forest,
   Ocean, Wind, Underwater, White Noise, Pink Noise, Brown Noise, Train,
   Airplane, Wind Chimes, Ticking Clock, Stream or Shower.

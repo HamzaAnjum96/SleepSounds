@@ -43,7 +43,7 @@ The expanded gallery uses the wide compositions. Its filters read enabled
 sound IDs from presets. When stepping between scenes, App checks the
 selected preset against each live layer's tuning and volume. The transport
 keeps its master volume, sleep timer and play state.
-The mixer and Drift mode take the optional taller bedside image when
+The mixer and Drift mode take the optional square bedside image when
 available. The service worker precaches all variants and the APK bundles them.
 
 `NowPlayingSheet.tsx` and `MixControls.tsx` serve both phone and desktop.
@@ -164,7 +164,11 @@ apps. Two mechanisms (`lib/backgroundAudio.ts` + `audio/graph.ts`):
 clamps volumes and fills in missing names, IDs and timestamps. Saved
 scenes, custom mixes, the last session and library order stay on the device.
 The heart stores built-in scene IDs in `starlight-saved-scenes`. App startup
-checks these IDs against the scene list. Saved mixes and the last session
+checks these IDs against the scene list. `starlight-alternate-art` holds
+the built-in scene IDs whose alternate paintings are selected. The scene
+picker and favourites use the preference, while a saved mix keeps its
+explicit cover. Four more covers are exclusive to custom mixes. Saved
+mixes and the last session
 store an optional `artworkId` separately from the playback preset. Missing or
 retired IDs fall back to the leading sound. Last-session writes are debounced
 and flush when the document hides or leaves. The APK and browser have

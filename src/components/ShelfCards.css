@@ -147,6 +147,7 @@
   width: 440px;
   max-width: calc(100vw - 28px);
   max-height: calc(100dvh - 24px);
+  scroll-padding-bottom: 96px;
   margin: auto;
   padding: 0;
   color: var(--text-primary);
@@ -189,44 +190,6 @@
   z-index: -1;
   background: linear-gradient(transparent 24%, var(--ink) 100%);
 }
-.mix-edit .cover-label {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  font-size: .9rem;
-  font-weight: 650;
-  color: var(--text-secondary);
-  gap: 6px;
-  margin: 18px 0 10px;
-}
-.cover-label span { color: var(--accent); }
-.mix-covers {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.mix-covers button {
-  position: relative;
-  isolation: isolate;
-  border-radius: 10px;
-  overflow: hidden;
-  aspect-ratio: 1.55;
-  min-height: 44px;
-  width: 100%;
-  display: grid;
-  place-items: center;
-}
-.mix-covers button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--accent); }
-.mix-covers button[aria-pressed=true] img { opacity: .68; }
-.mix-covers svg {
-  background: var(--accent);
-  color: var(--ink);
-  padding: 3px;
-  border-radius: 50%;
-  width: 23px;
-  height: 23px;
-}
 .mix-edit label { color: var(--text-secondary); font-size: .9rem; font-weight: 650; }
 .mix-edit input {
   display: block;
@@ -239,7 +202,16 @@
   font-size: 1rem;
   border-radius: 14px;
 }
-.edit-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.edit-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-block: 14px var(--pad);
+  margin-block: 8px calc(-1 * var(--pad));
+  background: var(--ink);
+}
 .edit-actions button {
   flex: 1 1 6rem;
   font-size: .95rem;
@@ -252,7 +224,7 @@
 .edit-actions button[type=submit] { color: var(--ink); background: var(--accent); }
 .edit-actions button:disabled { opacity: .5; cursor: default; }
 @media (hover: hover) {
-  .mix-covers button:hover .scene-cover, .mix-card-body:hover .scene-cover { transform: scale(1.06); }
+  .mix-card-body:hover .scene-cover { transform: scale(1.06); }
   .collection .build-mix:hover { color: white; }
   .mix-tools button:hover, .edit-actions button[type=button]:hover { background: #ffffff1c; }
   .mix-tools .mix-del:hover { color: #ffb8b8; }
@@ -271,7 +243,6 @@
   .collection .saved-prints { height: 112px; margin-bottom: 4px; }
   .saved-actions { margin-top: 16px; }
   .mix-edit h3 { min-height: 74px; }
-  .mix-covers button { aspect-ratio: 1.8; }
 }
 @media (max-width: 380px) {
   .collection .saved-actions button { padding-inline: 10px; gap: 6px; font-size: .82rem; }

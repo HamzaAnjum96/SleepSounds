@@ -292,14 +292,13 @@ nav button[aria-current]::after {
   background:
     linear-gradient(to bottom, rgb(5 10 24 / 64%), transparent 24%),
     linear-gradient(to top, var(--bg) 0%, rgb(9 19 34 / 90%) 13%, rgb(9 19 34 / 44%) 28%, transparent 49%),
-    linear-gradient(90deg, rgb(5 10 22 / 86%) 0%, rgb(9 13 31 / 57%) 28%, rgb(11 15 34 / 9%) 60%, transparent 90%);
+    linear-gradient(90deg, rgb(5 10 22 / 86%) 0%, rgb(9 13 31 / 66%) 28%, rgb(11 15 34 / 9%) 60%, transparent 90%);
 }
-.backdrop[data-landscape] img { object-position: 70% 55%; }
 .backdrop[data-landscape]::after {
   background:
     linear-gradient(0deg, var(--bg), #091322bb 10%, transparent 28%),
     linear-gradient(180deg, #020b1c91, transparent 21%),
-    linear-gradient(90deg, #02091a54, #03142b66 45%, transparent 64%);
+    linear-gradient(90deg, #02091a91, #03142b96 41%, transparent 64%);
 }
 .feature-caption {
   width: min(67%, 930px);
@@ -327,7 +326,6 @@ nav button[aria-current]::after {
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.feature h2 em { font-weight: 350; letter-spacing: -.037em; }
 .feature h2.long-name { font-size: clamp(2.8rem, 4.8vw, 5.8rem); }
 .feature-mood {
   flex-wrap: wrap;

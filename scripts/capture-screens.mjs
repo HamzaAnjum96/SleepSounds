@@ -15,7 +15,7 @@ try {
       await Promise.all([...document.images].map(i => i.decode()));
     });
     const capture = async label => {
-      const path = resolve('public/screenshots/', 'starlight-10-' + label + '.jpg');
+      const path = resolve('public/screenshots/', 'starlight-13-' + label + '.jpg');
       await page.screenshot({ path, type: 'jpeg', quality: 91 });
       console.log(path);
     };

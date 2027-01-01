@@ -2,14 +2,15 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 're
 import { AudioLines, ChevronLeft, ChevronRight, CloudRain, Heart, Pause, Play, SlidersHorizontal, TrainFront, Trees, Waves, Wind, Clock, CloudLightning, Flame, Fan, Droplets, Bell, type LucideIcon } from 'lucide-react';
 import { useListMotion } from '../hooks/useListMotion';
 import { Atmosphere } from './Atmosphere';
-import type { Scene } from '../lib/scenes';
+import type { Artwork, Scene, SceneArt } from '../lib/scenes';
 import { SCENES, portraitMedia } from '../lib/scenes';
 import type { Preset } from '../types';
 
 type OnPlay = (preset: Preset) => void;
 
-export function SceneCard({ scene, onPlay, current, playing, onFavorite, saved, detailed }: {
+export function SceneCard({ scene, artwork = scene, onPlay, current, playing, onFavorite, saved, detailed }: {
   detailed?: boolean;
+  artwork?: Artwork;
   onFavorite?: (id: string) => void; saved?: boolean;
   scene: Scene; onPlay: OnPlay; current: boolean; playing: boolean;
 }) {
@@ -20,7 +21,7 @@ export function SceneCard({ scene, onPlay, current, playing, onFavorite, saved, 
       <button type="button" className={`scene-card${current ? ' current' : ''}`}
         onClick={() => onPlay(scene.preset)}
         aria-label={`${pause ? 'Pause' : 'Play'} scene ${scene.preset.name}`}>
-        <img alt="" draggable={false} className="scene-cover" src={detailed ? scene.cover : scene.thumbnail} />
+        <img alt="" draggable={false} className="scene-cover" src={detailed ? artwork.cover : artwork.thumbnail} />
         {current && <span className="scene-status">{playing ? <AudioLines size={15} /> : <Pause size={14} />}{playing ? 'Playing' : 'Paused'}</span>}
         <span className="scene-info">
           <span className="scene-name">{scene.preset.name}</span>
@@ -52,7 +53,8 @@ const collections = {
 };
 type Collection = keyof typeof collections;
 
-export function SceneGallery({ currentId, playing, onPlay, favorites, onFavorite }: {
+export function SceneGallery({ currentId, playing, onPlay, favorites, onFavorite, sceneArt }: {
+  sceneArt: SceneArt;
   favorites: string[]; onFavorite: (id: string) => void;
   currentId: string | null; playing: boolean; onPlay: OnPlay;
 }) {
@@ -103,7 +105,7 @@ export function SceneGallery({ currentId, playing, onPlay, favorites, onFavorite
         </div>
       )}
       <div className={`scene-row${expanded ? ' expanded' : ''}`} ref={strip} id="scenes" role="list">
-        {scenes.map((scene) => <SceneCard detailed={expanded} key={scene.preset.id} scene={scene} onPlay={onPlay}
+        {scenes.map((scene) => <SceneCard detailed={expanded} key={scene.preset.id} scene={scene} artwork={sceneArt[scene.id]} onPlay={onPlay}
           current={currentId === scene.preset.id} playing={playing} saved={favorites.includes(scene.preset.id)} onFavorite={onFavorite} />)}
       </div>
     </section>
@@ -116,7 +118,7 @@ export function scrollBehavior() {
 
 // Keep the old painting and its own gradient until the new one has decoded.
 // One extra layer preserves a crossfade interrupted by a second quick swipe.
-function Backdrop({ scene, active }: { scene: Scene; active: boolean }) {
+function Backdrop({ scene, active }: { scene: Artwork; active: boolean }) {
   const [layers, setLayers] = useState([{ scene, id: 0 }]);
   const shown = layers[layers.length - 1];
   useEffect(() => {
@@ -143,9 +145,9 @@ function Backdrop({ scene, active }: { scene: Scene; active: boolean }) {
           }}>
           <picture>
             <source media={portraitMedia} srcSet={layer.scene.portrait} />
-            <img alt="" src={layer.scene.cover} data-art={layer === shown ? layer.scene.preset.id : undefined} />
+            <img alt="" src={layer.scene.cover} data-art={layer === shown ? layer.scene.id : undefined} />
           </picture>
-          {layer === shown && <Atmosphere sceneId={shown.scene.preset.id} active={active} />}
+          {layer === shown && <Atmosphere sceneId={shown.scene.id} active={active} />}
         </div>
       ))}
     </div>
@@ -175,14 +177,14 @@ const previews = SCENES.filter(scene => ['builtin-moonlit-lake', 'builtin-night-
 
 export function Feature({ animate, stepScene, player, scene, onPreview, customTitle, summary, playing, loaded, saved, dim, onPlay, onFavorite, onMix }: {
   stepScene?: (step: number) => void;
-  animate: boolean; player: ReactNode; scene: Scene; onPreview: (scene: Scene) => void; customTitle?: string; summary: string; playing: boolean; loaded: boolean;
+  animate: boolean; player: ReactNode; scene: Artwork; onPreview: (scene: Scene) => void; customTitle?: string; summary: string; playing: boolean; loaded: boolean;
   saved: boolean; dim: number; onPlay: () => void; onFavorite: () => void; onMix: () => void;
 }) {
   const Glyph = playing ? Pause : Play;
-  const title = customTitle || scene.preset.name;
-  const layers = customTitle ? summary : scene.mood;
-  const icons = !customTitle && features[scene.preset.id];
-  const split = title.lastIndexOf(' ');
+  const title = customTitle || scene.name;
+  const sceneId = scene.sceneId ?? scene.id;
+  const previewIndex = previews.findIndex(item => item.id === sceneId);
+  const icons = !customTitle && features[sceneId];
   const banner = useRef<HTMLElement>(null);
   const last = useRef(scene);
   const direction = useRef(0);
@@ -192,7 +194,8 @@ export function Feature({ animate, stepScene, player, scene, onPreview, customTi
   useLayoutEffect(() => {
     const from = last.current;
     last.current = scene;
-    const step = direction.current || Math.sign(SCENES.indexOf(scene) - SCENES.indexOf(from));
+    const step = direction.current || Math.sign(SCENES.findIndex(item => item.id === sceneId)
+      - SCENES.findIndex(item => item.id === (from.sceneId ?? from.id)));
     direction.current = 0;
     const root = banner.current!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -210,12 +213,12 @@ export function Feature({ animate, stepScene, player, scene, onPreview, customTi
       cancel();
       reduced.removeEventListener('change', cancel);
     };
-  }, [scene]);
+  }, [scene, sceneId]);
 
   function advance(step: number) {
     direction.current = Math.sign(step);
     if (loaded) stepScene?.(step);
-    else onPreview(previews[(previews.indexOf(scene) + step + previews.length) % previews.length]);
+    else onPreview(previews[(previewIndex + step + previews.length) % previews.length]);
   }
 
   function release() {
@@ -273,13 +276,13 @@ export function Feature({ animate, stepScene, player, scene, onPreview, customTi
           {loaded ? (playing ? 'Now playing' : 'Paused') : 'Featured scene'}
         </p>
         <h2 id="feature-title" aria-live={loaded ? undefined : "polite"} aria-atomic="true" className={title.length > 16 ? 'long-name' : ''}>
-          {icons && split > 0 ? <>{title.slice(0, split)} <em>{title.slice(split + 1)}</em></> : title}
+          {title}
         </h2>
         <p className="feature-mood">
-          {icons ? scene.mood.split(' · ').map((text, i) => {
+          {icons ? summary.split(' · ').map((text, i) => {
             const Icon = icons[i] ?? AudioLines;
             return <span key={text}><Icon size={19} aria-hidden="true" />{text}</span>;
-          }) : layers}
+          }) : summary}
         </p>
         <div className="feature-controls">
           {loaded && stepScene && (
@@ -307,9 +310,9 @@ export function Feature({ animate, stepScene, player, scene, onPreview, customTi
         </div>
         {!loaded && <div className="scene-picker" role="group" aria-label="Featured scenes">
           {previews.map((item, index) => (
-            <button type="button" key={item.preset.id} aria-pressed={scene === item}
+            <button type="button" key={item.preset.id} aria-pressed={sceneId === item.id}
               aria-label={`Preview ${item.preset.name}`} title={item.preset.name}
-              onClick={() => advance(index - previews.indexOf(scene))}>
+              onClick={() => advance(index - previewIndex)}>
               <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="currentColor">
                 <path d="M10 0C11.2 7.6 12.4 8.8 20 10C12.4 11.2 11.2 12.4 10 20C8.8 12.4 7.6 11.2 0 10C7.6 8.8 8.8 7.6 10 0Z" />
               </svg>

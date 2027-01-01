@@ -1,7 +1,8 @@
 import { memo, useRef, useState } from 'react';
-import { AudioLines, Check, Heart, Mountain, Pause, Pencil, Play, Trash2 } from 'lucide-react';
+import { AudioLines, Heart, Mountain, Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import type { Preset } from '../types';
-import { artworkFor, SCENES, presetSoundIds, type Scene } from '../lib/scenes';
+import { artworkFor, SCENES, presetSoundIds, type Artwork, type SceneArt } from '../lib/scenes';
+import CoverPicker from './CoverPicker';
 import { SceneCard } from './Landscape';
 import './ShelfCards.css';
 
@@ -17,6 +18,7 @@ interface MixActions {
 
 interface CollectionProps extends MixActions {
   favorites: string[];
+  sceneArt: SceneArt;
   presets: Preset[];
   currentId: string | null;
   visiting: boolean;
@@ -25,7 +27,7 @@ interface CollectionProps extends MixActions {
 }
 
 export function SavedCollection({
-  favorites, presets, currentId, visiting, onFavorite, navigate, ...actions
+  favorites, sceneArt, presets, currentId, visiting, onFavorite, navigate, ...actions
 }: CollectionProps) {
   const scenes = SCENES.filter(scene => favorites.includes(scene.preset.id));
   const empty = !scenes.length && !presets.length;
@@ -45,7 +47,7 @@ export function SavedCollection({
       {empty && (
         <div className="empty-saved">
           <div className="saved-prints" aria-hidden="true">
-            {samples.map(scene => <img key={scene.preset.id} src={scene.thumbnail} draggable={false} alt="" />)}
+            {samples.map(scene => <img key={scene.id} src={scene.thumbnail} draggable={false} alt="" />)}
             <Heart size={21} fill="currentColor" />
           </div>
           <h3>Keep your <em>favourites</em> close</h3>
@@ -71,7 +73,7 @@ export function SavedCollection({
           <h3 className="saved-heading" id="saved-scenes">Scenes <span>{scenes.length}</span></h3>
           <div className="mix-row scene-row expanded" role="list" aria-labelledby="saved-scenes">
             {scenes.map(scene => (
-              <SceneCard key={scene.preset.id} scene={scene} current={currentId === scene.preset.id}
+              <SceneCard key={scene.preset.id} scene={scene} artwork={sceneArt[scene.id]} current={currentId === scene.preset.id}
                 playing={actions.isPlaying} onPlay={actions.onPlay} onFavorite={onFavorite} saved />
             ))}
           </div>
@@ -93,7 +95,7 @@ const MixCard = memo(function MixCard({ preset, current, isPlaying, onPlay, onEd
   const cover = artworkFor(preset.artworkId, layers[0]);
   const [draft, setDraft] = useState(preset.name);
   const name = draft.trim();
-  const [artwork, setArtwork] = useState<Scene | null>(null);
+  const [artwork, setArtwork] = useState<Artwork | null>(null);
   const canSave = artwork !== null && name.length > 0 && (name !== preset.name || artwork !== cover);
   const pause = current && isPlaying;
   const Transport = pause ? Pause : Play;
@@ -137,7 +139,7 @@ const MixCard = memo(function MixCard({ preset, current, isPlaying, onPlay, onEd
           e.preventDefault();
           if (!canSave) return;
           dialog.current?.close();
-          onEdit(preset.id, name, artwork.preset.id);
+          onEdit(preset.id, name, artwork.id);
         }}>
           <h3>{artwork && <img src={artwork.cover} alt="" />}Edit mix</h3>
           <label>
@@ -146,18 +148,7 @@ const MixCard = memo(function MixCard({ preset, current, isPlaying, onPlay, onEd
               autoCorrect="off" spellCheck={false} enterKeyHint="done" autoComplete="off"
               onChange={e => setDraft(e.target.value)} />
           </label>
-          {artwork && <>
-            <p className="cover-label">Cover <span>{artwork.preset.name}</span></p>
-            <div className="mix-covers" role="group" aria-label="Cover artwork">
-              {SCENES.map(scene => (
-                <button key={scene.preset.id} type="button" aria-label={scene.preset.name}
-                  title={scene.preset.name} aria-pressed={scene === artwork} onClick={() => setArtwork(scene)}>
-                  <img className="scene-cover" src={scene.thumbnail} alt="" />
-                  {scene === artwork && <Check size={18} strokeWidth={3} aria-hidden="true" />}
-                </button>
-              ))}
-            </div>
-          </>}
+          {artwork && <CoverPicker value={artwork} onSelect={setArtwork} />}
           <div className="edit-actions">
             <button type="button" onClick={() => dialog.current?.close()}>Cancel</button>
             <button type="submit" disabled={!canSave}>Save changes</button>

@@ -9,7 +9,7 @@ const DIST = 'dist';
 const SW = join(DIST, 'sw.js');
 
 // Older posts can retain the original image URL even after a new release.
-copyFileSync(join(DIST, 'og-starlight-10.jpg'), join(DIST, 'og-starlight.jpg'));
+copyFileSync(join(DIST, 'og-starlight-13.jpg'), join(DIST, 'og-starlight.jpg'));
 
 /** Recursively list files under a dist subdir as scope-relative './…' urls. */
 function listDir(rel) {

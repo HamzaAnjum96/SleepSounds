@@ -26,7 +26,7 @@ await page.evaluate(async () => {
   await document.querySelector('.cover').decode();
 });
 const bytes = await page.screenshot({
-  path: join(here, '../../public/og-starlight-10.jpg'), type: 'jpeg', quality: 91,
+  path: join(here, '../../public/og-starlight-13.jpg'), type: 'jpeg', quality: 91,
 });
 await browser.close();
 if (bytes.length > 300000) throw new Error('Keep the share image under 300 KB for small previews.');

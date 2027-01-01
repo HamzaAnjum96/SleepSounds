@@ -1,0 +1,71 @@
+.cover-picker .cover-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: .9rem;
+  font-weight: 650;
+  color: var(--text-secondary);
+  gap: 6px;
+  margin: 14px 0 8px;
+}
+.cover-label span { color: var(--accent); }
+.mix-covers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.mix-covers button {
+  position: relative;
+  isolation: isolate;
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 1.55;
+  min-height: 44px;
+  max-height: clamp(44px, 14dvh - 62px, 84px);
+  width: 100%;
+  display: grid;
+  place-items: center;
+}
+.mix-covers.exclusive button {
+  aspect-ratio: 1.18;
+  max-height: clamp(56px, 16dvh - 65px, 96px);
+}
+.mix-covers.alternate { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mix-covers.alternate button { aspect-ratio: 1.28; }
+/* The short preview tiles need room above the lantern, dome and sails. */
+.cover-picker .scene-cover:is([src*="ocean-night"], [src*="starfall"], [src*="windmill"]) {
+  object-position: center 19%;
+}
+.mix-covers button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--accent); }
+.mix-covers button[aria-pressed=true] img { opacity: .68; }
+.cover-fallback { display: none; }
+.cover-picker .mix-covers svg {
+  stroke-width: 3;
+  background: var(--accent);
+  color: var(--ink);
+  padding: 3px;
+  border-radius: 50%;
+  width: 23px;
+  height: 23px;
+}
+@media (hover: hover) {
+  .mix-covers button:hover .scene-cover { transform: scale(1.06); }
+}
+@media (max-height: 775px) {
+  .cover-picker .cover-label { margin-block: 10px 7px; }
+  .mix-covers { gap: 6px; }
+  .mix-covers button { aspect-ratio: 1.8; }
+  .mix-covers.exclusive button { aspect-ratio: 1.4; }
+}
+@media (forced-colors: active) {
+  .mix-covers button, .mix-covers.exclusive button {
+    max-height: none; height: auto;
+    aspect-ratio: auto;
+    border: 1px solid ButtonText;
+    overflow-wrap: anywhere;
+  }
+  .mix-covers button[aria-pressed=true] { border: 3px solid Highlight; }
+  .cover-fallback { display: block; font-size: .75rem; }
+  .cover-picker .mix-covers svg { display: none; }
+}

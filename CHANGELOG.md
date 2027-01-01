@@ -12,6 +12,17 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.13.0
+
+- All 16 scenes share the brushwork of Ocean Night. Each setting keeps
+  its own light and weather. The lighthouse, shoreline and waves have
+  more depth, and the two rainy windows and ocean are still. Full scene
+  names use upright type throughout.
+- Open Now playing to switch paintings for Northern Lights, Starfall,
+  Snowfall, Rainfall and Ocean Night. Each choice stays on this device.
+- Choose from 25 covers when saving or editing a mix, including Windmill,
+  Glasshouse, Stone Arches and Blue Lagoon. They work offline too.
+
 ### 0.12.0
 
 - Rain now moves in small patches. Fine spray spreads across the stereo

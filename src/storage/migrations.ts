@@ -42,10 +42,10 @@ function migrateState(raw: unknown, validIds: Set<string>): { state: Record<stri
   return { state, enabledCount };
 }
 
-// Store only scene identifiers. The UI resolves each against its own local
+// Store only artwork identifiers. The UI resolves each against its own local
 // catalogue, so retired IDs and old records fall back to the sound's artwork.
 function migrateArtworkId(value: unknown): string | undefined {
-  return typeof value === 'string' && /^builtin-[a-z0-9-]+$/.test(value) ? value : undefined;
+  return typeof value === 'string' && /^(?:builtin|cover|alt)-[a-z0-9-]+$/.test(value) ? value : undefined;
 }
 
 /** Normalise the saved-mixes list. Unknown sounds are dropped, volumes clamped,

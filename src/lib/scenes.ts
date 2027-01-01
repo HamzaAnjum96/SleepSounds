@@ -2,14 +2,21 @@ import type { Preset } from '../types';
 import { BUILTIN_PRESETS } from '../data';
 
 /** Full-bleed art is bundled for offline and native listening. */
-export interface Scene {
-  preset: Preset;
-  mood: string;
+export interface Artwork {
+  id: string;
+  name: string;
   theme: string;
   cover: string;
   thumbnail: string;
   portrait: string;
   bedside?: string;
+  /** Original playable scene for alternate versions of its painting. */
+  sceneId?: string;
+}
+
+export interface Scene extends Artwork {
+  preset: Preset;
+  mood: string;
 }
 
 const moods: Record<string, string> = {
@@ -31,14 +38,18 @@ const moods: Record<string, string> = {
   'builtin-evening-porch': 'Wind chimes · Night breeze',
 };
 
-// Dark samples from the upper sky of each painting. Mobile browser chrome
+// Dark colours based on the top edge of the framed paintings. Browser chrome
 // changes only when the selected scene settles, never during a drag.
 const sky: Record<string, string> = {
-  'starfall': '#18142e', 'snowfall': '#152439', 'desert-moon': '#27192b',
-  'night-train': '#171c2d', 'hidden-falls': '#0b2028', 'fan-rain': '#191d2b',
-  'rainfall': '#0d202d', 'distant-storm': '#191931', 'windy-forest': '#0c2023',
-  'fireside': '#28191b', 'ocean-night': '#0b1a30', 'deep-rest': '#10112a',
-  'underwater': '#052431', 'curled-up': '#201b2a', 'evening-porch': '#21182e',
+  'starfall': '#050e20', 'snowfall': '#17283b', 'desert-moon': '#27192b',
+  'night-train': '#020f23', 'hidden-falls': '#142223', 'fan-rain': '#111c32',
+  'rainfall': '#152926', 'distant-storm': '#090f21', 'windy-forest': '#11181c',
+  'fireside': '#090f21', 'ocean-night': '#020f22', 'deep-rest': '#030f29',
+  'alt-northern-lights': '#021329', 'alt-rainfall': '#141d31', 'alt-ocean-night': '#020e1f',
+  'alt-snowfall': '#07172e', 'alt-starfall': '#020f23',
+  'cover-windmill': '#0d1b31', 'cover-greenhouse': '#031429',
+  'cover-viaduct': '#0d1f38', 'cover-lagoon': '#081c34',
+  'underwater': '#133b4d', 'curled-up': '#0c1a2b', 'evening-porch': '#0d0d16',
 };
 
 // Vite fingerprints each size independently. The previous worker may still
@@ -46,19 +57,41 @@ const sky: Record<string, string> = {
 const art = import.meta.glob<string>('../art/*.webp', { eager: true, query: '?url', import: 'default' });
 export const portraitMedia = '(max-width: 920px) and (orientation: portrait)';
 
-export const SCENES: Scene[] = BUILTIN_PRESETS.map(preset => {
-  // The lake's original id is stored in local favourites and paused mixes.
-  const slug = preset.id === 'builtin-moonlit-lake' ? 'northern-lights' : preset.id.slice(8);
+function painting(id: string, name: string, slug = id): Artwork {
   return {
-    preset,
-    mood: moods[preset.id],
+    id, name,
     theme: sky[slug] ?? '#091322',
     cover: art[`../art/${slug}.webp`],
     thumbnail: art[`../art/${slug}-sm.webp`],
     portrait: art[`../art/${slug}-phone.webp`],
     bedside: art[`../art/${slug}-bedside.webp`],
   };
+}
+
+// Exclusive to the artwork picker. These paintings have no associated audio.
+export const MIX_COVERS: Artwork[] = [
+  painting('cover-windmill', 'Windmill'),
+  painting('cover-greenhouse', 'Glasshouse'),
+  painting('cover-viaduct', 'Stone Arches'),
+  painting('cover-lagoon', 'Blue Lagoon'),
+];
+
+export const SCENES: Scene[] = BUILTIN_PRESETS.map(preset => {
+  // The lake's original id is stored in local favourites and paused mixes.
+  const slug = preset.id === 'builtin-moonlit-lake' ? 'northern-lights' : preset.id.slice(8);
+  return { ...painting(preset.id, preset.name, slug), preset, mood: moods[preset.id] };
 });
+
+// These are alternative illustrations of the same scenes, never new presets.
+export const ALTERNATE_ART = [
+  { ...painting('alt-northern-lights', 'Northern Lights'), sceneId: 'builtin-moonlit-lake' },
+  { ...painting('alt-rainfall', 'Rainfall'), sceneId: 'builtin-rainfall' },
+  { ...painting('alt-snowfall', 'Snowfall'), sceneId: 'builtin-snowfall' },
+  { ...painting('alt-starfall', 'Starfall'), sceneId: 'builtin-starfall' },
+  { ...painting('alt-ocean-night', 'Ocean Night'), sceneId: 'builtin-ocean-night' },
+];
+
+export type SceneArt = Partial<Record<string, Artwork>>;
 
 /** Sound ids active in a preset, in library order. */
 export function presetSoundIds(preset: Preset): string[] {
@@ -74,9 +107,11 @@ const setting: Record<string, string> = {
   wind: 'desert-moon', 'brown-noise': 'deep-rest', 'white-noise': 'deep-rest', 'pink-noise': 'desert-moon',
 };
 
-/** Restore an explicit scene, with a sound-based fallback for older mixes. */
-export function artworkFor(artworkId?: string, lead?: string) {
-  return SCENES.find(s => s.preset.id === artworkId)
-    ?? SCENES.find(s => s.preset.id === 'builtin-' + setting[lead ?? ''])
+/** Restore a chosen cover, with a sound-based fallback for older mixes. */
+export function artworkFor(artworkId?: string, lead?: string): Artwork {
+  return MIX_COVERS.find(cover => cover.id === artworkId)
+    ?? ALTERNATE_ART.find(cover => cover.id === artworkId)
+    ?? SCENES.find(s => s.id === artworkId)
+    ?? SCENES.find(s => s.id === 'builtin-' + setting[lead ?? ''])
     ?? SCENES[0];
 }

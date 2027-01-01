@@ -87,7 +87,7 @@ changes:
 - **`index.html`** — the meta description, the Open Graph / Twitter card tags
   (absolute URLs; WhatsApp requires them), and one JSON-LD
   `schema.org/WebApplication` block (keep it to exactly one entity).
-- **`public/og-starlight-10.jpg`** — regenerate the 1200×630 social preview
+- **`public/og-starlight-13.jpg`** — regenerate the 1200×630 social preview
   from the Northern Lights artwork and local fonts with
   `node scripts/og-card/render-og-card.mjs`.
 - **`public/manifest.json` and `public/screenshots/`** — keep the install

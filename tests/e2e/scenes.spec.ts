@@ -306,3 +306,22 @@ test('scene effects follow playback and reduced motion', async ({ page }) => {
   await page.locator('.mp-play').tap();
   await expect(effect).toHaveCount(0);
 });
+
+test('scene names stay upright and window rain stays in the painting', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const title = page.locator('#feature-title');
+  await expect(title).toHaveText('Northern Lights');
+  await expect(title).toHaveCSS('font-style', 'normal');
+  await expect(title.locator('em, i')).toHaveCount(0);
+  for (const name of ['Window Seat', 'Fan & Rain']) {
+    await page.getByRole('button', { name: 'Play scene ' + name, exact: true }).click();
+    await expect(title).toHaveText(name);
+    await expect(page.locator('.backdrop img[data-art]')).toHaveAttribute('src', /curled-up|fan-rain/);
+    await expect(page.locator('.mp-play')).toHaveAccessibleName('Pause');
+    await expect(page.locator('.backdrop .atmosphere')).toHaveCount(0);
+    await page.locator('.expand-art').click();
+    await expect(page.locator('.drift-sky')).toBeVisible();
+    await expect(page.locator('.drift-sky .atmosphere')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+  }
+});

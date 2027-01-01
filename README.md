@@ -20,9 +20,10 @@ The repository is `SleepSounds`. Earlier releases were called *drift away*.
   Rain, Water, Wind and Cozy. During playback, swipe between scenes to
   crossfade at the same master volume. A paused scene stays paused.
   Adjusting a layer protects your mix from accidental swipes. Each scene has an
-  original AI-generated landscape with a separate composition for phones.
-  Northern Lights also has a taller painting for the bedside clock. The
-  WebP illustrations work offline.
+  original AI-generated painting framed for wide screens and phones. Open
+  **Now playing → Change artwork** on Northern Lights, Starfall, Snowfall,
+  Rainfall or Ocean Night to switch between two paintings. The choice is
+  remembered separately for each scene.
 - **17 sounds.** Rain, Fire, Fan, Thunder, Windy Forest, Ocean, Wind,
   Underwater, White Noise, Pink Noise, Brown Noise, Train, Airplane, Wind
   Chimes, Ticking Clock, Stream and Shower. Older saved mixes can still
@@ -37,7 +38,8 @@ The repository is `SleepSounds`. Earlier releases were called *drift away*.
   Hold and drag a library card or use its keyboard grip to change the order.
 - **Saved scenes and mixes.** Tap the heart to save a scene. Give a custom
   mix a name to keep its settings and artwork. Use the pencil on a saved
-  mix to rename it or choose another cover. The last session returns paused.
+  mix to rename it or choose another cover. All 25 paintings work offline,
+  including four exclusive mix covers. The last session returns paused.
 - **Sleep timer.** Choose a preset or set 1–480 minutes before or during
   playback. The countdown pauses with the mix. Audio fades over the final
   90 seconds, or over the full minute for a one-minute timer.
@@ -102,7 +104,7 @@ npm run dev        # http://localhost:5173
 ├── android/                # offline Android host and SDK build script
 ├── index.html              # shell, SEO/social meta, JSON-LD, install-prompt capture
 ├── public/
-│   ├── og-starlight-10.jpg  # social preview
+│   ├── og-starlight-13.jpg  # social preview
 │   ├── sw.js               # service worker (precache manifest injected at build)
 │   ├── worklets/           # live AudioWorklet generators (rain, thunder, …)
 │   ├── fonts/ · fonts-v4.css  # self-hosted Newsreader and Manrope

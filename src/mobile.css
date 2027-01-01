@@ -1,7 +1,6 @@
 .mp-info, .mp-save span, .scene-expand svg { display: none; }
 
-/* The wide and portrait layouts use different paintings. All thumbnails
-   are miniature versions of the portraits, framed above the fold. */
+/* Small cards use the phone framing, with the subject above the label. */
 .scene-item .scene-cover, .mix-card .scene-cover, .mp-body img {
   object-position: center 23%;
 }
@@ -9,6 +8,7 @@
 @media (max-width: 920px) and (orientation: portrait) {
   .backdrop img { object-position: center 46%; }
   .backdrop[data-landscape] img { object-position: 56% 40%; }
+  .feature .backdrop img:is([src*="ocean-night"], [src*="fan-rain"], [src*="curled-up"]) { object-position: center 16%; }
   .backdrop::after, .backdrop:not([data-landscape])::after, .backdrop[data-landscape]::after {
     background: linear-gradient(180deg, #030a1bc9, #04122c19 16%, transparent 34%,
       #02102724 49%, #06142b99 59%, #08142ad9 75%, var(--bg) 99%);
@@ -153,8 +153,6 @@
   .feature .backdrop img { object-position: center 31%; }
   .feature .backdrop img[src*="northern-lights"] { object-position: 56% 40%; }
   .feature .backdrop img[src*="rainfall"] { object-position: center 47%; }
-  .feature .backdrop img[src*="curled-up"],
-  .feature .backdrop img[src*="fan-rain"] { object-position: center 57%; }
   .feature .backdrop::after, .feature .backdrop[data-landscape]::after {
     background: linear-gradient(180deg,#02091d9e,transparent 18%,transparent 41%,
       #07132b33 50%,#0411289e 60%,#071329d6 75%,var(--bg) 99%);
@@ -285,7 +283,7 @@
   .app .feature, .app:not(.has-player) .feature { min-height: 61svh; padding-top: calc(max(192px,32svh) + env(safe-area-inset-top)); }
   .feature { --disc: 60px; --side: 45px; }
   .feature .backdrop img:not([src*="northern-lights"]) { object-position: center 57%; }
-  .feature .backdrop img:is([src*="desert-moon"], [src*="ocean-night"]) { object-position: center 6%; }
+  .feature .backdrop img:is([src*="desert-moon"], [src*="ocean-night"], [src*="fan-rain"], [src*="curled-up"]) { object-position: center 14%; }
   .feature .backdrop img[src*="evening-porch"] { object-position: center 29%; }
   .feature .scene-picker { margin-top: 2px; }
   .app.has-player .feature-controls { margin-bottom: calc(var(--caption) + 2px); }

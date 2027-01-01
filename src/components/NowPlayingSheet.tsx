@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AudioLines, ChevronDown, Pause, Play, X } from 'lucide-react';
 import type { Sound, SoundState } from '../types';
+import type { Artwork } from '../lib/scenes';
 import { haptic } from '../lib/haptics';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import MixControls from './MixControls';
@@ -15,7 +16,9 @@ interface NowPlayingSheetProps {
   open: boolean;
   onClose: () => void;
   title: string;
-  cover: string;
+  artwork: Artwork;
+  otherPainting?: Artwork;
+  onChangeArtwork: () => void;
   activeSounds: Sound[];
   soundState: Record<string, SoundState>;
   isPlaying: boolean;
@@ -31,7 +34,7 @@ interface NowPlayingSheetProps {
   onTimerClear: () => void;
   onClearMix: () => void;
   onDrift: () => void;
-  onSave: (name: string) => void;
+  onSave: (name: string, artworkId: string) => void;
   onAddSound: () => void;
   /** Open straight into the save-name field — used when the user taps save on
    *  the mini player rather than opening the sheet to browse. */
@@ -61,7 +64,7 @@ export default function NowPlayingSheet({
   open,
   onClose,
   title,
-  cover,
+  artwork, otherPainting, onChangeArtwork,
   activeSounds,
   soundState,
   isPlaying,
@@ -91,6 +94,11 @@ export default function NowPlayingSheet({
   const dragRef = useRef<DragState | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const closeTimer = useRef<number>();
+  // Undefined follows the opening intent. Null leaves the save editor and
+  // returns to the mixer, even on entry directly from the player's Save button.
+  const [draft, setDraft] = useState<Artwork | null>();
+  const draftCover = draft === undefined ? (startSaving ? artwork : null) : draft;
+  const cover = draftCover ?? artwork;
 
   useFocusTrap(sheetRef, open);
 
@@ -128,7 +136,10 @@ export default function NowPlayingSheet({
   }, [onClose]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setDraft(undefined);
+      return;
+    }
     // The save field can already have taken focus on mount.
     const sheet = sheetRef.current;
     const restore = startSaving && sheet?.contains(document.activeElement)
@@ -227,20 +238,28 @@ export default function NowPlayingSheet({
       <div ref={backdropRef} className="sheet-backdrop" onClick={() => requestClose()} aria-hidden="true" />
       <div ref={sheetRef} className="sheet" role="dialog" aria-modal="true" aria-label="Now playing">
         <div
-          className="sheet-grip"
+          className={`sheet-grip${draftCover ? ' saving' : otherPainting ? ' switchable' : ''}`}
           onPointerDown={onGripDown}
           onPointerMove={onGripMove}
           onPointerUp={onGripEnd}
           onPointerCancel={onGripEnd}
           onLostPointerCapture={onGripEnd}
         >
-          <img alt="" draggable={false} src={cover} className="sheet-art" />
+          <img alt="" draggable={false} src={cover.bedside ?? cover.portrait} className="sheet-art" />
           <div className="sheet-handle" aria-hidden="true" />
+          {otherPainting && !draftCover && (
+            <button type="button" className="sheet-art-switch" aria-label={`Change artwork for ${title}`}
+              title={otherPainting.sceneId ? 'Use alternate painting' : 'Use standard painting'}
+              onClick={onChangeArtwork}>
+              <img alt="" draggable={false} src={otherPainting.thumbnail} />
+              Change artwork
+            </button>
+          )}
           <div className="sheet-head">
             <div className="sheet-head-text">
               <span className="sheet-eyebrow">
                 <AudioLines size={16} aria-hidden="true" />
-                {isPlaying ? 'Now playing' : 'Paused'}
+                {draftCover ? 'Save mix' : isPlaying ? 'Now playing' : 'Paused'}
               </span>
               <h2 className="sheet-title" title={title}>{title}</h2>
             </div>
@@ -283,8 +302,10 @@ export default function NowPlayingSheet({
           onClearMix={handleClearMix}
           onDrift={onDrift}
           onSave={onSave}
+          artwork={cover}
+          onPickCover={setDraft}
           onAddSound={onAddSound}
-          startSaving={startSaving}
+          saving={!!draftCover}
           mutedIds={mutedIds}
           soloIds={soloIds}
           onToggleMute={onToggleMute}

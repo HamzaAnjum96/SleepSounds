@@ -17,21 +17,21 @@
   "prefer_related_applications": false,
   "screenshots": [
     {
-      "src": "./screenshots/starlight-10-desktop.jpg",
+      "src": "./screenshots/starlight-13-desktop.jpg",
       "sizes": "1366x850",
       "type": "image/jpeg",
       "form_factor": "wide",
       "label": "Play a soundscape or start a custom mix"
     },
     {
-      "src": "./screenshots/starlight-10-home.jpg",
+      "src": "./screenshots/starlight-13-home.jpg",
       "sizes": "1170x2532",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Start a soundscape under the northern lights"
     },
     {
-      "src": "./screenshots/starlight-10-sheet.jpg",
+      "src": "./screenshots/starlight-13-sheet.jpg",
       "sizes": "1170x2532",
       "type": "image/jpeg",
       "form_factor": "narrow",
