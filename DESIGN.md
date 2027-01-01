@@ -1,5 +1,60 @@
 # Design
 
+## Starlight 0.7.0
+
+**Start with the place.** Northern Lights fills the opening view. Each of the
+sixteen scenes pairs a sound mix with an original AI-generated landscape.
+Use scenery and inanimate objects throughout. Keep people and animals out
+of the artwork, interface icons, screenshots and previews.
+
+**Frame the scene for each screen.** Keep the focal point clear of the title
+and playback controls. Every scene in `src/art/` has a wide image,
+a `-phone.webp` composition for portrait screens up to 920 px and a
+`-sm.webp` thumbnail. Northern Lights uses a square composition for the
+phone banner to keep the cabin just above the title. Use its taller
+`-bedside.webp` variant behind the clock and in the mixer header. Retain the
+current image until the next one has decoded. Changing a preview never
+starts playback. Keep the six preview buttons stationary during selection.
+
+**Motion and colour.** Leave the landscape still. In playback only, use
+small highlights matched to each painting. Pause them when offscreen and
+honour reduced motion. Draw the transport accent from the current sky.
+In the expanded gallery, position the text along the dark edge of each
+panorama. Keep the full image behind the play target.
+
+**Keep playback in reach.** On portrait phones, keep play and pause at
+the same coordinates. Leave room below them for either scene previews or
+playback status and Save mix. A heart saves the featured scene. The sleep
+timer can be set before playback. The same player opens from the bottom
+on narrow screens and in a centred dialog on wider screens. Keep keyboard
+focus in the dialog until it closes.
+
+**Colour and type.** Use deep navy `#091322` under the artwork and pale mint
+`#bdf5e5` for emphasis. Newsreader sets titles and Manrope carries labels,
+controls and reading text. Both variable fonts load from `public/fonts-v4.css`.
+The crescent with two glints in `src/components/BrandMark.tsx` is the source
+for the favicon, launcher and media icons. Run `node scripts/render-icons.mjs`
+after a geometry change.
+
+**Drift mode.** Keep the clock below the main subject on narrow screens
+and to the left on wide screens. Show the listener's local date and time.
+After five seconds, hide the controls and let the next tap reveal them.
+In Dark clock mode, only the low-brightness time and date remain.
+
+**Check at night.** Verify contrast on the brightest crop, readable text at
+200% zoom, visible keyboard focus, clear play and pause states and reduced
+motion. Scene art stays still between changes. The page and player styles
+live in `src/index.css`, `src/mobile.css` and `src/components/*.css`.
+
+## Historical reference through 0.2.0
+
+<details>
+<summary>Earlier layouts, tokens, motion, design decisions and measurements</summary>
+
+These notes describe earlier releases. The animated sky, moon parallax,
+desktop side panel, former typefaces and previous artwork have been retired.
+Use the section above and the current stylesheets for new work.
+
 The visual system for **starlight**, a calm, nocturnal, premium sleep-sound mixer.
 Tokens defined in `src/index.css` (`:root`) are the single source of truth;
 every component consumes tokens, never raw values. Tailwind is present only for
@@ -47,8 +102,8 @@ not against `--bg`; see the Text table below for why that distinction matters.
 |---|---|---|---|
 | `--text-primary` | `#dfe3ed` | 13.7:1 | Body, sound names |
 | `--text-bright` | `#e8eef8` | ~15:1 | Active sound name |
-| `--text-secondary` | `#98a1ba` | 6.8:1 | Labels, readouts, secondary controls |
-| `--text-dim` | `#848da7` | 5.3:1 | De-emphasized marks, meta counts |
+| `--text-secondary` | `#aeb9d0` | 8.9:1 | Labels, readouts, secondary controls |
+| `--text-dim` | `#96a3be` | 6.9:1 | De-emphasized marks, meta counts |
 
 **Ratios are measured against `--surface-hover`, not `--bg`.** That is the
 lightest surface these tiers actually render on, and it is the number that
@@ -61,9 +116,7 @@ footer, category counts, hints). All four tiers now clear AA for normal text
 Two scoped overrides keep that promise where the canvas changes:
 
 - `html.samsung-browser` lifts `--bg` to `#0d1626` to survive Samsung
-  Internet's dark-mode pass. That lighter canvas costs contrast, so the ink is
-  re-lifted alongside it (`#a3abc2` / `#9099b2`) rather than left to scrape the
-  floor at 3.74:1.
+  Internet's dark-mode pass. Both updated ink values still clear AA.
 - `prefers-contrast: more` raises both tiers again (`#b9c0d2` / `#a2aac0`),
   staying clear of the new baseline.
 
@@ -107,14 +160,14 @@ the dev sound-editor readouts. Never more than these three.
 
 ### Scale
 A deliberately compact product scale, with Cormorant italic carrying the brand
-moments: the wordmark, the greeting, section headings (22px), scene and mix
+moments: the wordmark, section headings (26px), scene and mix
 names, the sheet title, and the drift-mode clock.
 
 | Token | Size | Role |
 |---|---|---|
-| `--fs-display` | `clamp(2.4rem, 7vw, 3.2rem)` | Wordmark |
-| (serif) | 22px | Section headings, sheet title |
-| (serif) | 15–18px | Scene/mix names, mini-player title, greeting |
+| `--fs-display` | `clamp(2.85rem, 7vw, 3.5rem)` | Wordmark |
+| (serif) | 22–26px | Section headings, sheet title |
+| (serif) | 15–24px | Scene/mix names, mini-player title |
 | `--fs-lead` | `0.8125rem` (13px) | Footer line, emphasis |
 | `--fs-body` | `0.75rem` (12px) | Sound names, inputs, list rows, and every sentence someone reads: scene moods, notes, the player subtitle |
 | `--fs-control` | `0.6875rem` (11px) | Chips, buttons, numeric readouts (percentages, the timer value) |
@@ -142,9 +195,7 @@ card ✕, the M/S layer toggles.
 
 Because text scales, **containers that hold text must not be fixed-height.**
 The scene and saved-mix cards use `min-height` and let a stretch flex row
-equalise them, and the scene mood carries no line clamp: capping it at two
-16px lines meant a larger text size silently ate the end of most scene
-descriptions rather than giving them room.
+equalise them. The scene browser lets the full description wrap.
 
 Tracking: `--tracking-eyebrow` (0.2em) on all uppercase labels;
 `--tracking-wordmark` (0.06em) on the wordmark.
@@ -187,9 +238,8 @@ so the language doesn't drift back toward capsules.
 The floating surfaces (mini player, now-playing sheet, toast, cookie notice)
 share one frosted material: a translucent tint over `backdrop-filter: blur()
 saturate(1.2)`, a light-catching `inset 0 1px 0` top hairline, and a soft drop
-shadow. The scene and mix cards are glass by tint alone (their colour gradient,
-a top-left sheen and the same hairline, with no blur), so they read as tinted
-glass rather than flat tiles without blurring the sky behind a whole shelf.
+shadow. Saved mixes use tinted glass. The scene covers use a dark gradient
+behind their captions to keep the text readable over bright skies.
 
 **Write `-webkit-backdrop-filter` before `backdrop-filter`.** Vite 8 minifies
 with Lightning CSS, which treats a property and its `-webkit-` twin as one
@@ -216,14 +266,8 @@ JS `--moon-scroll` handler as the fallback.
 makes transitions instant, holds the moon and starfield still (no drift, no
 parallax), and freezes the equaliser as a static mark so "playing" still reads.
 
-**Unprompted motion has to earn its keep, and then stop.** The scenes shelf
-winks once on load to teach that it scrolls sideways. It used to do that on
-every load, which re-taught a nightly user the same lesson in the dark forever;
-it now stops for good the first time they handle the shelf themselves (a
-pointer, wheel or key gesture on the row, remembered in
-`drift-scenes-explored`). A teaching animation that keeps playing after the
-lesson has landed is just motion, and this app spends none of that on someone
-trying to fall asleep.
+**The scene shelf stays still.** A visible “see all” control expands it in
+place. The shelf also responds to scrolling and keyboard focus.
 
 ## Z-index
 
@@ -246,17 +290,13 @@ the library) plus three layers above it:
   mode and saving the mix. Glass panel, dialog semantics, Esc/backdrop closes.
 - **Drift mode** (`DriftMode.tsx`): the fullscreen night surface (see below).
 
-**Scenes** are the ten built-in presets presented as gradient-art cards in a
-snap-scrolling shelf (`scenes.ts` holds the mood line + CSS-generated art per
-scene). Card art follows one rule to stay clean: **a warm hue is a concentrated
-core in its own corner, never a wide wash, and the base wash is a cool ink.**
-Dark gold spread thin over the night-blue reads as brown, and where it meets a
-cool glow the two cancel to grey; that is what made Curled Up and Evening Porch
-look muddy (OKLCH chroma 0.011–0.013 against 0.018–0.032 on the clean cards).
-Saved-mix tints (`mixArt`) apply the same rule to their two layer hues. The
-scene card's name is anchored under the icon row with the layer count pinned
-to the bottom, so names line up across a row however the moods wrap. Tapping plays instantly; tapping the playing scene pauses. A hand-edit
-of the mix clears the scene badge so it never lies. **Your mixes** are saved
+**Scenes** are the ten built-in presets. `scripts/draw-scenes.mjs` draws
+original, seeded illustrations offline. Keep the focal point in the upper
+two thirds so a caption can sit over the ink at the bottom. A play symbol
+becomes a pause symbol on the active scene. Its layer count changes to the
+playback state. On desktop the spotlight also lists the individual sounds.
+
+**Your mixes** are saved
 presets as warm-bordered glass cards, each tinted by a gradient derived from
 its own layers' category hues, with the layer icons, a serif name, layer
 count, the dot-equaliser playing mark, and delete. Both shelves dissolve at
@@ -271,14 +311,12 @@ Shared interactive vocabulary:
   warm on active. The recurring control primitive: **if it can be pressed, it
   wears this.** Uppercase `--fs-eyebrow` text means "static label" and nothing
   else, so a control never has to be told apart from the label beside it.
-  Category filters size to their content and wrap; they are never stretched to
-  share a row, which pushed their count badge outside their own border on a
-  small phone and marooned their label on a wide screen. A filter's count badge
-  is drawn only when that family has something playing.
+  Category filters use even rows on phones, changing the icon to the number
+  of active layers when a family is in the mix.
 - **Card** — sound tile: category-tinted icon (a quiet trace of the family hue
   even at rest), name, dot↔equaliser indicator, reveal-on-active
   volume slider, optional editor handle. `--r-xl`, `--surface`, accent glow when
-  active. Two-column grid.
+  active. Two columns on most phones, up to four on wider screens.
 - **Toast** — `.toast`: one calm snackbar carrying the undo for destructive
   actions. Deliberately *not* a live region (the app's own status region
   already speaks the change; making the toast live announced everything
@@ -297,7 +335,7 @@ Shared interactive vocabulary:
 - **Play control** — 48px circular accent button; pulses while playing. When a
   sleep timer is set, a warm 1.5px progress ring around it empties clockwise.
 - **Mix controls** — the shared control body (`MixControls.tsx`): active layers
-  with per-sound sliders, master volume, the sleep timer (presets, +30m/+1h,
+  with per-sound sliders, master volume, the sleep timer (presets, custom minutes, +30m/+1h,
   fade note), and the drift / save actions. Rendered inside the mobile
   now-playing **sheet** and the desktop **side panel**, so the two never drift
   apart. The mini player carries a bookmark **save** entry that opens straight
@@ -348,12 +386,12 @@ white on white, the active card was a 3.5% wash apart from a resting one, and
 slider tracks (drawn on pseudo-element backgrounds) disappeared entirely. Each
 is restated in system colours (`Highlight`, `CanvasText`, `Canvas`), so which
 sounds are playing, and where every slider sits, stay readable. When adding
-anything whose meaning rides on a fill or an accent, extend that block too. A first-run whisper above the grid teaches the mixer in one
+anything whose meaning rides on a fill or an accent, extend that block too. A first-run hint beneath the wordmark teaches the mixer in one
 line, then never returns.
 
 ## Layout
 
-Mobile-first, single column, `max-width: 520px`, centered, full-height scroll
+Mobile-first, single column, `max-width: 840px`, centered, full-height scroll
 region with hidden scrollbars. Header (wordmark + time-of-day greeting) →
 scenes shelf → your mixes → the library (category filter + sound grid) →
 footer; the mini player floats above the bottom edge when a mix is active, and
@@ -367,7 +405,7 @@ left, a persistent **side panel** on the right that holds the mix controls in
 place instead of the slide-up sheet. The mini player and now-playing sheet stand
 down on desktop; the panel and the sheet render the **same `MixControls`** body
 (layers, master, sleep timer, drift, save), so the two surfaces never drift
-apart. When nothing is playing the panel shows a calm idle line.
+apart. With no mix loaded the panel offers a featured scene, its ingredients and a play button.
 
 ## Sound engine
 
@@ -489,7 +527,7 @@ The monochrome is a `grayscale(1)` filter on the document element, set from a
 `dev-mono` class. It goes on `<html>` rather than into the React tree because
 the things that need desaturating include every fixed layer painted outside the
 shell — starfield, aurora, moon, mini player, sheets, drift mode, toast — and
-the inline gradient art on the scene and saved-mix cards, which no token
+the artwork on the scene and saved-mix cards, which no token
 override could reach. The transition lives on `html` rather than inside
 `.dev-mono` so the fade is symmetric, grey on the way in and colour on the way
 out, for the same reason the moon's crescent is a real child rather than a
@@ -567,9 +605,6 @@ was wrong before:
   until the column index is mirrored.
 - **Keyboard reorder.** Left/right are physical keys against a logical order,
   so the arrow that moves a card back is the right one under RTL.
-- **The scenes-shelf wink.** `scrollLeft` runs negative under RTL, so a hard
-  `+56` shoved the shelf into its already-visible edge.
-
 Both the mirrored layout and the mirrored drop geometry are gated by e2e tests.
 
 User-supplied text (saved mix names) is wrapped in `<bdi>`: a name in the
@@ -625,3 +660,5 @@ Three fixed layers behind the shell: the `bg-layer` gradients, the **aurora**
 (two transform-animated drifts of indigo/violet/teal at ≤0.10 alpha, 90s loop),
 and the living starfield canvas. The moon floats above them. Everything stills
 under reduced motion.
+
+</details>

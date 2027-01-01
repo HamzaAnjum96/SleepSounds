@@ -2,118 +2,116 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#080c14" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#091322" />
     <meta name="color-scheme" content="dark" />
-    <!-- Already a tuned dark page; don't let Dark Reader re-invert it (same
-         guard the app shell carries). -->
     <meta name="darkreader-lock" />
-    <meta name="description" content="starlight's privacy policy and terms: no accounts, no analytics, no tracking — all sound is generated on your device and nothing leaves it." />
-    <title>starlight — privacy & terms</title>
+    <meta name="referrer" content="no-referrer" />
+    <title>Privacy policy · Starlight</title>
+    <meta name="description" content="See what Starlight saves on your device, how web hosting works and how to clear your data in a browser or the Android app." />
     <link rel="canonical" href="https://starlight.rest/privacy.html" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./fonts.css" />
-    <style>
-      /* These mirror the app's text tokens in src/index.css. They drifted once
-         already: --muted was #5e657c, which put the eyebrow under the page
-         title at 3.38:1 — a serious contrast failure that survived because
-         this page keeps its own palette and sat outside the a11y gate. It is
-         covered by that gate now; keep these in step with the app's ramp. */
-      :root {
-        color-scheme: dark;
-        --bg:#080c14; --ink:#dfe3ed; --dim:#98a1ba; --muted:#848da7; --accent:#7ba7e8;
-        --line:rgba(255,255,255,.08);
-        --display:'Cormorant', Georgia, serif;
-        --body:'Inter', system-ui, sans-serif;
-      }
-      * { box-sizing: border-box; }
-      body {
-        margin: 0; background: var(--bg); color: var(--ink);
-        font-family: var(--body); font-weight: 300;
-        line-height: 1.7; -webkit-font-smoothing: antialiased;
-        padding: max(env(safe-area-inset-top), 48px) 24px calc(env(safe-area-inset-bottom) + 64px);
-      }
-      main { max-width: 620px; margin: 0 auto; }
-      .brand {
-        font-family: var(--display); font-style: italic; font-weight: 300;
-        font-size: clamp(3rem, 12vw, 3.6rem); letter-spacing: .06em; line-height: 1;
-        color: var(--ink); margin: 0 0 6px;
-      }
-      .sub { font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin: 0 0 44px; }
-      h2 { font-family: var(--body); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); font-weight: 400; margin: 40px 0 10px; }
-      p, li { color: #c3c9d8; font-size: 15px; font-weight: 300; }
-      a { color: var(--accent); text-underline-offset: 3px; }
-      ul { padding-left: 20px; }
-      li { margin-bottom: 6px; }
-      .back {
-        font-family: var(--display); font-style: italic; display: inline-block;
-        margin-top: 52px; font-size: 17px; letter-spacing: .04em; color: var(--dim); text-decoration: none;
-        border-top: 1px solid var(--line); padding-top: 22px;
-      }
-      .back:hover { color: var(--ink); }
-    </style>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Starlight" />
+    <meta property="og:title" content="Privacy policy · Starlight" />
+    <meta property="og:description" content="See what Starlight saves on your device, how web hosting works and how to clear your data in a browser or the Android app." />
+    <meta property="og:url" content="https://starlight.rest/privacy.html" />
+    <meta property="og:image" content="https://starlight.rest/og-starlight-10.jpg" />
+    <meta property="og:image:secure_url" content="https://starlight.rest/og-starlight-10.jpg" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Starlight over a mountain lake beneath the northern lights" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Privacy policy · Starlight" />
+    <meta name="twitter:description" content="See what Starlight saves on your device, how web hosting works and how to clear your data in a browser or the Android app." />
+    <meta name="twitter:image" content="https://starlight.rest/og-starlight-10.jpg" />
+    <meta name="twitter:image:alt" content="Starlight over a mountain lake beneath the northern lights" />
+    <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="./favicon.ico?v=10" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg?v=10" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=10" />
+    <link rel="stylesheet" href="./fonts-v4.css" />
+    <link rel="stylesheet" href="./legal.css" />
   </head>
   <body>
-    <main>
-      <h1 class="brand">starlight</h1>
-      <p class="sub">privacy &amp; terms</p>
-
-      <h2>The short version</h2>
-      <p>
-        starlight is a sound mixer that runs entirely in your browser. It has no
-        accounts, no servers of its own, and no analytics or tracking. It does
-        not collect, store, or transmit any personal information. We never see
-        how you use it.
-      </p>
-
-      <h2>What stays on your device</h2>
-      <ul>
-        <li>The mixes you save (presets) and the current state of the app are
-          stored in your browser's local storage, on your device only. They
-          are never uploaded. Clearing your browser data removes them.</li>
-        <li>All sounds are generated inside the app. Nothing is streamed or
-          downloaded from an audio service.</li>
-      </ul>
-
-      <h2>Third parties</h2>
-      <p>
-        There are none. starlight serves everything it needs, including its
-        fonts and icons, from its own files. It makes no third-party requests,
-        so no outside service receives your IP address or any request from the
-        app. Once the page has loaded, it runs entirely offline.
-      </p>
-      <p>
-        If you install starlight from an app store, that store applies its own
-        privacy terms to the download and to your device, separate from this
-        policy.
-      </p>
-
-      <h2>Children</h2>
-      <p>
-        starlight is suitable for all ages and collects nothing from anyone,
-        including children.
-      </p>
-
-      <h2>Terms of use</h2>
-      <ul>
-        <li>starlight is provided as-is, for relaxation, focus, and sleep, without
-          warranties of any kind.</li>
-        <li>starlight is not a medical device and does not provide medical advice.
-          It is not a treatment for any sleep, hearing, or health condition. If
-          you have concerns about your sleep or health, speak with a qualified
-          professional.</li>
-        <li>Please keep the volume at a comfortable level. Prolonged listening
-          at high volume can harm your hearing.</li>
-      </ul>
-
-      <h2>Changes</h2>
-      <p>
-        If this policy changes, the updated version will appear here. Because
-        starlight keeps no contact information, material changes will simply be
-        reflected on this page.
-      </p>
-
-      <a class="back" href="./">← back to starlight</a>
+    <a class="skip" href="#article">Skip to content</a>
+    <header class="masthead">
+      <div class="frame">
+        <div class="bar">
+          <a class="home" href="./" aria-label="Starlight home">
+            <svg viewBox="0 0 40 40" width="36" height="36" fill="currentColor" aria-hidden="true">
+              <path d="M16.5 2.46A18.3 18.3 0 1 0 37.47 23.43A15.45 15.45 0 1 1 16.5 2.46Z" />
+              <path d="M24.3 0.8C25.35 7.7 26.7 9.8 33.1 11.3C26.7 12.8 25.35 14.9 24.3 21.8C23.25 14.9 21.9 12.8 15.5 11.3C21.9 9.8 23.25 7.7 24.3 0.8Z" />
+              <path d="M35 12.7C35.6 15.65 36.05 16.3 39.2 17.2C36.05 18.1 35.6 18.75 35 21.7C34.4 18.75 33.95 18.1 30.8 17.2C33.95 16.3 34.4 15.65 35 12.7Z" />
+            </svg>
+            <span>Starlight</span>
+          </a>
+          <nav class="tabs" aria-label="Legal">
+            <a href="./privacy.html" aria-current="page">Privacy</a>
+            <a href="./terms.html">Terms</a>
+          </nav>
+        </div>
+        <div class="intro">
+          <h1 class="brand">Privacy policy</h1>
+          <p>Your mixes stay on your device. Starlight plays without an account, ads or tracking.</p>
+        </div>
+      </div>
+    </header>
+    <main class="frame">
+      <div class="contents">
+        <nav aria-label="On this page">
+          <p>On this page</p>
+          <a href="#saved">Saved data</a>
+          <a href="#delete">Clearing your data</a>
+          <a href="#web">Website hosting</a>
+          <a href="#playback">Device controls</a>
+          <a href="#questions">Questions</a>
+        </nav>
+        <span class="updated">Updated <time datetime="2027-01-01">1 January 2027</time></span>
+      </div>
+      <div class="copy" id="article" tabindex="-1">
+        <section id="saved">
+          <h2>What stays on your device</h2>
+          <p>Starlight generates sounds on your device. It never needs your microphone or a streaming service.</p>
+          <p>The mixer uses local storage to remember your saved scenes, custom mix names, covers, sound levels and tuning. It also keeps the last session so you can pick up where you left off.</p>
+          <p>Other preferences include the order of your sounds, the sleep-safe setting and which notices you’ve dismissed. The browser uses temporary session storage to prevent repeated reloads during updates.</p>
+          <p>The website and the Android app keep separate copies. Starlight has no cloud backup or sync. Anyone using the same unlocked browser profile or app can see what you’ve saved.</p>
+        </section>
+        <section id="delete">
+          <h2>How to clear your data</h2>
+          <dl>
+            <dt>A single mix or scene</dt>
+            <dd>Open <strong>Saved</strong> and use the trash button beside the mix, or tap the filled heart on a scene to remove it from your favorites.</dd>
+            <dt>Website or installed web app</dt>
+            <dd>Close Starlight, then clear site data for <strong>starlight.rest</strong> in your browser’s settings. This also removes the cached files used offline. Removing the home screen shortcut alone may leave site data in place.</dd>
+            <dt>Android APK</dt>
+            <dd>In Android settings, open <strong>Apps → Starlight → Storage</strong> and choose <strong>Clear storage</strong> or <strong>Clear data</strong>. Uninstalling the APK also removes its local data.</dd>
+          </dl>
+          <p>Starlight keeps saved data until you remove it or the browser or device clears it. Once cleared, Starlight can’t restore it.</p>
+        </section>
+        <section id="web">
+          <h2>When you visit the website</h2>
+          <p>GitHub Pages hosts starlight.rest. Your browser requests the app, fonts, artwork and updates from the site. These requests include your IP address and may include browser details and the page address, including a scene identifier if you follow a scene link.</p>
+          <p>GitHub logs visitor IP addresses for security. Its <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a> explains how it handles this information. Starlight does not send your saved mixes to the host or use analytics, advertising cookies or tracking pixels.</p>
+          <p>Once the browser has cached the app, you can play sounds offline. Your browser may check for updates when you reconnect.</p>
+        </section>
+        <section id="playback">
+          <h2>Playback and device controls</h2>
+          <p>The Android APK includes its own files and requests no internet permission. It uses a foreground media service to keep sounds playing in the background. If you open an external link, Android uses a separate browser.</p>
+          <p>Your device may show the active sound names in media controls or on the lock screen. While playing, a browser tab can also show the name of your mix. Drift mode can keep the screen awake.</p>
+        </section>
+        <section id="questions">
+          <h2>Changes and questions</h2>
+          <p>When this policy changes, we’ll update this page and the date above. You can ask a question in <a href="https://github.com/HamzaAnjum96/SleepSounds/issues">Starlight’s GitHub issues</a>. Posts are public, so leave out personal details.</p>
+        </section>
+      </div>
     </main>
+    <footer>
+      <div class="frame">
+        <a href="./"><span aria-hidden="true">←</span> Back to Starlight</a>
+        <a href="./terms.html">Terms of use <span aria-hidden="true">→</span></a>
+      </div>
+    </footer>
   </body>
 </html>

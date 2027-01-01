@@ -1,63 +1,70 @@
 {
   "id": "./",
-  "name": "starlight — sleep sounds",
-  "short_name": "starlight",
-  "description": "Blend soothing layers to relax, focus, or drift to sleep.",
+  "name": "Starlight — Sleep sounds",
+  "short_name": "Starlight",
+  "description": "Mix 17 offline sleep sounds, explore 16 illustrated scenes and set a custom sleep timer.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
-  "background_color": "#080c14",
-  "theme_color": "#080c14",
-  "orientation": "portrait",
-  "categories": ["lifestyle", "health", "music"],
+  "background_color": "#091322",
+  "theme_color": "#091322",
+  "orientation": "any",
+  "categories": ["lifestyle", "health", "entertainment"],
   "launch_handler": { "client_mode": "navigate-existing" },
   "prefer_related_applications": false,
   "screenshots": [
     {
-      "src": "./screenshots/home.png",
-      "sizes": "1080x2340",
-      "type": "image/png",
-      "form_factor": "narrow",
-      "label": "Blend rain, fire, ocean and more under a living night sky"
+      "src": "./screenshots/starlight-10-desktop.jpg",
+      "sizes": "1366x850",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Play a soundscape or start a custom mix"
     },
     {
-      "src": "./screenshots/sheet.png",
-      "sizes": "1080x2340",
-      "type": "image/png",
+      "src": "./screenshots/starlight-10-home.jpg",
+      "sizes": "1170x2532",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Start a soundscape under the northern lights"
+    },
+    {
+      "src": "./screenshots/starlight-10-sheet.jpg",
+      "sizes": "1170x2532",
+      "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Shape the mix and set a sleep timer that fades you out"
     }
   ],
   "icons": [
     {
-      "src": "./icon.svg",
+      "src": "./icon.svg?v=10",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "./icon-192.png",
+      "src": "./icon-192.png?v=10",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-512.png",
+      "src": "./icon-512.png?v=10",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-192.png",
+      "src": "./icon-192.png?v=10",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "./icon-512.png",
+      "src": "./icon-512.png?v=10",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -67,17 +74,17 @@
     {
       "name": "Rainfall",
       "url": "./?scene=builtin-rainfall",
-      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "./icon-192.png?v=10", "sizes": "192x192" }]
     },
     {
       "name": "Fireside",
       "url": "./?scene=builtin-fireside",
-      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "./icon-192.png?v=10", "sizes": "192x192" }]
     },
     {
       "name": "Deep Rest",
       "url": "./?scene=builtin-deep-rest",
-      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "./icon-192.png?v=10", "sizes": "192x192" }]
     }
   ]
 }

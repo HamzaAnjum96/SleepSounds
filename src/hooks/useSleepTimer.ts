@@ -7,9 +7,11 @@ const FADE_WINDOW_S = 90;
  *  (1) with no timer or while still outside the final window, easing toward 0
  *  over the last `FADE_WINDOW_S` seconds. Returning 1 above the window is what
  *  restores full volume when a timer is *extended* back out of the fade. */
-export function windDownFade(secondsLeft: number | null): number {
-  if (secondsLeft !== null && secondsLeft <= FADE_WINDOW_S) {
-    return Math.pow(Math.max(0, secondsLeft) / FADE_WINDOW_S, 1.4);
+export function windDownFade(secondsLeft: number | null, timerTotal: number | null = null): number {
+  // A one-minute custom timer should start at the user's chosen volume.
+  const fadeWindow = Math.min(FADE_WINDOW_S, timerTotal ?? FADE_WINDOW_S);
+  if (secondsLeft !== null && secondsLeft <= fadeWindow) {
+    return Math.pow(Math.max(0, secondsLeft) / fadeWindow, 1.4);
   }
   return 1;
 }
@@ -43,9 +45,8 @@ export interface SleepTimer {
   timerTotal: number | null;
   /** 0→1 dimming of the night sky over the final five minutes. */
   skyDim: number;
-  /** Toggle a timer of `secs`: sets it, or clears it if that duration is already
-   *  the running timer. */
-  toggle: (secs: number) => void;
+  /** Set a timer, restarting from the full duration even if it hasn't changed. */
+  select: (secs: number) => void;
   /** Add `secs` to a running timer (or start one of that length). */
   extend: (secs: number) => void;
   /** Clear any running timer. `silent` skips the announcement — used when the
@@ -128,25 +129,17 @@ export function useSleepTimer({ isPlaying, setMasterFade, onExpire, announce }: 
   // unconditionally (not just inside the window) means extending a timer mid-fade
   // restores full level instead of leaving the mix stuck quiet.
   useEffect(() => {
-    setMasterFade(windDownFade(secondsLeft));
-  }, [secondsLeft, setMasterFade]);
+    setMasterFade(windDownFade(secondsLeft, timerTotal));
+  }, [secondsLeft, timerTotal, setMasterFade]);
 
-  const toggle = useCallback((secs: number) => {
-    // Tapping the running duration again turns the timer off.
-    if (timerTotal === secs && secondsLeft !== null) {
-      deadlineRef.current = null;
-      setSecondsLeft(null);
-      setTimerTotal(null);
-      announce('sleep timer off');
-    } else {
-      setSecondsLeft(secs);
-      setTimerTotal(secs);
-      // Set the live deadline now if playing — the play/pause effect won't re-run
-      // when only the duration changes on an already-running timer.
-      deadlineRef.current = isPlayingRef.current ? Date.now() + secs * 1000 : null;
-      announce(`sleep timer set for ${humanizeSecs(secs)}`);
-    }
-  }, [timerTotal, secondsLeft, announce]);
+  const select = useCallback((secs: number) => {
+    setSecondsLeft(secs);
+    setTimerTotal(secs);
+    // Set the live deadline now if playing — the play/pause effect won't re-run
+    // when only the duration changes on an already-running timer.
+    deadlineRef.current = isPlayingRef.current ? Date.now() + secs * 1000 : null;
+    announce(`sleep timer set for ${humanizeSecs(secs)}`);
+  }, [announce]);
 
   const extend = useCallback((secs: number) => {
     setSecondsLeft((s) => (s !== null ? s + secs : secs));
@@ -169,8 +162,9 @@ export function useSleepTimer({ isPlaying, setMasterFade, onExpire, announce }: 
     if (had && !silent) announce('sleep timer off');
   }, [announce]);
 
-  // The sky settles with the mix over the last five minutes of the timer.
-  const skyDim = secondsLeft !== null ? Math.max(0, Math.min(1, 1 - secondsLeft / 300)) : 0;
+  // Let shorter timers start with the normal sky, too.
+  const dimWindow = Math.min(300, timerTotal ?? 300);
+  const skyDim = secondsLeft !== null ? Math.max(0, Math.min(1, 1 - secondsLeft / dimWindow)) : 0;
 
-  return { secondsLeft, timerTotal, skyDim, toggle, extend, clear };
+  return { secondsLeft, timerTotal, skyDim, select, extend, clear };
 }

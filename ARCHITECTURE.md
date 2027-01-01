@@ -5,7 +5,7 @@ How **starlight** is put together. This complements the file map in
 here we cover the runtime: how a tap becomes sound, how the audio graph is
 staged, how playback survives backgrounding and interruptions, how state is
 persisted, and how the app updates itself. No backend is involved — everything
-runs in the browser.
+runs in the browser or a local Android WebView.
 
 ## The shape of it
 
@@ -28,20 +28,62 @@ tuning). The audio engine owns *sound* (nodes, elements, scheduling) and is
 deliberately framework-free so it can be reasoned about and tested on its own.
 `useAudioMixer` is the seam between them.
 
+## Scenes and player
+
+`src/data.ts` defines 16 built-in presets. The default, Northern Lights,
+keeps the `builtin-moonlit-lake` ID and the original mix of waves, forest and
+wind so existing favourites still work.
+
+`src/lib/scenes.ts` pairs each preset with its description and artwork.
+`import.meta.glob` gives Vite the WebP files in `src/art/` at build time.
+Use the URLs Vite returns for each file, since the production filenames
+include independent content hashes. `Landscape.tsx` uses thumbnails for the
+shelf and switches between portrait and wide artwork for every scene.
+The expanded gallery uses the wide compositions. Its filters read enabled
+sound IDs from presets. When stepping between scenes, App checks the
+selected preset against each live layer's tuning and volume. The transport
+keeps its master volume, sleep timer and play state.
+The mixer and Drift mode take the optional taller bedside image when
+available. The service worker precaches all variants and the APK bundles them.
+
+`NowPlayingSheet.tsx` and `MixControls.tsx` serve both phone and desktop.
+The timer can be set while idle. `useSleepTimer` runs the deadline only
+during playback, so a pause also pauses the countdown.
+
 ## Sound sources
 
-Every library sound resolves to one `MixerSource` (`audio/sources.ts`):
+The library exposes 17 sounds. `HIDDEN_SOUND_IDS` filters four older sounds
+out of browsing while keeping their generators and identifiers available
+to existing mixes. Each layer resolves to a `MixerSource` in `audio/sources.ts`.
 
 - **`CrossfadeAudio`** — a pair of `<audio>` elements playing a procedurally
   rendered WAV loop, equal-power crossfaded near the loop seam so the 32-second
-  loop never clicks. Used directly for the WAV-only sounds (fan, ocean, noise…).
-- **`WorkletSource`** — a live `AudioWorkletProcessor` (rain, fire, thunder,
-  birdsong, windy forest) whose parameters are automated at k-rate, so the
-  editor's sliders/variants change the sound in real time.
+  loop can repeat smoothly. Both elements are reused. Web Audio schedules
+  equal-power gain ramps on its audio clock, with a volume fallback for direct
+  media playback. A retune starts its replacement before fading out the old
+  loop. The library uses this path directly for Fan, Airplane, Train,
+  Wind Chimes and Ticking Clock.
+- **`WorkletSource`** uses a live `AudioWorkletProcessor` for Rain, Fire,
+  Thunder, Windy Forest, Ocean, Stream, Wind, Shower, Underwater and white,
+  pink and brown noise. The editor uses k-rate automation for live changes.
 - **`WorkletWithFallback`** — a worklet primary with a `CrossfadeAudio` of the
   pre-rendered WAV as a safety net. If the worklet module can't load (old
   browser, blocked module script) the source fails over seamlessly. This is why
-  every worklet sound also has a generator in `generators.ts`.
+  every worklet sound also has a generator in `generators.ts`. The wrapper
+  retains custom tuning and renders a replacement when a slider changes.
+  Discarding a stale render releases its URL without touching the playing deck.
+
+Vite bundles three precached audio modules from `src/audio`. The five
+water and wind voices in `ambient.ts` and three noise colours use
+`registerVoice.ts` to expose three controls per voice. Fire uses a separate
+processor for its wider set of parameters. All nine keep their filter state
+across render blocks, fade over 25 ms on transport changes and skip synthesis
+once silent. Their WAV paths use the same synthesis code at 32 kHz with a
+seeded random source. These voices and Rain keep their calibrated levels
+during encoding. Other loop generators use peak normalisation.
+
+See the [noise and rain measurements](docs/research/starlight-08-audio.md)
+and [water, wind and fire checks](docs/research/starlight-09-audio.md).
 
 A source's first `play()` can wait seconds — on the generator module, the
 render, or the worklet module. Every source therefore keeps a *play intent*
@@ -56,10 +98,9 @@ play rather than at startup. Renders are seeded (a stable PRNG keyed on sound id
 + params), so the same inputs always produce byte-identical audio — which is
 what makes the generators snapshot-testable.
 
-Adding a sound touches seven files in a fixed order (generator → library →
-editor model → layer meta → icons → subset font → tests); the full checklist,
-with the synthesis rules and the verification recipe, is
-[`docs/ADDING-A-SOUND.md`](docs/ADDING-A-SOUND.md).
+Adding a sound involves the generator, library, editor model, layer metadata,
+shared SVG icon and tests. See [`docs/ADDING-A-SOUND.md`](docs/ADDING-A-SOUND.md)
+for the synthesis rules and verification steps.
 
 ## The master bus
 
@@ -79,9 +120,13 @@ together; it's recomputed whenever the active set changes.
 `hooks/useAudioMixer.ts` holds `soundState` (per-sound enabled/volume/tuning),
 `masterVolume`, the wind-down `masterFade`, and mute/solo. It:
 
-- fades layers in/out (`doFadeIn`/`doFadeOut`) so nothing starts or stops
-  abruptly — long-lived fade closures read mute/solo through refs, so a mute
-  mid-fade sticks;
+- delegates fades to `audio/layerFader.ts`. Each layer multiplies the independent
+  start and stop envelope by its current slider, master, timer and mute level.
+  A delayed start respects edits made while loading. Muted and zero-volume
+  neighbours are excluded from masking. On scene changes, shared sources
+  keep playing. Departing layers hold for up to 1.8 seconds until the first
+  audible replacement starts, then crossfade over 950 ms. Pause and stop
+  cancel outstanding holds and fades.
 - re-asserts worklet params on every (re)start (worklet params persist on the
   node across plays), and debounces WAV regeneration when a slider is dragged;
 - tracks what each WAV-only layer's loop was rendered with (`ensureRendered`).
@@ -115,11 +160,25 @@ apps. Two mechanisms (`lib/backgroundAudio.ts` + `audio/graph.ts`):
 
 ## State & persistence
 
-`storage/` wraps `localStorage` behind **migrations** (`storage/migrations.ts`)
-that never throw and never trust the input: unknown sound ids are dropped,
-volumes clamped, names/ids/timestamps backfilled. So a corrupt or
-older-shaped store can never break startup. Two things persist: the saved-mixes
-list and the "resume your night" last session (debounced writes).
+`storage/migrations.ts` validates local data, drops unknown sound IDs,
+clamps volumes and fills in missing names, IDs and timestamps. Saved
+scenes, custom mixes, the last session and library order stay on the device.
+The heart stores built-in scene IDs in `starlight-saved-scenes`. App startup
+checks these IDs against the scene list. Saved mixes and the last session
+store an optional `artworkId` separately from the playback preset. Missing or
+retired IDs fall back to the leading sound. Last-session writes are debounced
+and flush when the document hides or leaves. The APK and browser have
+separate storage.
+
+## Android
+
+`android/build.sh` packages the verified web output with a small SDK-only Java
+host. It serves assets through a local HTTPS origin. Only this origin with a
+complete host can select `platform/androidBridge.ts`. The bridge reports the
+layer names and transport state to an Android media playback service and
+keeps the display awake in drift mode. Play, pause and stop commands return to
+the same React handlers used on the web. The APK skips web installation and
+service worker updates. See [Android setup and limitations](android/README.md).
 
 ## PWA & self-update
 
@@ -132,31 +191,25 @@ mix.
 
 Navigations are network-first with the cache as the offline fallback. Only a
 navigation to the app itself refreshes the cached shell (`./`); any other page
-(the privacy page) is cached under its own path, and error responses are never
+(including the privacy policy and terms) is cached under its own path, and error responses are never
 cached — otherwise whichever page was opened last online would become the app
 on the next offline launch.
 
-**Cache correctness for stable-named assets.** Vite content-hashes JS/CSS, but
-everything under `public/` ships with a stable name — the fonts, the icon
-subset, and *all the audio worklets*. Two mechanisms make in-place edits to
-those reach installed clients: the SW build id is a hash over every precached
-file's **bytes** (not just names), so any byte-level change installs a fresh
-cache; and the install step precaches with `cache: 'reload'` requests, so those
-fetches bypass the HTTP cache rather than re-caching stale bytes. (The 8.3.0
-release demonstrated the failure mode: a re-subset icon font under an unchanged
-name never reached installed clients.)
+**Cache freshness.** Vite hashes the filenames for JS, CSS and scene artwork.
+Fonts, app icons and audio worklets under `public/` keep stable names. The
+service worker build ID includes the name and contents of every precached
+file, so editing any file triggers a fresh cache. Installation uses
+`cache: 'reload'` to bypass stale HTTP cache entries.
 
 ## Fonts & icons
 
-Type (Inter, Cormorant) and icons (Material Symbols Rounded) are self-hosted
-woff2 subsets in `public/fonts/` — nothing is fetched from Google at runtime.
-The icon font is a **ligature font** (markup carries the icon's *name* as
-text), subset from ~510 KB down to ~7 KB by `scripts/subset-icons.py`, which
-resolves each name in its `ICONS` list through the font's ligature table and
-keeps only those glyphs. Any new glyph referenced in `src/` must be added to
-that list and the script re-run, or the icon renders as its raw name in text.
-The full process is documented in the script's docstring and in
-[CONTRIBUTING.md](CONTRIBUTING.md#icons-the-material-symbols-subset).
+`public/fonts-v4.css` loads the Newsreader and Manrope variable fonts from
+`public/fonts/`. Lucide and custom SVGs ship in the app bundle. The library,
+mixer, saved mixes and editor share the [sound icon map](CONTRIBUTING.md#icons)
+in `SoundCard.tsx`.
+
+`scripts/render-icons.mjs` reads the crescent and glints from `BrandMark.tsx`
+to produce the app's SVG and PNG icons and Android vector.
 
 ## Testing
 
@@ -176,10 +229,10 @@ The full process is documented in the script's docstring and in
   a slowed render, a rejected `play()`, a throwing `setItem`.
   `a11y.spec.ts` is an axe-core gate: no serious or critical violations on the
   main page, the now-playing sheet, an open sound editor, the mirrored (RTL)
-  layout, drift mode, the privacy page, or the desktop split layout — plus a
+  layout, drift mode, the legal pages, or the desktop layout — plus a
   keyboard walk proving focus stays trapped inside the open modals.
-- **Worklets aren't type-checked or unit-tested** (they load as classic scripts
-  in the audio thread), so changes to `public/worklets/*` are verified with Node
+- **Worklet tests.** TypeScript generators run in Vitest. Classic scripts
+  under `public/worklets/*` are verified with Node
   DSP probes that load the processor via `new Function(...)` and assert
   NaN-free / non-clipping output.
 

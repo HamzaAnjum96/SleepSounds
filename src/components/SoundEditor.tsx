@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { SOUND_EDITOR_MODELS, type SoundVariant } from './soundEditorDefs';
-import { SOUND_ICONS } from '../lib/soundIcons';
+import { AudioLines, ChevronDown, Play, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import { SOUND_GLYPHS } from './SoundCard';
 import { VariantMark, variantToken } from '../lib/variantIcons';
 import { sliderFill } from '../lib/sliderFill';
 import { formatPercent } from '../lib/format';
@@ -77,24 +78,64 @@ export default function SoundEditor({
     }) ?? null;
   }, [variants, values, resolve]);
 
+  // The editor is inserted after the entire row. Keyboard users should be
+  // able to reach it without first tabbing through all the adjacent cards.
+  const panel = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    trigger.current = document.querySelector(`[data-sound-id="${CSS.escape(soundId)}"] .card-editor-icon`);
+    if (trigger.current?.matches(':focus-visible')) panel.current?.focus();
+  }, [soundId]);
+
+  // The inline panel can open below the player's dock on a phone.
+  // Reveal the new controls with minimal movement, keeping focus on the
+  // tapped button. The app's scroll padding already accounts for the dock.
+  useEffect(() => {
+    if (!matchMedia('(max-width: 760px)').matches) return;
+    const target = expanded ? panel.current?.querySelector('.sb-row') : panel.current;
+    target?.scrollIntoView({
+      block: 'nearest',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }, [soundId, expanded]);
+
+  const close = useCallback(() => {
+    onClose?.();
+    trigger.current?.focus();
+  }, [onClose]);
+
+  useEffect(() => {
+    const root = panel.current;
+    if (!root || !onClose) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      close();
+    };
+    root.addEventListener('keydown', escape);
+    return () => root.removeEventListener('keydown', escape);
+  }, [close, onClose]);
+
   if (!soundType) return null;
   const title = soundType.label.toLowerCase();
-  // A lone group label would only repeat the panel's own eyebrow.
+  const Glyph = SOUND_GLYPHS[soundId] ?? AudioLines;
+  // Only label groups when the controls cover several aspects of a sound.
   const showGroupLabels = soundType.groups.length > 1;
   // Chip-only sounds never reveal sliders or the fine-tune disclosure.
   const variantsOnly = soundType.variantsOnly ?? false;
   const showSliders = !variantsOnly && (!variants || expanded);
 
   return (
-    <div className="sb-panel">
+    <div
+      className="sb-panel"
+      role="group"
+      aria-label={`${soundType.label} editor`}
+      tabIndex={-1}
+      ref={panel}
+    >
       <div className="sb-head">
-        <span className="material-symbols-rounded sb-icon" aria-hidden="true">
-          {SOUND_ICONS[soundId] ?? 'music_note'}
-        </span>
-        <div className="sb-head-text">
-          <span className="sb-eyebrow">shape the sound</span>
-          <span className="sb-title">{title}</span>
-        </div>
+        <Glyph className="sb-icon" size={27} strokeWidth={1.45} aria-hidden="true" />
+        <h3 className="sb-title">{soundType.label}</h3>
         {!active && onPlay && (
           <button
             type="button"
@@ -102,8 +143,8 @@ export default function SoundEditor({
             onClick={onPlay}
             aria-label={`Play ${title} to hear your changes`}
           >
-            <span className="material-symbols-rounded" aria-hidden="true">play_arrow</span>
-            play
+            <Play size={15} strokeWidth={1.7} fill="currentColor" aria-hidden="true" />
+            <span>Play</span>
           </button>
         )}
         <button
@@ -111,17 +152,19 @@ export default function SoundEditor({
           className="sb-icon-btn"
           onClick={() => applyValues(defaults)}
           aria-label={`Reset ${title} to its defaults`}
+          title="Reset to defaults"
         >
-          <span className="material-symbols-rounded">restart_alt</span>
+          <RotateCcw size={18} strokeWidth={1.7} aria-hidden="true" />
         </button>
         {onClose && (
           <button
             type="button"
             className="sb-icon-btn"
-            onClick={onClose}
+            onClick={close}
             aria-label={`Close ${title} editor`}
+            title="Close editor"
           >
-            <span className="material-symbols-rounded">close</span>
+            <X size={20} strokeWidth={1.7} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -140,7 +183,6 @@ export default function SoundEditor({
               <span className="sb-variant-label">{v.name}</span>
             </button>
           ))}
-          {!selected && <span className="sb-variant custom" aria-hidden="true">custom</span>}
         </div>
       )}
 
@@ -151,17 +193,15 @@ export default function SoundEditor({
           aria-expanded={expanded}
           onClick={() => setExpanded((e) => !e)}
         >
-          <span className="material-symbols-rounded sb-finetune-icon" aria-hidden="true">tune</span>
-          {/* Static label so the control is the same width open and closed; the
-              rotating caret and the accent "open" state carry the toggle, and
-              aria-expanded announces it to screen readers. */}
-          <span>fine-tune sliders</span>
-          <span className="material-symbols-rounded sb-finetune-caret" aria-hidden="true">keyboard_arrow_down</span>
+          <SlidersHorizontal size={16} strokeWidth={1.7} aria-hidden="true" />
+          <span>Fine-tune</span>
+          {!selected && <span className="sb-custom">Custom</span>}
+          <ChevronDown className="sb-finetune-caret" size={17} strokeWidth={1.7} aria-hidden="true" />
         </button>
       )}
 
       {showSliders && soundType.groups.map(group => (
-        <div key={group.label} className="sb-group">
+        <div key={group.label} className="sb-group" role="group" aria-label={group.label}>
           {showGroupLabels && <div className="sb-group-label">{group.label}</div>}
           <div className="sb-rows">
             {group.params.map(p => (
@@ -179,6 +219,7 @@ export default function SoundEditor({
                   value={values[p.key] ?? p.def}
                   style={sliderFill(values[p.key] ?? p.def, p.min, p.max)}
                   aria-label={p.label}
+                  aria-valuetext={asPercent(values[p.key] ?? p.def, p.min, p.max)}
                   onChange={e => handleChange(p.key, Number(e.target.value))}
                 />
               </div>

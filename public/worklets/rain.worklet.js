@@ -21,7 +21,7 @@
 //
 // Controls (k-rate): intensity (rate + bed level), heaviness (drop weight +
 // bed darkness), surface (hard↔soft: atom family/brightness + reflectivity),
-// swell (depth of a very slow rise-and-fall in intensity).
+// movement (gusts and clusters), bed, drops, space and metallic.
 
 const SR = sampleRate;
 const TWO_PI = Math.PI * 2;
@@ -70,7 +70,7 @@ class Drop {
     this.cEnv = 0; this.cDecay = 0; this.cAmt = 0;
   }
   trigger(opt) {
-    this.bp.bandpass(opt.freq, opt.q);
+    this.bp.bandpass(Math.min(opt.freq, SR * 0.45), opt.q);
     // reset filter memory so the burst starts clean
     this.bp.x1 = this.bp.x2 = this.bp.y1 = this.bp.y2 = 0;
     this.env = 0; this.attacking = true;
@@ -83,7 +83,7 @@ class Drop {
 
     this.ring = !!opt.ringFreq;
     if (this.ring) {
-      this.rPhase = 0; this.rInc = TWO_PI * opt.ringFreq / SR;
+      this.rPhase = 0; this.rInc = TWO_PI * Math.min(opt.ringFreq, SR * 0.45) / SR;
       this.rEnv = opt.ringAmt; this.rDecay = Math.exp(-1 / Math.max(1, opt.ringDecayS * SR));
       this.rAmt = 1;
     }
@@ -133,8 +133,8 @@ class Drop {
 // resonators — the `tone` control then trims the top so the bed can sit dark
 // and soft or open and airy.
 const BED_BANDS = [
-  { f: 430,  q: 0.45, base: 1.00, depth: 0.22 }, // low body — weight, not rumble
-  { f: 1400, q: 0.50, base: 0.95, depth: 0.34 }, // mid texture — the curtain
+  { f: 470,  q: 0.45, base: 0.83, depth: 0.22 }, // low body — weight, not rumble
+  { f: 1540, q: 0.50, base: 1.04, depth: 0.34 }, // mid texture — the curtain
   { f: 4200, q: 0.55, base: 0.55, depth: 0.42 }, // high detail — pitter-patter
   { f: 8200, q: 0.60, base: 0.20, depth: 0.45 }, // air/spray — used sparingly
 ];
@@ -172,7 +172,7 @@ class RainProcessor extends AudioWorkletProcessor {
 
   constructor() {
     super();
-    this.seed = 0x9e37 ^ 0x1234;
+    this.seed = Math.floor(Math.random() * 4294967296);
 
     // pink state (Paul Kellet economy) per channel
     this.pk = [new Float32Array(3), new Float32Array(3)];
@@ -182,7 +182,7 @@ class RainProcessor extends AudioWorkletProcessor {
     for (let ch = 0; ch < 2; ch++) {
       for (let b = 0; b < BED_BANDS.length; b++) {
         const filt = new Biquad();
-        filt.bandpass(BED_BANDS[b].f, BED_BANDS[b].q);
+        filt.bandpass(Math.min(BED_BANDS[b].f, SR * 0.45), BED_BANDS[b].q);
         this.bed[ch].push({ filt, g: 1, gt: 1 });
       }
     }
@@ -211,7 +211,7 @@ class RainProcessor extends AudioWorkletProcessor {
     // clusters: occasional bursts of nearby drops — the clumps real rain has
     this.nextCluster = 0;
     this.emitters = [];
-    for (let i = 0; i < 8; i++) this.emitters.push({ active: false, lane: 1, remaining: 0, gap: 0, gMin: 0, gMax: 0 });
+    for (let i = 0; i < 8; i++) this.emitters.push({ active: false, lane: 1, remaining: 0, gap: 0, gMin: 0, gMax: 0, pan: 0 });
 
     // ── short early reflections on the event bus (placement, not reverb) ──
     this.rbLen = Math.ceil(0.14 * SR) + 4;
@@ -226,11 +226,13 @@ class RainProcessor extends AudioWorkletProcessor {
     this.tapsL = [mk(0.0110, 0.55), mk(0.0190, 0.42), mk(0.0310, 0.32), mk(0.0470, 0.24), mk(0.0660, 0.17), mk(0.0890, 0.11)];
     this.tapsR = [mk(0.0131, 0.55), mk(0.0173, 0.42), mk(0.0291, 0.32), mk(0.0512, 0.24), mk(0.0631, 0.17), mk(0.0930, 0.11)];
 
-    // movement modulators
-    this.lfoSlow = Math.random() * TWO_PI;
-    this.lfoFast = Math.random() * TWO_PI;
-    // very slow intensity swell (the shower waxing and waning); ~90s period
-    this.swellPhase = Math.random() * TWO_PI;
+    // Each passing band of rain waxes and recedes at its own pace.
+    this.gustStart = 0;
+    this.gustTarget = this.rnd() * 2 - 1;
+    this.gustDuration = SR * (2 + this.rnd() * 5);
+    this.gustAge = 0;
+    this.sideBass = 0;
+    this.sideCoef = Math.exp(-TWO_PI * 360 / SR);
 
     this.level = 0; // running fade
     this.metallic = 0; // tin-roof ring amount, set per block from the param
@@ -259,6 +261,7 @@ class RainProcessor extends AudioWorkletProcessor {
     // clumps land mostly in the near/mid field where the ear notices them
     const r = this.rnd();
     e.lane = r < 0.35 ? 0 : r < 0.85 ? 1 : 2;
+    e.pan = (this.rnd() * 2 - 1) * 0.75;
     e.remaining = 2 + Math.floor(this.rnd() * (2 + intensity * 6 + heaviness * 2 + patter * 6)); // 2..~16
     e.gMin = Math.floor(0.006 * SR);
     e.gMax = Math.floor(0.040 * SR);
@@ -266,7 +269,7 @@ class RainProcessor extends AudioWorkletProcessor {
     e.active = true;
   }
 
-  spawn(lane, intensity, heaviness, surface) {
+  spawn(lane, heaviness, surface, emitter = null) {
     let v = null;
     for (let i = 0; i < this.voices.length; i++) if (!this.voices[i].active) { v = this.voices[i]; break; }
     if (!v) return;
@@ -281,10 +284,13 @@ class RainProcessor extends AudioWorkletProcessor {
     else kind = 'water';
 
     // near drops are louder, lower (heavier), and wider; far drops quiet/narrow.
-    const laneGain = lane === 0 ? 1.0 : lane === 1 ? 0.5 : 0.26;
-    const lanePan = lane === 0 ? (this.rnd() * 2 - 1) * 0.92
-      : lane === 1 ? (this.rnd() * 2 - 1) * 0.55
-        : (this.rnd() * 2 - 1) * 0.28;
+    // Drops off one branch land in a small area. Attenuate these groups
+    // slightly so a whole cluster can't turn into a single loud splash.
+    const laneGain = (lane === 0 ? 1 : lane === 1 ? 0.5 : 0.26)
+      * (0.73 + this.rnd() * 0.48) * (emitter ? 0.75 : 1);
+    const pan = this.rnd() * 2 - 1;
+    const lanePan = (emitter ? emitter.pan + pan * 0.2 : pan)
+      * (lane === 0 ? 0.92 : lane === 1 ? 0.55 : 0.28);
     const heavy = 0.6 + heaviness * 0.8;
     // soft surfaces sit darker and ring a touch longer (leaves, puddles damp
     // the top end); hard surfaces are brighter and snappier.
@@ -366,7 +372,6 @@ class RainProcessor extends AudioWorkletProcessor {
     //  movement → slow swell + drop clustering
     //  surface  → bed colour (soft surface dulls the curtain too)
     //  space    → stereo width (alongside the early reflections below)
-    const swell = movement * 0.4;
     const patter = 0.25 + movement * 0.6;
     const tone = Math.max(0, 0.75 - surface * 0.6);
     const width = 0.62 + space * 0.5;
@@ -377,13 +382,18 @@ class RainProcessor extends AudioWorkletProcessor {
       return true;
     }
 
-    // Slow swell: advance once per block and fold into the working intensity,
-    // so the drop rates and bed level breathe up and down together. Depth is
-    // gentle even near full swell so it reads as weather, not a volume pump.
-    this.swellPhase += (TWO_PI / (90 * SR)) * n;
-    if (this.swellPhase > TWO_PI) this.swellPhase -= TWO_PI;
-    const swellMod = 1 + swell * 0.85 * Math.sin(this.swellPhase);
-    const effIntensity = Math.min(1, Math.max(0, intensity * swellMod));
+    // Raised-cosine interpolation between irregular weather fronts avoids
+    // the metronomic two-second modulation of the old noise curtain.
+    this.gustAge += n;
+    if (this.gustAge >= this.gustDuration) {
+      this.gustAge -= this.gustDuration;
+      this.gustDuration = SR * (1.7 + 6.3 * this.rnd());
+      this.gustStart = this.gustTarget;
+      this.gustTarget = this.rnd() * 2 - 1;
+    }
+    const progress = 0.5 - 0.5 * Math.cos(Math.PI * this.gustAge / this.gustDuration);
+    const gust = this.gustStart + progress * (this.gustTarget - this.gustStart);
+    const effIntensity = Math.min(1, intensity * (1 + movement * 0.48 * gust));
 
     // background lane rates (events/sec), scaled by the swelled intensity. The
     // far lane carries the fine, quiet curtain; clusters add the near clumps.
@@ -410,7 +420,7 @@ class RainProcessor extends AudioWorkletProcessor {
     // metallic-leaning part of the curtain. They sit well down by default (a
     // soft, dark wash) and only open up with metallic — this, more than the
     // drops, is what made the whole shower read as rain on tin.
-    const sparkle = 0.42 + metallic * 0.72;
+    const sparkle = 0.65 + metallic * 0.49;
     this.mult[0] = (0.80 + heaviness * 0.70) * BED_BANDS[0].base * toneLo;
     this.mult[1] = 1.00 * BED_BANDS[1].base;
     this.mult[2] = (1.10 - heaviness * 0.55) * (0.70 + intensity * 0.45) * BED_BANDS[2].base * toneHi * sparkle;
@@ -418,7 +428,7 @@ class RainProcessor extends AudioWorkletProcessor {
     // Bed scales hard with intensity so it nearly clears out at intensity 0,
     // letting the discrete drops carry the low end of the range. The `bed`
     // control trims the whole curtain on top of that (1 = full, 0 = drops only).
-    const bedMaster = (0.12 + effIntensity * 0.55) * 0.25 * bed;
+    const bedMaster = (0.12 + effIntensity * 0.55) * 0.227 * bed;
 
     // advance each band's drifting gain target one bounded random-walk step
     for (let ch = 0; ch < 2; ch++) {
@@ -431,16 +441,16 @@ class RainProcessor extends AudioWorkletProcessor {
     }
 
     // Brightness ceiling on the drop bus: a one-pole lowpass that sits low by
-    // default (~2.4 kHz — soft rain on the ground) and opens toward ~9 kHz as
+    // default (~2.6 kHz — soft rain on the ground) and opens toward ~9 kHz as
     // metallic rises (the bright, sharp top of a tin roof). This is the hard
     // guarantee that the default never reads as tin even if a stray bright atom
     // slips through.
     const evCut = 2600 + this.metallic * 6500;
     const evLpA = Math.exp(-TWO_PI * evCut / SR);
 
-    // master lowpass cutoff: dark (~2.5 kHz) by default, wide open with metallic.
+    // master lowpass cutoff: dark (~4.6 kHz) by default, wide open with metallic.
     // Recompute coefficients only when it moves enough to matter.
-    const lpCut = 3800 + metallic * 8200;
+    const lpCut = Math.min(4580 + metallic * 7420, SR * 0.45);
     if (Math.abs(lpCut - this.masterLPcut) > 1) {
       this.masterLPcut = lpCut;
       this.masterLP_L.lowpass(lpCut, 0.707); this.masterLP_R.lowpass(lpCut, 0.707);
@@ -452,24 +462,22 @@ class RainProcessor extends AudioWorkletProcessor {
     // width as a mid/side blend on the final stereo image
     const widthAmt = width;
 
-    const lfoSlowInc = TWO_PI * 0.06 / SR;
-    const lfoFastInc = TWO_PI * 0.5 / SR;
     const levelTarget = running > 0.5 ? 1 : 0;
     const levelCoef = Math.exp(-1 / (0.05 * SR)); // ~50ms fade
 
     for (let i = 0; i < n; i++) {
       // ── schedule events ──────────────────────────────────────────
       // background drizzle
-      if (--this.nextNear <= 0) { this.spawn(0, intensity, heaviness, surface); this.nextNear = this.nextGap(nearRate); }
-      if (--this.nextMid <= 0) { this.spawn(1, intensity, heaviness, surface); this.nextMid = this.nextGap(midRate); }
-      if (--this.nextFar <= 0) { this.spawn(2, intensity, heaviness, surface); this.nextFar = this.nextGap(farRate); }
+      if (--this.nextNear <= 0) { this.spawn(0, heaviness, surface); this.nextNear = this.nextGap(nearRate); }
+      if (--this.nextMid <= 0) { this.spawn(1, heaviness, surface); this.nextMid = this.nextGap(midRate); }
+      if (--this.nextFar <= 0) { this.spawn(2, heaviness, surface); this.nextFar = this.nextGap(farRate); }
       // cluster onsets, then emit each active cluster's queued drops
       if (--this.nextCluster <= 0) { this.startCluster(intensity, heaviness, patter); this.nextCluster = this.nextGap(clusterRate); }
       for (let e = 0; e < this.emitters.length; e++) {
         const em = this.emitters[e];
         if (!em.active) continue;
         if (--em.gap <= 0) {
-          this.spawn(em.lane, intensity, heaviness, surface);
+          this.spawn(em.lane, heaviness, surface, em);
           if (--em.remaining <= 0) { em.active = false; }
           else {
             // right-skewed gap: mostly tight, occasionally a longer pause
@@ -478,11 +486,6 @@ class RainProcessor extends AudioWorkletProcessor {
           }
         }
       }
-
-      // movement modulation
-      this.lfoSlow += lfoSlowInc; if (this.lfoSlow > TWO_PI) this.lfoSlow -= TWO_PI;
-      this.lfoFast += lfoFastInc; if (this.lfoFast > TWO_PI) this.lfoFast -= TWO_PI;
-      const density = 0.82 + 0.18 * Math.sin(this.lfoSlow) + 0.05 * Math.sin(this.lfoFast);
 
       // ── multi-band bed ───────────────────────────────────────────
       const pink0 = this.pink(0), pink1 = this.pink(1);
@@ -494,16 +497,15 @@ class RainProcessor extends AudioWorkletProcessor {
         bedL += sl.filt.process(pink0) * sl.g * this.mult[b];
         bedR += sr.filt.process(pink1) * sr.g * this.mult[b];
       }
-      const bg = bedMaster * density;
-      bedL *= bg; bedR *= bg;
+      bedL *= bedMaster; bedR *= bedMaster;
 
       // ── events ───────────────────────────────────────────────────
       let evL = 0, evR = 0;
-      const noise = this.rnd() * 2 - 1;
+      // Independent excitations avoid coherent peaks when drops coincide.
       for (let vIdx = 0; vIdx < this.voices.length; vIdx++) {
         const v = this.voices[vIdx];
         if (!v.active) continue;
-        const s = v.sample(noise);
+        const s = v.sample(this.rnd() * 2 - 1);
         evL += s * v.panL; evR += s * v.panR;
       }
       // push the surface hits forward (and into the reflections below) by drops
@@ -534,8 +536,12 @@ class RainProcessor extends AudioWorkletProcessor {
       // stereo width as a mid/side blend on the summed shower
       let sumL = bedL + evL, sumR = bedR + evR;
       const mid = (sumL + sumR) * 0.5, side = (sumL - sumR) * 0.5 * widthAmt;
-      let outL = this.masterLP_L.process(this.masterHP_L.process(mid + side));
-      let outR = this.masterLP_R.process(this.masterHP_R.process(mid - side));
+      // Narrow the bed below 360 Hz, leaving a stable low centre and
+      // independent surface detail high up, even on headphones.
+      this.sideBass = side + (this.sideBass - side) * this.sideCoef;
+      const spread = side - this.sideBass * 0.76;
+      let outL = this.masterLP_L.process(this.masterHP_L.process(mid + spread));
+      let outR = this.masterLP_R.process(this.masterHP_R.process(mid - spread));
 
       // running fade
       this.level = levelTarget + (this.level - levelTarget) * levelCoef;

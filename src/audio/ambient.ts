@@ -1,0 +1,16 @@
+import { OceanVoice } from './ocean';
+import { ShowerVoice } from './shower';
+import { StreamVoice } from './stream';
+import { UnderwaterVoice } from './underwater';
+import { WindVoice } from './wind';
+
+// Both playback paths use the same order and units. Editor defaults are
+// checked in tests so the worklet needn't import the UI's preset catalog.
+export const ambient = {
+  ocean: { Voice: OceanVoice, keys: ['waveSize', 'foam', 'depth'], defaults: [.4, .28, .58] },
+  stream: { Voice: StreamVoice, keys: ['flow', 'sparkle', 'depth'], defaults: [.46, .22, .5] },
+  wind: { Voice: WindVoice, keys: ['gusts', 'whistle', 'tone'], defaults: [.35, .08, .4] },
+  underwater: { Voice: UnderwaterVoice, keys: ['depth', 'bubbles', 'current'], defaults: [.6, .4, .5] },
+  shower: { Voice: ShowerVoice, keys: ['pressure', 'steam', 'room'], defaults: [.6, .3, .5] },
+} as const;
+export type AmbientId = keyof typeof ambient;

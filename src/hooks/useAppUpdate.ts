@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { platform } from '../platform';
 import { version } from '../../package.json';
 
 /** Ask the controlling service worker which build it serves (null if there is
@@ -16,7 +17,7 @@ function serviceWorkerVersion(): Promise<string | null> {
 
 /**
  * Silent auto-update. The active service worker reports its build version; if
- * it differs from the running app, this session is behind. The app is small
+ * it is newer than the running app, this session is behind. The app is small
  * and fully cached, so it simply refreshes into the new version — but only at
  * a safe moment: foreground, online, and only while `idle` (no mix loaded), so
  * an update can never cut off a mix or reload behind a locked screen. At most
@@ -26,11 +27,16 @@ export function useAppUpdate(idle: boolean): void {
   const [updatePending, setUpdatePending] = useState(false);
 
   useEffect(() => {
-    if (!('serviceWorker' in navigator)) return;
+    if (platform.isNative || !('serviceWorker' in navigator)) return;
     let cancelled = false;
     const check = async () => {
       const v = await serviceWorkerVersion();
-      if (!cancelled && v && v !== version) setUpdatePending(true);
+      // The old controller often answers before its replacement has installed.
+      // Only a newer worker warrants a reload. A new page under an older
+      // controller already has the latest HTML and asset addresses.
+      if (!cancelled && v && /^\d+\.\d+\.\d+$/.test(v)) {
+        setUpdatePending(v.localeCompare(version, 'en', { numeric: true }) > 0);
+      }
     };
     void check();
     const onChange = () => { void check(); };

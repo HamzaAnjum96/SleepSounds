@@ -8,7 +8,6 @@ const SR = 32000;
 const SECS = 32;
 const N = SR * SECS;
 const EDGE_FADE_S = 0.02;
-const LOOP_BLEND_S = 1.2;
 
 // Seeded PRNG (mulberry32) so each generator render is deterministic: seed once
 // before a render and it reproduces exactly (consistent across reloads, and
@@ -62,9 +61,28 @@ function gen(f32: Float32Array, gain = 0.7): string {
   return makeWav(i16, SR);
 }
 
+/** A generator calibrated to a fixed output level must retain that level
+ *  in fallback mode, regardless of the tallest peak in one render. */
+export function encodeCalibrated(left: Float32Array, right?: Float32Array): string {
+  function pcm(samples: Float32Array) {
+    removeDc(samples);
+    applyEdgeFade(samples, Math.floor(SR * EDGE_FADE_S));
+    const result = new Int16Array(samples.length);
+    for (let i = 0; i < samples.length; i++) {
+      const x = samples[i] * 32767 + random() - random();
+      result[i] = Math.max(-32768, Math.min(32767, Math.round(x)));
+    }
+    return result;
+  }
+  return right ? makeWavStereo(pcm(left), pcm(right), SR) : makeWav(pcm(left), SR);
+}
+
 function normalizeForLoop(buf: Float32Array): void {
   removeDc(buf);
-  applyLoopBlend(buf, Math.floor(SR * LOOP_BLEND_S));
+  // CrossfadeAudio overlaps the two ends during playback. Copying a blend
+  // into *both* ends beforehand replaces samples either side of the middle
+  // with unrelated audio, creating two internal clicks every trip around.
+  // Leave the waveform intact apart from the short anti-click edge taper.
   applyEdgeFade(buf, Math.floor(SR * EDGE_FADE_S));
   softClip(buf, 1.12);
 }
@@ -201,25 +219,6 @@ function applyEdgeFade(buf: Float32Array, fadeSamples: number): void {
     const w = 0.5 - 0.5 * Math.cos(Math.PI * t);
     buf[i] *= w;
     buf[buf.length - 1 - i] *= w;
-  }
-}
-
-function applyLoopBlend(buf: Float32Array, blendSamples: number): void {
-  const n = Math.max(1, Math.min(blendSamples, Math.floor(buf.length / 3)));
-  for (let i = 0; i < n; i++) {
-    const t = i / n;
-    // Cosine equal-power crossfade: a² + b² = cos² + sin² = 1 (constant power).
-    // Unlike the previous sqrt curves (which have slope -0.5 at t=0), the cosine
-    // curves have zero slope at t=0, giving C¹ continuity at the blend boundary
-    // and eliminating the gain-rate kink that produced subtle amplitude modulation
-    // artefacts at the loop start/end edges.
-    const a = Math.cos(0.5 * Math.PI * t);  // 1 → 0, zero slope at t=0
-    const b = Math.sin(0.5 * Math.PI * t);  // 0 → 1, zero slope at t=0
-    const s = buf[i];
-    const e = buf[buf.length - n + i];
-    const blended = s * a + e * b;
-    buf[i] = blended;
-    buf[buf.length - n + i] = blended;
   }
 }
 

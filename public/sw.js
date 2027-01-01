@@ -27,25 +27,24 @@ self.addEventListener('message', (event) => {
   }
 });
 
-// Stable shell paths; the build injects the hashed assets, fonts and worklets.
+// Inject the same URLs that were fingerprinted at build time.
 const PRECACHE = [
-  './',
-  './manifest.json',
-  './privacy.html',
-  './favicon.svg',
-  './icon-192.png',
-  './icon-512.png',
-  './apple-touch-icon.png',
-  './fonts.css',
   /*__INJECT_ASSETS__*/
 ];
+
+// A same-origin module or font can carry an Origin header on reload that
+// was absent in addAll. A server sending Vary: Origin would make it miss
+// the offline cache. Only these build assets have invariant bytes.
+const STATIC_ASSETS = new Set(PRECACHE
+  .filter(path => /^\.\/(assets|fonts|worklets)\//.test(path))
+  .map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener('install', (event) => {
   // Atomic precache: addAll rejects if ANY file fails, so a flaky network can't
   // leave a half-filled cache. If it fails, this worker never activates and the
   // previous (working) version keeps serving — the app is never left broken.
   // `cache: 'reload'` bypasses the HTTP cache, so a new build always precaches
-  // fresh bytes — without it, stable-named files edited in place (fonts.css,
+  // fresh bytes — without it, stable-named files edited in place (fonts-v4.css,
   // the icon font, worklets) could be re-cached from a stale HTTP cache.
   event.waitUntil(
     caches.open(CACHE)
@@ -102,7 +101,7 @@ self.addEventListener('fetch', (event) => {
   // Same-origin assets: cache-first, then network (and cache what we fetch).
   if (url.origin === location.origin) {
     event.respondWith(
-      caches.match(req).then((hit) =>
+      caches.match(req, { cacheName: CACHE, ignoreVary: STATIC_ASSETS.has(url.href) }).then((hit) =>
         hit ||
         fetch(req).then((res) => {
           if (res && (res.ok || res.type === 'opaque')) {

@@ -178,12 +178,25 @@ test('a stale scene deep link falls through to resume', async ({ page }) => {
   await dismissNotice(page);
   await expect(page.locator('.mini-player')).toBeVisible();
   expect(page.url()).not.toContain('scene=');
+  await expect(page.locator('.feature h2')).toHaveText('Fireside');
+  await expect(page.locator('.backdrop img[data-art="builtin-fireside"]')).toBeAttached();
 
   // A valid id still plays its scene.
   await page.goto('./?scene=builtin-rainfall');
   await dismissNotice(page);
   await expect(page.locator('.mini-player')).toBeVisible();
 });
+
+// Raw pointer events use viewport coordinates. Keep the first rows below
+// the sticky header and away from the auto-scroll zones on either edge.
+async function positionLibrary(page: Page) {
+  await page.locator('.app').evaluate(async (app) => {
+    await document.fonts.ready;
+    const grid = app.querySelector('.sounds-grid')!;
+    app.scrollTop += grid.getBoundingClientRect().top - 160;
+  });
+  await expect(page.locator('.sounds-grid [data-sound-id="rain"]')).toBeInViewport({ ratio: 1 });
+}
 
 // [0.1.0] Hold-to-arrange: a long-press lifts a card, dragging drops it in a
 // new slot, and the arrangement persists. The keyboard path lives on each
@@ -194,6 +207,7 @@ test('a sound card can be dragged to a new position, and it persists', async ({ 
   expect(before[0]).toBe('Rain');
 
   // Long-press the first card (Rain), then drag onto the second (Fire).
+  await positionLibrary(page);
   const rain = page.locator('.sounds-grid [data-sound-id="rain"]');
   const fire = page.locator('.sounds-grid [data-sound-id="fire"]');
   const from = (await rain.boundingBox())!;
@@ -229,7 +243,7 @@ test('a sound card can be dragged to a new position, and it persists', async ({ 
 // the second slot.
 test('a card dropped in an RTL grid lands in the cell it covers', async ({ page }) => {
   await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
-  await page.waitForTimeout(200);
+  await positionLibrary(page);
 
   const names = () => page.locator('.sounds-grid .card-name').allInnerTexts();
   expect((await names())[0]).toBe('Rain');
@@ -261,12 +275,11 @@ test('a card dropped in an RTL grid lands in the cell it covers', async ({ page 
 // were the two ways the old pointer-based, row-major targeting overshot
 // right/down.
 test('a corner-grabbed card drops onto the cell it visibly covers', async ({ page }) => {
-  await page.waitForTimeout(1600);
+  await positionLibrary(page);
   const fire = (await page.locator('[data-sound-id="fire"]').boundingBox())!;
   const fan = (await page.locator('[data-sound-id="fan"]').boundingBox())!;
-  // Grab Fire by its top-right corner (a corner grab that keeps the pointer
-  // inside the viewport on the small device profile)…
-  const grab = { x: fire.x + fire.width - 12, y: fire.y + 12 };
+  // Grab Fire by a corner away from its editor button…
+  const grab = { x: fire.x + 16, y: fire.y + 16 };
   // …and put the card's visual centre on Fan's cell (next row, left column).
   const dx = (fan.x + fan.width / 2) - (fire.x + fire.width / 2);
   const dy = (fan.y + fan.height / 2) - (fire.y + fire.height / 2);
@@ -287,7 +300,7 @@ test('a corner-grabbed card drops onto the cell it visibly covers', async ({ pag
 // with a sound editor open must measure the post-close layout, not wipe cards
 // to coordinates from the stale one.
 test('displaced cards do not keep moving after the drop', async ({ page }) => {
-  await page.waitForTimeout(1600);
+  await positionLibrary(page);
   const rain = (await page.locator('[data-sound-id="rain"]').boundingBox())!;
   const fan = (await page.locator('[data-sound-id="fan"]').boundingBox())!;
   await page.mouse.move(rain.x + rain.width / 2, rain.y + rain.height / 2);
@@ -304,14 +317,7 @@ test('displaced cards do not keep moving after the drop', async ({ page }) => {
 });
 
 test('a drag that starts with an open editor uses the settled layout', async ({ page }) => {
-  await page.waitForTimeout(1600);
-  // Park the grid mid-screen first. Fan sits a row below Rain, and left where
-  // the page happens to put it, it fell inside the 44px bottom edge zone, where
-  // holding still correctly auto-scrolls the list away from the finger.
-  await page.locator('.app').evaluate((app) => {
-    const grid = app.querySelector('.sounds-grid') as HTMLElement;
-    app.scrollTop += grid.getBoundingClientRect().top - 160;
-  });
+  await positionLibrary(page);
   await page.locator('[data-sound-id="rain"] .card-editor-icon').click();
   await expect(page.locator('.sb-panel')).toBeVisible();
   const rain = (await page.locator('[data-sound-id="rain"]').boundingBox())!;
@@ -335,7 +341,7 @@ test('a drag that starts with an open editor uses the settled layout', async ({ 
 // is frozen inline on animationend, so a drop leaves every card at full
 // opacity.
 test('dropping a dragged card does not flash cards back in', async ({ page }) => {
-  await page.waitForTimeout(1600); // let the entrance reveal finish
+  await positionLibrary(page);
   const rain = (await page.locator('[data-sound-id="rain"]').boundingBox())!;
   const ocean = (await page.locator('[data-sound-id="ocean"]').boundingBox())!;
   await page.mouse.move(rain.x + rain.width / 2, rain.y + rain.height / 2);
@@ -372,6 +378,7 @@ test('a sound card can be reordered with the keyboard grip', async ({ page }) =>
 // character it was playing rather than reverting tuned layers to defaults.
 test('a resumed session keeps each layer\'s tuning', async ({ page }) => {
   // Fan & Rain shapes the rain layer (the scene's quieter "at a window" bed).
+  await page.locator('.scene-expand').click();
   await page.locator('.scene-card', { hasText: 'Fan & Rain' }).click();
   await expect(page.locator('.mini-player')).toBeVisible();
   await page.waitForTimeout(700); // let the debounced save land
@@ -383,8 +390,13 @@ test('a resumed session keeps each layer\'s tuning', async ({ page }) => {
   expect(Object.keys(rain.tuning).length).toBeGreaterThan(0);
 });
 
-/** Tune Ocean (a WAV-rendered sound) to Storm Surf from its editor. Returns
- *  once the editor shows the variant; the re-render lands shortly after. */
+// Exercise the actual fallback on a browser where the new ambient module
+// cannot load. Live editor changes are checked separately in ambient.spec.ts.
+function forceWavFallback() {
+  Object.defineProperty(AudioContext.prototype, 'audioWorklet', { get: () => undefined });
+}
+
+/** Tune Ocean to Storm Surf and wait until the editor shows the variant. */
 async function tuneOceanToStormSurf(page: Page) {
   const ocean = page.locator('[data-sound-id="ocean"]');
   await ocean.locator('.sound-card-toggle').click();
@@ -398,6 +410,7 @@ async function tuneOceanToStormSurf(page: Page) {
 // and then loading a scene that plays Ocean at its defaults used to replay the
 // hand-tuned loop, while the editor showed the scene's default character.
 test('a scene plays its own character, not a layer\'s earlier hand tuning', async ({ page }) => {
+  await page.evaluate(forceWavFallback);
   // Record the loop each layer element plays (the keep-alive is the only
   // looping element, so it is left out).
   await page.evaluate(() => {
@@ -422,8 +435,10 @@ test('a scene plays its own character, not a layer\'s earlier hand tuning', asyn
   const before = (await played()).length;
 
   await page.locator('.scene-card', { hasText: 'Ocean Night' }).click();
-  // Ocean, Wind and Night Insects all start.
-  await expect.poll(async () => (await played()).length - before, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+  // Ocean Night starts its two generated layers, Ocean and Wind.
+  await expect.poll(async () => (await played()).length - before, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+  await expect(page.locator('[data-sound-id="ocean"]')).toHaveClass(/playing/);
+  await expect(page.locator('[data-sound-id="wind"]')).toHaveClass(/playing/);
   expect((await played()).slice(before), 'the scene must not replay the hand-tuned loop').not.toContain(tuned);
 });
 
@@ -431,6 +446,7 @@ test('a scene plays its own character, not a layer\'s earlier hand tuning', asyn
 // re-render a hand-tuned WAV layer needs — the first tap played its default
 // loop — and left every resumed layer's editor showing the defaults.
 test('a resumed session replays a hand-tuned layer as tuned', async ({ page }) => {
+  await page.addInitScript(forceWavFallback);
   await page.addInitScript(() => {
     const w = window as unknown as { __renders: { soundId: string; params: Record<string, number> }[] };
     w.__renders = [];
@@ -568,7 +584,11 @@ test('the floating glass surfaces actually blur', async ({ page }) => {
   await page.locator('.scene-card').first().click();
   await expect(page.locator('.mini-player')).toBeVisible();
   const blur = (sel: string) => page.locator(sel).evaluate((el) => getComputedStyle(el).backdropFilter);
-  expect(await blur('.mini-player')).toContain('blur(');
+  // In portrait the transport sits directly on the painting and the
+  // mixer button provides the glass. The dock keeps a continuous surface.
+  expect(await blur('.mp-body')).toContain('blur(');
+  await page.locator('nav').getByText('Sounds').click();
+  await expect.poll(() => blur('.mini-player')).toContain('blur(');
   await page.locator('.mp-body').click();
   await expect(page.locator('.sheet')).toBeVisible();
   expect(await blur('.sheet')).toContain('blur(');
@@ -671,6 +691,7 @@ test('starting a sound normally shows no error', async ({ page }) => {
 // start the sound anyway — at full level, with its card off and no player on
 // screen to stop it. Slow every render down so the window is easy to hit.
 test('a sound switched off while it is still loading stays silent', async ({ page }) => {
+  await page.addInitScript(forceWavFallback);
   await page.addInitScript(() => {
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function postMessage(this: Worker, ...args: unknown[]) {
@@ -743,36 +764,35 @@ test('dev mode goes monochrome without moving anything', async ({ page }) => {
   expect(await colouredPixelShare(page), 'colour returns when toggled off').toBeGreaterThan(5);
 });
 
-// [0.1.24] The wordmark is sized off viewport WIDTH (7vw), so turning a phone
-// sideways grew it to its cap exactly when vertical space ran out: the header
-// took 39% of an 844x390 screen, and at 740x360 the first scene card was cut
-// off by the fold. Short viewports get a compressed header; assert the card
-// that used to be cut off now fits, and that the header stays a modest slice.
+// The first play control stays within reach even on a short landscape phone.
 test.describe('short viewport (landscape phone)', () => {
   test.use({ viewport: { width: 740, height: 360 } });
 
-  test('the header yields and the first scene card is not cut off', async ({ page }) => {
-    const header = page.locator('header');
-    const card = page.locator('.scene-card').first();
-    const h = (await header.boundingBox())!;
-    const c = (await card.boundingBox())!;
-
-    expect(h.height, 'header should not dominate a short viewport').toBeLessThan(360 * 0.3);
-    expect(c.y + c.height, 'first scene card must fit above the fold').toBeLessThanOrEqual(360);
+  test('the header leaves space for featured playback above the fold', async ({ page }) => {
+    const header = (await page.locator('header').boundingBox())!;
+    expect(header.height, 'header should not dominate a short viewport').toBeLessThan(360 * 0.3);
+    await expect(page.locator('.feature-play')).toBeInViewport({ ratio: 1 });
+    await page.locator('.feature-play').click();
+    await expect(page.locator('.mp-title')).toHaveText('Northern Lights');
   });
 });
 
-test.describe('desktop split layout', () => {
+test.describe('desktop player', () => {
   test.use({ viewport: { width: 1280, height: 860 }, isMobile: false, hasTouch: false });
 
-  test('a side panel controls the mix in place, with no mini player', async ({ page }) => {
-    await expect(page.locator('.side-panel')).toBeVisible();
+  test('the mini player opens a dismissible mixer for the selected scene', async ({ page }) => {
     await expect(page.locator('.mini-player')).toHaveCount(0);
-    // Playing fills the panel with the mix controls (no slide-up sheet).
-    await page.locator('.scene-card').first().click();
-    await expect(page.locator('.side-panel .layer-row').first()).toBeVisible();
-    await expect(page.locator('.side-panel .sheet-master')).toBeVisible();
-    await expect(page.locator('.sheet-root')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Play scene Rainfall' }).click();
+    await expect(page.locator('.mp-title')).toHaveText('Rainfall');
+    await page.locator('.mp-body').click();
+    const sheet = page.getByRole('dialog', { name: 'Now playing' });
+    await expect(sheet.locator('.sheet-title')).toHaveText('Rainfall');
+    await expect(sheet.locator('.layer-name')).toHaveText('Rain');
+    await expect(sheet.locator('.sheet-master')).toBeVisible();
+    await sheet.locator('.sheet-play').click();
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(page.locator('.mp-play')).toHaveAccessibleName('Play');
   });
 });
 
@@ -793,12 +813,12 @@ test('reading the privacy page does not replace the offline app', async ({ page,
   await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 10_000 }).catch(() => {});
   await page.reload();
   await page.goto('./privacy.html');
-  await expect(page).toHaveTitle(/privacy/);
+  await expect(page).toHaveTitle(/privacy/i);
   await context.setOffline(true);
   await page.goto('./');
   await expect(page.locator('.sounds-grid')).toBeVisible();
   // ...and the privacy page itself is still readable offline.
   await page.goto('./privacy.html');
-  await expect(page).toHaveTitle(/privacy/);
+  await expect(page).toHaveTitle(/privacy/i);
   await context.setOffline(false);
 });

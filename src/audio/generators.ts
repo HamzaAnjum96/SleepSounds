@@ -3,9 +3,35 @@
 // with new tuning params (used by the editor's WAV-backed sounds).
 
 import {
-  SR, N, gen, genStereo, decorrelateMono, lp1, hp1, bp2, smoothRandomLfo, rand, lockFreq, chance,
+  SR, N, encodeCalibrated, gen, genStereo, decorrelateMono, lp1, hp1, bp2, smoothRandomLfo, rand, lockFreq, chance,
   whiteNoise, brownNoise, pinkNoise, random, seedRandom, hashSeed,
 } from './dsp';
+
+import { renderFire } from './fire';
+import { ambient, type AmbientId } from './ambient';
+import { NoiseVoice, controls, defaults, type Colour } from './noise';
+
+// Fallback weather follows the same 128-frame clock as live playback.
+// Keep the absolute level and stereo image instead of peak-normalising
+// every time the user touches a control.
+function genAmbient(id: AmbientId, params: Record<string, number> = {}) {
+  const { Voice, keys, defaults } = ambient[id];
+  const [a, b, c] = keys.map((key, i) => params[key] ?? defaults[i]);
+  const voice = new Voice(SR, random);
+  const left = new Float32Array(N), right = new Float32Array(N);
+  for (let i = 0; i < N; i += 128) {
+    voice.render(left.subarray(i, i + 128), right.subarray(i, i + 128), a, b, c);
+  }
+  return encodeCalibrated(left, right);
+}
+
+function genNoise(colour: Colour, params: Record<string, number> = {}) {
+  const [a, b, c] = controls[colour].map((key, i) => params[key] ?? defaults[colour][i]);
+  const left = new Float32Array(N);
+  const right = colour === 'brown' ? left : new Float32Array(N);
+  new NoiseVoice(colour, SR, random).render(left, right, a, b, c);
+  return encodeCalibrated(left, left === right ? undefined : right);
+}
 
 function genForest(params?: Record<string, number>): string {
   const { leaves = 0.7, twigs: twigsParam = 0.35, breeze = 0.5 } = params ?? {};
@@ -44,67 +70,6 @@ function genForest(params?: Record<string, number>): string {
   const canopy = new Float32Array(N);
   for (let i = 0; i < N; i++) canopy[i] = buf[i] * leavesMix + twigsBuf[i] * (1 - leavesMix);
   return gen(canopy, 0.58);
-}
-
-function genWhite(params?: Record<string, number>): string {
-  const { brightness = 0.55, depth = 0.5, texture = 0.4 } = params ?? {};
-  const bodyLp = 4000 + brightness * 9200;
-  const bodyHp = 30 + (1 - depth) * 120;
-  const airMix = 0.08 + texture * 0.2;
-  const shimmerDepth = 0.06 + texture * 0.16;
-  // Softer white noise: band-limited and gently animated to reduce hiss fatigue.
-  const body = whiteNoise();
-  hp1(body, bodyHp);
-  lp1(body, bodyLp);
-  // A second, darker copy of the body crossfades in and out on a loop-closed
-  // walk: the spectrum itself breathes a little (never the level alone), so
-  // hours of it stay uneventful without going frozen.
-  const dark = new Float32Array(body);
-  lp1(dark, bodyLp * 0.45);
-  const tilt = smoothRandomLfo(0, 0.35, 4.0, 9.0);
-  for (let i = 0; i < N; i++) body[i] = body[i] * (1 - tilt[i]) + dark[i] * tilt[i];
-
-  const air = whiteNoise();
-  hp1(air, 2400);
-  lp1(air, 10800);
-
-  const drift = smoothRandomLfo(0.9, 1.1, 1.2, 3.8);
-  // The air band's movement is a loop-closed random walk — the previous fixed
-  // 0.065 Hz sine cycled audibly every ~15 s.
-  const shimmer = smoothRandomLfo(Math.max(0, 1 - shimmerDepth * 2), 1, 2.0, 6.0);
-  const mix = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    mix[i] = body[i] * (1 - airMix) * drift[i] + air[i] * airMix * shimmer[i];
-  }
-  const st = decorrelateMono(mix, 13);
-  return genStereo(st.left, st.right, 0.62);
-}
-
-function genBrown(params?: Record<string, number>): string {
-  const { depth = 0.7, rumble = 0.4, smoothness = 0.5 } = params ?? {};
-  const alpha = 0.994 + depth * 0.005;
-  const rumbleLpCut = 80 + rumble * 400;
-  const rumbleMix = rumble * 0.3;
-  const smoothLp = 200 + (1 - smoothness) * 2000;
-  const buf = new Float32Array(N);
-  let last = 0;
-  for (let i = 0; i < N; i++) {
-    last = alpha * last + (1 - alpha) * (random() * 2 - 1);
-    buf[i] = last;
-  }
-  // Second LP pass for rumble emphasis
-  const rumbleBuf = new Float32Array(buf);
-  lp1(rumbleBuf, rumbleLpCut);
-  for (let i = 0; i < N; i++) buf[i] = buf[i] * (1 - rumbleMix) + rumbleBuf[i] * rumbleMix;
-  // Smoothness LP
-  lp1(buf, smoothLp);
-  // A slow swell (loop-closed) so the floor rolls very gently instead of
-  // holding one frozen level for hours.
-  const swell = smoothRandomLfo(0.88, 1.08, 5.0, 11.0);
-  for (let i = 0; i < N; i++) buf[i] *= swell[i];
-  // Brown noise is almost all low end, which is non-directional — keep it mono
-  // (centred). Stereo width here only invites comb/phase artefacts.
-  return gen(buf, 0.65);
 }
 
 function genFan(params?: Record<string, number>): string {
@@ -200,475 +165,75 @@ function genFan(params?: Record<string, number>): string {
   return gen(mix, 0.65);
 }
 
-function genPink(params?: Record<string, number>): string {
-  const { warmth: warmthParam = 0.6, focus = 0.45, air = 0.4 } = params ?? {};
-  const warmthMix = 0.05 + warmthParam * 0.16;
-  const pinkHp = 20 + (1 - warmthParam) * 36;
-  const textureBpCenter = 1600 + focus * 1200;
-  const textureMix = 0.02 + focus * 0.06;
-  const pinkLp = 4000 + air * 4400;
-  // Smoother pink profile: trim subsonic rumble + tame top edge + add warm bed.
-  const pink = pinkNoise();
-  hp1(pink, pinkHp);
-  lp1(pink, pinkLp);
-  // The spectrum breathes slightly (loop-closed walk toward a darker copy) —
-  // stationary-forever noise reads as synthetic; this stays uneventful
-  // without freezing.
-  const darker = new Float32Array(pink);
-  lp1(darker, pinkLp * 0.4);
-  const tilt = smoothRandomLfo(0, 0.3, 4.5, 10.0);
-  for (let i = 0; i < N; i++) pink[i] = pink[i] * (1 - tilt[i]) + darker[i] * tilt[i];
-
-  const warmthBuf = brownNoise();
-  hp1(warmthBuf, 24);
-  lp1(warmthBuf, 420);
-
-  const texture = whiteNoise();
-  bp2(texture, textureBpCenter, 0.9);
-  lp1(texture, 4200);
-
-  const mix = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    mix[i] = pink[i] * (1 - warmthMix - textureMix) + warmthBuf[i] * warmthMix + texture[i] * textureMix;
-  }
-  const st = decorrelateMono(mix, 12);
-  return genStereo(st.left, st.right, 0.64);
-}
-
 function genRain(params?: Record<string, number>): string {
-  const { intensity = 0.65, heaviness = 0.5, surface = 0.5, drops = 0.25, bed: bedLevel = 1, movement = 0.4, space = 0.18 } = params ?? {};
-  // Folded controls (mirror the worklet): movement drives the swell, surface
-  // colours the bed.
-  const swell = movement * 0.4;
-  const tone = Math.max(0, 0.75 - surface * 0.6);
-  const gapScale = 0.3 + (1 - intensity) * 1.4;
-  const bedHp = 120 + (1 - heaviness) * 120;
-  // tone opens or closes the bed's top end (darker = less metallic).
-  const bedLp = 1800 + tone * 6000 + (1 - heaviness) * 1800;
-  // metallic (opt-in) drives the tonal, bright "tin/window" character. At 0 the
-  // fallback loop stays dark and soft like the worklet's default; raising it
-  // brings the pings and bright bubbles back. Keeps the WAV fallback aligned
-  // with the live path so neither reads as rain on tin by default.
-  const metallic = params?.metallic ?? 0;
-  const bubbleChance = (0.10 + surface * 0.2) * (0.4 + metallic * 1.4);
-  const pingChance = (0.04 + surface * 0.12) * (0.3 + metallic * 2.0);
-  // Rain: diffuse bed + clustered impacts + tonal bubble-like micro-events
-  const bed = pinkNoise();
-  hp1(bed, bedHp);
-  lp1(bed, bedLp);
-  const density = smoothRandomLfo(0.65, 1.35, 0.8, 3.2);
-  for (let i = 0; i < N; i++) bed[i] *= (0.76 + 0.24 * density[i]);
-
-  const impacts = new Float32Array(N);
-  const bubbles = new Float32Array(N);
-  let pos = Math.floor(SR * 0.02);
-  while (pos < N) {
-    const clusterDur = Math.floor(SR * rand(0.08, 0.45));
-    const clusterEnd = Math.min(N, pos + clusterDur);
-    while (pos < clusterEnd) {
-      const len = Math.floor(SR * rand(0.002, 0.009));
-      const amp = Math.exp(rand(-4.8, -1.6));
-      const riseN = Math.max(2, Math.floor(SR * 0.001));
-      for (let i = 0; i < len && pos + i < N; i++) {
-        const riseGain = Math.min(1, i / riseN);
-        const env = Math.exp(-8 * (i / Math.max(1, len))) * riseGain;
-        impacts[pos + i] += (random() * 2 - 1) * amp * env;
-      }
-      if (chance(pingChance)) {
-        const pingF  = rand(600, 1400);
-        const pingLen = Math.floor(SR * rand(0.003, 0.008));
-        const pingAmp = amp * rand(0.14, 0.28);
-        for (let i = 0; i < pingLen && pos + i < N; i++) {
-          const riseGain = Math.min(1, i / 2);
-          impacts[pos + i] += Math.sin(2 * Math.PI * pingF * (i / SR))
-            * Math.exp(-14 * (i / pingLen)) * pingAmp * riseGain;
-        }
-      }
-      if (chance(bubbleChance)) {
-        const bLen = Math.floor(SR * rand(0.01, 0.022));
-        const f0 = rand(650, 1700);
-        const f1 = f0 * rand(0.75, 0.92);
-        const bAmp = rand(0.015, 0.055);
-        let bPh = 0;
-        for (let i = 0; i < bLen && pos + i < N; i++) {
-          const p = i / Math.max(1, bLen - 1);
-          const env = Math.exp(-5.5 * p);
-          const f = f0 + (f1 - f0) * p;
-          bPh += (2 * Math.PI * f) / SR;
-          bubbles[pos + i] += Math.sin(bPh) * env * bAmp;
-        }
-      }
-      pos += Math.floor(SR * rand(0.004, 0.03));
-    }
-    pos += Math.floor(SR * rand(0.03 * gapScale, 0.25 * gapScale));
-  }
-  // Keep more low-mid body in the impacts (a soft pock, not a bright tick) and
-  // cap their top low unless metallic opens it — the high-passed-at-1400 +
-  // 9 kHz ceiling of before is exactly what read as rain on tin.
-  // space (room/diffusion): a roomier field softens the transient bite a touch.
-  hp1(impacts, 700); lp1(impacts, 2600 + metallic * 6000 - space * 700);
-  hp1(bubbles, 420); lp1(bubbles, 2600 + metallic * 3000);
-  const mix = new Float32Array(N);
-  // One full swell cycle per loop, so the shower rises and eases without a
-  // seam (sin is 0 at both ends). Mild by default, deeper as swell climbs.
-  const swellDepth = swell * 0.6;
-  // drops pushes the surface hits (and their bubble tails) forward against the
-  // bed, matching the live worklet's drop-prominence control. Low floor so the
-  // open-air variants read as a soft muted patter under the wash, while the
-  // surface variants (high drops) push their hits forward.
-  const impGain = 0.05 + drops * 0.22;
-  const bubGain = 0.03 + drops * 0.09;
-  // bed trims the continuous curtain (matches the live worklet's bed control);
-  // space fills the room a little more, so the wash sits fuller behind the hits.
-  const bedGain = 0.78 * bedLevel * (1 + space * 0.18);
-  for (let i = 0; i < N; i++) {
-    const s = 1 + swellDepth * Math.sin((2 * Math.PI * i) / N);
-    mix[i] = (bed[i] * bedGain + impacts[i] * impGain + bubbles[i] * bubGain) * s;
-  }
-  return gen(mix, 0.7);
-}
-
-function genOcean(params?: Record<string, number>): string {
-  const { waveSize = 0.55, foam = 0.5, depth = 0.5 } = params ?? {};
-  const waveMin = 5 + waveSize * 5;
-  const waveMax = 10 + waveSize * 10;
-  const surfLp = 1200 + foam * 1600;
-  // Surf follows the wave size too: small waves shouldn't wash as loud as
-  // rollers just because the foam knob matches.
-  const surfMix = (0.14 + foam * 0.32) * (0.6 + 0.4 * waveSize);
-  const baseLp = 240 + depth * 240;
-  const baseMix = 0.4 + depth * 0.44;
-  // Ocean shoreline with the full anatomy of a breaking wave: the undertow
-  // body swells, the crest *breaks* (a brighter burst as it folds over), the
-  // wash spreads, and a lower backwash rakes back down the shore before the
-  // next wave. Each wave pans to its own spot so the shore rolls left↔right.
-  const base = brownNoise();
-  lp1(base, baseLp); lp1(base, baseLp * 0.75);
-  const bed = decorrelateMono(base, 16);
-
-  const surf = pinkNoise();
-  hp1(surf, 220);
-  lp1(surf, surfLp);
-
-  // The break: brighter, foamier than the wash — only opens as the crest folds.
-  const crash = pinkNoise();
-  hp1(crash, 650);
-  lp1(crash, 1400 + foam * 2200);
-
-  // The backwash: low, granular water raking back down the slope.
-  const wash = pinkNoise();
-  hp1(wash, 130);
-  lp1(wash, 650);
-
-  // Waves are fitted to the loop: pick whole periods, then scale them so the
-  // final wave completes exactly at the buffer edge (no mid-crest seam lurch).
-  // Each wave also gets a pan; the envelope dips to ~0 between waves, so the
-  // pan change is masked at the boundary.
-  const periods: number[] = [];
-  let totalLen = 0;
-  while (totalLen < N) {
-    const p = Math.floor(SR * rand(waveMin, waveMax));
-    periods.push(p);
-    totalLen += p;
-  }
-  const fit = N / totalLen;
-  const waveEnvBuf = new Float32Array(N);
-  const crashEnvBuf = new Float32Array(N);
-  const washEnvBuf = new Float32Array(N);
-  const panBuf = new Float32Array(N);
-  let wPos = 0;
-  for (const raw of periods) {
-    const period = Math.max(1, Math.round(raw * fit));
-    const wAmp = rand(0.45, 1.0);
-    const pan = rand(-0.5, 0.5);
-    // The break rises fast in real time (~120 ms), not as a share of the
-    // period, then dies across the wash.
-    const crashStart = Math.floor(period * 0.34);
-    const crashAttack = Math.floor(SR * 0.2); // eased fold-over, not a slap
-    const crashDecay = Math.max(1, Math.floor(period * 0.30));
-    const crashAmp = wAmp * rand(0.55, 1.0);
-    for (let i = 0; i < period && wPos + i < N; i++) {
-      const p = i / period;
-      let env: number;
-      if (p < 0.38) env = Math.pow(p / 0.38, 1.6) * wAmp;
-      else if (p < 0.52) env = wAmp;
-      else env = Math.pow((1 - p) / 0.48, 0.75) * wAmp;
-      waveEnvBuf[wPos + i] += env;
-      panBuf[wPos + i] = pan;
-      const ci = i - crashStart;
-      if (ci >= 0) {
-        crashEnvBuf[wPos + i] += crashAmp * (ci < crashAttack
-          ? 0.5 - 0.5 * Math.cos(Math.PI * (ci / crashAttack))
-          : Math.exp(-3 * ((ci - crashAttack) / crashDecay)));
-      }
-      if (p >= 0.60) {
-        washEnvBuf[wPos + i] += wAmp * Math.pow(Math.sin(Math.PI * ((p - 0.60) / 0.40)), 1.3);
-      }
-    }
-    wPos += period;
-  }
-
-  const left = new Float32Array(N);
-  const right = new Float32Array(N);
-  // The break rides foam *squared*: at low foam the crest folds almost
-  // soundlessly, so the calm shore scenes stay genuinely calm.
-  const crashMix = 0.05 + foam * foam * 0.6;
-  const washMix = 0.10 + depth * 0.10;
-  for (let i = 0; i < N; i++) {
-    const wEnv = Math.min(1, waveEnvBuf[i]);
-    const wBase = (0.24 + 0.76 * wEnv) * baseMix;
-    const pan = panBuf[i];
-    const pl = Math.cos((pan + 1) * Math.PI / 4);
-    const pr = Math.sin((pan + 1) * Math.PI / 4);
-    const surfS = surf[i] * (0.08 + 0.92 * Math.pow(wEnv, 1.8)) * surfMix
-      + crash[i] * Math.min(1.2, crashEnvBuf[i]) * crashMix
-      + wash[i] * Math.min(1, washEnvBuf[i]) * washMix;
-    left[i] = bed.left[i] * wBase + surfS * pl;
-    right[i] = bed.right[i] * wBase + surfS * pr;
-  }
-  // Encoding is peak-normalised, which would boost a calm render right back
-  // up — so the output gain itself follows the scene's intensity, and the
-  // gentle shores actually play quieter than the storm.
-  const intensity = 0.4 * waveSize + 0.6 * foam;
-  return genStereo(left, right, 0.72 * (0.55 + 0.45 * intensity));
-}
-
-function genWind(params?: Record<string, number>): string {
-  const { gusts = 0.5, whistle = 0.3, tone = 0.5 } = params ?? {};
-  const gustDepth = 0.2 + gusts * 0.6;
-  const whistleMixLevel = whistle * 0.28;
-  const bodyLp = 600 + tone * 800;
-  // Wind: gust-driven turbulence with drifting resonant edge tones. Gusts
-  // arrive irregularly (loop-closed random walks) — the previous triple-sine
-  // pattern repeated audibly every ~26 s, which is exactly the kind of cycle
-  // the half-asleep ear latches onto.
-  const buf = pinkNoise();
-  hp1(buf, 90);
-  lp1(buf, bodyLp + 400); lp1(buf, bodyLp);
-  const gust = smoothRandomLfo(0, 1, 2.4, 7.0);       // where the gusts live
-  const flutter = smoothRandomLfo(0.82, 1.12, 0.22, 0.8); // fast micro-turbulence
-  const drift = smoothRandomLfo(0.9, 1.1, 1.8, 5.2);
-  for (let i = 0; i < N; i++) {
-    const g = (1 - gustDepth) + gustDepth * (0.18 + 0.82 * gust[i] * gust[i]);
-    buf[i] *= g * flutter[i] * drift[i];
-  }
-  // Gust bed: wind's whoosh is low/mid-band (rolled off ~1–1.4 kHz), so the
-  // default 800 Hz crossover would spread the body itself and the gust reads as
-  // two separate fans left/right. Keep the whole whoosh shared (centred) with a
-  // crossover above its content; width comes from the panned edge tones below.
-  const bed = decorrelateMono(buf, 13, 1600);
-  // Edge tones each sit at their own place across the stereo field, so the
-  // whistles read as located resonances rather than a centred chorus. Their
-  // pitch follows the brightness control, and they only really sing when the
-  // wind is actually up — an edge tone in a lull is wrong.
-  const whistleShift = 0.72 + tone * 0.56;
-  const whistleStrips = [
-    { fc: 360 * whistleShift,  q: 4.0, pan: -0.55 },
-    { fc: 620 * whistleShift,  q: 4.5, pan:  0.40 },
-    { fc: 960 * whistleShift,  q: 4.2, pan: -0.30 },
-    { fc: 1380 * whistleShift, q: 5.0, pan:  0.62 },
-  ];
-  const whistleL = new Float32Array(N);
-  const whistleR = new Float32Array(N);
-  for (const s of whistleStrips) {
-    const stripNoise = whiteNoise();
-    bp2(stripNoise, s.fc, s.q);
-    const stripLfo = smoothRandomLfo(0.0, 1.0, 1.4, 5.5);
-    const pl = Math.cos((s.pan + 1) * Math.PI / 4);
-    const pr = Math.sin((s.pan + 1) * Math.PI / 4);
-    for (let i = 0; i < N; i++) {
-      const v = stripNoise[i] * stripLfo[i] * (0.30 + 0.70 * gust[i]) * 0.25;
-      whistleL[i] += v * pl; whistleR[i] += v * pr;
-    }
-  }
-  const left = new Float32Array(N);
-  const right = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    left[i]  = bed.left[i]  * (1 - whistleMixLevel) + whistleL[i] * whistleMixLevel;
-    right[i] = bed.right[i] * (1 - whistleMixLevel) + whistleR[i] * whistleMixLevel;
-  }
-  return genStereo(left, right, 0.68);
-}
-
-function genFire(params?: Record<string, number>): string {
-  // Fire: deep turbulent roar + flame body + hiss + ember + whoosh +
-  //       crackle bursts + spit crackles + pops + log shifts.
-  // Honors the editor's fire params so the fallback's variants differ the same
-  // way the live worklet's do. Note gen() peak-normalizes, so only the *relative*
-  // balance / density / brightness survive — global levels are renormalized away.
   const {
-    intensity = 0.30, dryness = 0.38, crackleBias = 0.65, size = 0.65,
-    distance = 0.58, wind = 0.22, bodyVol = 0.52, roarMean = 0.81,
-    crackleBase = 9, crackleVol = 3.1, popVol = 0.55, hiss: hissParam = 0.18,
+    intensity = 0.48, heaviness = 0.42, surface = 0.55, bed = 0.62,
+    drops = 0.07, movement = 0.22, space = 0.18, metallic = 0,
   } = params ?? {};
-  // Roar is deliberately held back (matches the worklet's lowered bodyVol): the
-  // crackle/pop character should lead, not the rush. roarLevel folds in bodyVol
-  // and roarMean; bigger fires keep a touch more body and low end.
-  const roarLevel = 0.16 * bodyVol * (0.45 + roarMean * 0.6);
-  const bodyLevel = 0.15 * bodyVol * (0.5 + intensity * 0.8);
-  const roarTop = 420 + size * 380;
-  const bodyTop = 900 + size * 650;
-  // Crackle density (crackleBase 0–15), loudness (crackleVol 0–6) and brightness
-  // (dryness) all scale; distance darkens the whole image and recedes the highs.
-  const crackDensity = 0.4 + (crackleBase / 15) * 1.5;
-  const crackAmpScale = 0.55 + (crackleVol / 6) * 1.4;
-  const popAmpScale = 0.4 + (popVol / 3) * 2.2;
-  const crackLp = 4200 + dryness * 4200 - distance * 1800;
-  const crackHp = 600 + dryness * 350;
-  const whooshLevel = 0.02 + wind * 0.05;
-  const hissLevel = 0.018 + hissParam * 0.06;
-  const emberLevel = 0.008 + hissParam * 0.03;
-  const masterLp = 8800 - distance * 5600;
-  const crackleMixW = 0.30 * (0.6 + crackleBias * 0.85);
 
-  // ── 1. Deep roar body: brown rumble + pink mid-roar, independently modulated ──
-  const roar = brownNoise();
-  hp1(roar, 40);
-  lp1(roar, roarTop);
+  // A shared low centre and independent high detail keep the curtain
+  // spacious on headphones without a delayed copy combing in mono.
+  const mid = pinkNoise();
+  const side = pinkNoise();
+  const centre = 1310 - 320 * heaviness - 210 * surface + 480 * metallic;
+  const cutoff = 4680 - surface * 800 + metallic * 4200;
+  for (const channel of [mid, side]) {
+    bp2(channel, centre, 0.36);
+    lp1(channel, cutoff);
+  }
+  hp1(side, 360);
+  const gust = smoothRandomLfo(1 - 0.38 * movement, 1 + 0.38 * movement, 1.7, 8);
+  const width = 0.62 + space * 0.5;
 
-  const body = pinkNoise();
-  hp1(body, 100);
-  lp1(body, bodyTop);
-
-  // Irregular "breathing" — two uncorrelated slow LFOs compound-modulate the flame.
-  const breathA = smoothRandomLfo(0.55, 1.0, 2.0, 6.0);
-  const breathB = smoothRandomLfo(0.60, 1.0, 1.5, 4.5);
-
-  // ── 2. Flame hiss: high-pass sizzle that rises with flame intensity.
-  // LP at 6000 Hz (not 9000) keeps the sizzle warm rather than sharp white. ──
-  const hiss = whiteNoise();
-  hp1(hiss, 2000);
-  lp1(hiss, 4500);
-
-  // ── 3. Ember sizzle: warm high-freq texture, fading in/out independently.
-  // HP lowered to 3500 Hz and LP to 7500 Hz so it blends as a sizzle rather
-  // than adding harsh white noise energy near Nyquist. ──
-  const ember = whiteNoise();
-  hp1(ember, 3500);
-  lp1(ember, 7500);
-  const emberLfo = smoothRandomLfo(0.0, 1.0, 2.0, 7.0);
-
-  // ── 4. Whoosh: mid-freq air-rush that swells with each breath peak.
-  // When the flame flares, air is drawn in and creates a soft roaring rush
-  // in the 300–1200 Hz band — distinct from the tonal body and high hiss.
-  const whoosh = pinkNoise();
-  hp1(whoosh, 320);
-  lp1(whoosh, 1200);
-  lp1(whoosh, 900); // double-pole for steeper roll-off above 1 kHz
-
-  // ── 5. Clustered crackle bursts ──
-  const crackles = new Float32Array(N);
-  let pos = Math.floor(SR * 0.15);
+  // A short, independently excited splash for each arrival. Sprays from
+  // the same patch share a direction, but vary in weight and timing.
+  const left = new Float32Array(N);
+  const right = new Float32Array(N);
+  const rate = (0.08 + intensity * 1.4) * 44;
+  const dropGain = 0.5 + drops * 3;
+  let pos = 0;
   while (pos < N) {
-    const burstDur = Math.floor(SR * rand(0.05, 0.30));
-    const burstEnd = Math.min(N, pos + burstDur);
-    const burstIntensity = rand(0.08, 0.28) * crackAmpScale;
-    let cPos = pos;
-    while (cPos < burstEnd) {
-      const len = Math.floor(SR * rand(0.001, 0.008));
-      const amp = burstIntensity * rand(0.3, 1.0);
-      for (let i = 0; i < len && cPos + i < N; i++) {
-        const env = Math.exp(-12 * (i / Math.max(1, len)));
-        crackles[cPos + i] += (random() * 2 - 1) * amp * env;
+    pos += 1 + Math.floor(-Math.log(1 - random()) * SR / (rate * gust[pos]));
+    const direction = rand(-0.82, 0.82);
+    const count = chance(0.04 + movement * 0.08) ? 2 + Math.floor(random() * 5) : 1;
+    for (let j = 0; j < count && pos < N; j++) {
+      const start = pos + Math.floor(j * rand(0.008, 0.034) * SR);
+      const pan = (direction + rand(-0.16, 0.16)) * Math.min(1, width);
+      const weight = (0.6 + 0.8 * heaviness) * rand(0.55, 1.45);
+      const amp = dropGain * (0.012 + Math.pow(random(), 3) * 0.069) * weight;
+      const l = amp * Math.sqrt((1 - pan) * 0.5);
+      const r = amp * Math.sqrt((1 + pan) * 0.5);
+      const length = Math.floor(SR * weight * rand(0.025, 0.12));
+      const decay = Math.exp(-7 / length);
+      const attack = Math.floor(SR * (0.0012 + 0.0016 * surface));
+      let env = 1;
+      for (let i = 0; i < length && start + i < N; i++) {
+        const burst = (random() * 2 - 1) * env * Math.min(1, i / attack);
+        left[start + i] += l * burst;
+        right[start + i] += r * burst;
+        env *= decay;
       }
-      // Resin ping: ~30% of crackles get a brief tonal ring (wood-fiber snap).
-      // 180–520 Hz matches the resonant range of burning wood and dry bark.
-      if (chance(0.30)) {
-        const pingF   = rand(180, 520);
-        const pingLen = Math.floor(SR * rand(0.004, 0.014));
-        const pingAmp = amp * rand(0.20, 0.40);
-        let ph = 0;
-        for (let i = 0; i < pingLen && cPos + i < N; i++) {
-          ph += (2 * Math.PI * pingF) / SR;
-          crackles[cPos + i] += Math.sin(ph)
-            * Math.exp(-9 * (i / Math.max(1, pingLen))) * pingAmp;
-        }
-      }
-      cPos += Math.floor(SR * rand(0.003, 0.04) / crackDensity);
-    }
-    pos = burstEnd + Math.floor(SR * rand(0.3, 1.8) / crackDensity);
-  }
-  hp1(crackles, crackHp);
-  lp1(crackles, crackLp);
-
-  // ── 6. Spit crackles: sparse individual snaps scattered between bursts.
-  // Fire never fully stops crackling — these fill the gaps between burst clusters
-  // so the texture remains alive even during quiet moments.
-  const spits = new Float32Array(N);
-  let spitPos = Math.floor(SR * rand(0.1, 0.4));
-  while (spitPos < N) {
-    const len = Math.floor(SR * rand(0.0008, 0.004));
-    const amp = rand(0.04, 0.18);
-    for (let i = 0; i < len && spitPos + i < N; i++) {
-      spits[spitPos + i] += (random() * 2 - 1)
-        * amp * Math.exp(-15 * (i / Math.max(1, len)));
-    }
-    spitPos += Math.floor(SR * rand(0.08, 0.6));
-  }
-  hp1(spits, 1200);
-  lp1(spits, 8000);
-
-  // ── 7. Pops: infrequent, louder, low-frequency thuds ──
-  const pops = new Float32Array(N);
-  let popPos = Math.floor(SR * rand(1.0, 3.0));
-  while (popPos < N) {
-    const len = Math.floor(SR * rand(0.008, 0.025));
-    const amp = rand(0.15, 0.40) * popAmpScale;
-    const f0 = rand(80, 250);
-    let ph = 0;
-    for (let i = 0; i < len && popPos + i < N; i++) {
-      const env = Math.exp(-6 * (i / Math.max(1, len)));
-      ph += (2 * Math.PI * f0) / SR;
-      pops[popPos + i] += (Math.sin(ph) * 0.6 + (random() * 2 - 1) * 0.4)
-                          * env * amp;
-    }
-    popPos += Math.floor(SR * rand(1.5, 6.0));
-  }
-  // 2400 Hz ceiling keeps pop presence without sounding tinny
-  lp1(pops, 2400);
-
-  // ── 8. Log shifts: 3–6 deep low-frequency rumble events per loop.
-  // Occasional settling of logs — single slow-attack impulses in the 40–90 Hz
-  // range, much lower and longer than pops, giving the fire physical weight.
-  const logShifts = new Float32Array(N);
-  const numShifts = Math.floor(rand(3, 7));
-  for (let k = 0; k < numShifts; k++) {
-    const shiftPos = Math.floor(rand(SR * 1.0, N - SR * 2.0));
-    const len      = Math.floor(SR * rand(0.15, 0.50));
-    const amp      = rand(0.12, 0.35);
-    const f0       = rand(40, 90);
-    let ph = 0;
-    for (let i = 0; i < len && shiftPos + i < N; i++) {
-      const p   = i / len;
-      // Slow attack, long tail — sounds like a log settling rather than a pop
-      const env = Math.pow(p < 0.1 ? p / 0.1 : (1 - p) / 0.9, 0.6);
-      ph += (2 * Math.PI * f0) / SR;
-      logShifts[shiftPos + i] +=
-        (Math.sin(ph) * 0.5 + (random() * 2 - 1) * 0.5) * env * amp;
     }
   }
-  hp1(logShifts, 25);
-  lp1(logShifts, 280);
+  for (const channel of [left, right]) {
+    bp2(channel, centre + 1800 * metallic, 0.59 + metallic * 0.66);
+    lp1(channel, 2600 + metallic * 6500);
+  }
 
-  // ── Mix ──
-  // Crackles and pops lead; the roar/body bed is held well back (low bodyVol).
-  const mix = new Float32Array(N);
+  const level = (0.12 + 0.55 * intensity) * (0.39 + 0.14 * heaviness) * bed;
   for (let i = 0; i < N; i++) {
-    const breath = breathA[i] * breathB[i]; // compound modulation
-    mix[i] =
-      roar[i]       * roarLevel * breathA[i] +
-      body[i]       * bodyLevel * breath +
-      hiss[i]       * hissLevel * breath +
-      ember[i]      * emberLevel * emberLfo[i] +
-      whoosh[i]     * whooshLevel * breath +
-      crackles[i]   * crackleMixW +
-      spits[i]      * 0.12 * crackAmpScale +
-      pops[i]       * 0.14 +
-      logShifts[i]  * 0.04;
+    const wash = level * gust[i];
+    left[i] += (mid[i] + side[i] * width) * wash;
+    right[i] += (mid[i] - side[i] * width) * wash;
   }
-  // Distance darkens the whole image (a far fire loses its top end).
-  lp1(mix, masterLp);
-  return gen(mix, 0.96);  // +1.5x headroom (default volume lowered to match)
+  // A quiet drizzle must not jump to full volume on worklet failure.
+  return encodeCalibrated(left, right);
+}
+
+function genFire(params: Record<string, number> = {}): string {
+  const left = new Float32Array(N), right = new Float32Array(N);
+  renderFire(SR, random, left, right, params);
+  return encodeCalibrated(left, right);
 }
 
 function genBirdsong(params?: Record<string, number>): string {
@@ -774,81 +339,6 @@ function genBirdsong(params?: Record<string, number>): string {
     mix[i] = calls[i] * 0.55 + trills[i] * 0.30 + peeps[i] * 0.15;
   }
   return gen(mix, 0.93);  // +1.5x headroom (default volume lowered to match)
-}
-
-function genStream(params?: Record<string, number>): string {
-  const { flow: flowParam = 0.6, sparkle = 0.45, depth = 0.5 } = params ?? {};
-  const lfoMin = 0.5 + flowParam * 0.4;
-  const lfoMax = 1.0 + flowParam * 0.5;
-  const rippleHp = 800 + sparkle * 800;
-  const rippleMix = 0.12 + sparkle * 0.2;
-  const bedHp = 100 + (1 - depth) * 160;
-  // Gentle stream: broad watery bed with bright ripples.
-  const bed = pinkNoise();
-  hp1(bed, bedHp);
-  lp1(bed, 2600);
-
-  const ripples = whiteNoise();
-  hp1(ripples, rippleHp);
-  lp1(ripples, 7600);
-
-  const flowLfo = smoothRandomLfo(lfoMin, lfoMax, 0.5, 2.4);
-
-  // The babble: a population of real bubble events over the flow wash (see
-  // docs/research/water-family-synthesis.md) — damped sinusoids with the
-  // up-chirp, individually panned. This is what separates a brook from
-  // filtered noise: the wash carries the water, the bubbles carry the voice.
-  const babbleL = new Float32Array(N);
-  const babbleR = new Float32Array(N);
-  const babbleRate = 6 + flowParam * 16; // events/sec, surging with the flow
-  let bPos = Math.floor(SR * 0.03);
-  while (bPos < N) {
-    const bright = chance(0.22 + sparkle * 0.38);
-    const f0 = bright ? rand(1100, 2400) : rand(420, 1100);
-    const tau = (0.018 + 9 / f0) * rand(0.75, 1.3);
-    const len = Math.min(Math.floor(SR * tau * 4), N - bPos);
-    const amp = bright ? rand(0.012, 0.035) : rand(0.02, 0.055);
-    const pan = rand(-0.8, 0.8);
-    const pl = Math.cos((pan + 1) * Math.PI / 4);
-    const pr = Math.sin((pan + 1) * Math.PI / 4);
-    const attack = Math.floor(SR * 0.0015);
-    let ph = random() * 2 * Math.PI;
-    for (let i = 0; i < len; i++) {
-      const ts = i / SR;
-      const env = (i < attack ? i / attack : 1) * Math.exp(-ts / tau);
-      ph += (2 * Math.PI * f0 * (1 + 0.4 * (ts / tau))) / SR; // the up-chirp
-      const s = Math.sin(ph) * env * amp;
-      babbleL[bPos + i] += s * pl;
-      babbleR[bPos + i] += s * pr;
-    }
-    bPos += Math.max(60, Math.floor(SR / (babbleRate * (0.4 + flowLfo[Math.min(N - 1, bPos)]))));
-  }
-
-  // Collective low band: a bubble cloud also hums together below its
-  // individual voices (the coupled-bubble emission) — depth sets how much.
-  const collective = brownNoise();
-  lp1(collective, 170);
-
-  // Modulate the bed and ripples in mono, then decorrelate each separately:
-  // the bright ripples spread wider than the body, so the stream glitters
-  // across the image instead of trickling down the centre.
-  const bedMod = new Float32Array(N);
-  const ripMod = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    bedMod[i] = bed[i] * flowLfo[i];
-    ripMod[i] = ripples[i] * Math.pow(Math.max(0, flowLfo[i]), 1.8);
-  }
-  const bedSt = decorrelateMono(bedMod, 15);
-  const ripSt = decorrelateMono(ripMod, 9);
-  const left = new Float32Array(N);
-  const right = new Float32Array(N);
-  const collW = 0.04 + depth * 0.09;
-  for (let i = 0; i < N; i++) {
-    const wash = 1 - rippleMix;
-    left[i]  = bedSt.left[i]  * wash + ripSt.left[i]  * rippleMix + babbleL[i] * 0.6 + collective[i] * collW;
-    right[i] = bedSt.right[i] * wash + ripSt.right[i] * rippleMix + babbleR[i] * 0.6 + collective[i] * collW;
-  }
-  return genStereo(left, right, 0.66);
 }
 
 function genThunder(params?: Record<string, number>): string {
@@ -1045,20 +535,20 @@ function genTrain(params?: Record<string, number>): string {
 
 const generatorMap: Record<string, (params?: Record<string, number>) => string> = {
   rain: genRain,
-  stream: genStream,
-  ocean: genOcean,
-  wind: genWind,
+  stream: params => genAmbient('stream', params),
+  ocean: params => genAmbient('ocean', params),
+  wind: params => genAmbient('wind', params),
   thunder: genThunder,
   forest: genForest,
   fire: genFire,
-  'white-noise': genWhite,
-  'pink-noise': genPink,
-  'brown-noise': genBrown,
+  'white-noise': params => genNoise('white', params),
+  'pink-noise': params => genNoise('pink', params),
+  'brown-noise': params => genNoise('brown', params),
   train: genTrain,
   fan: genFan,
   night: genSpace,
-  underwater: genUnderwater,
-  shower: genShower,
+  underwater: params => genAmbient('underwater', params),
+  shower: params => genAmbient('shower', params),
   airplane: genAirplane,
   birdsong: genBirdsong,
   heartbeat: genHeartbeat,
@@ -1075,127 +565,6 @@ export function regenerateSound(soundId: string, params: Record<string, number>)
   if (!generator) return null;
   seedRandom(hashSeed(`${soundId}:${JSON.stringify(params)}`));
   return generator(params);
-}
-
-function genUnderwater(params?: Record<string, number>): string {
-  const { depth = 0.6, bubbles = 0.4, current = 0.5 } = params ?? {};
-  const baseBuf = brownNoise();
-  lp1(baseBuf, 180 + (1 - depth) * 320);
-  lp1(baseBuf, 180 + (1 - depth) * 320);
-
-  // "Current" is a slow swell of the deep rumble itself — not a midrange pink
-  // wash, which read as static and doesn't belong underwater.
-  const swellLfo = smoothRandomLfo(0.55, 1.25, 2.5, 7.0);
-  const currentDepth = 0.25 + current * 0.5;
-
-  // Bubbles rise at scattered positions across the field; pan each one.
-  // The 9.3.x "bubble physics" voicing (exponential decays, chirps, glug
-  // trains) is deliberately reverted: its longer pure-tone rings read as
-  // laser fire against this dark, muffled bed — twice, per feedback. These
-  // short soft blips (8–30 ms, sine envelope, mild rise) are the character
-  // that was right all along; the physics notes stay in
-  // docs/research/water-family-synthesis.md for sounds where exposed tones
-  // aren't a risk (the stream's babble keeps them happily).
-  const bubblesL = new Float32Array(N);
-  const bubblesR = new Float32Array(N);
-  let pos = Math.floor(SR * 0.05);
-  while (pos < N) {
-    const bFreq = rand(200, 800);
-    const bLen = Math.floor(SR * rand(0.008, 0.030));
-    const bAmp = rand(0.02, 0.08);
-    const pan = rand(-0.7, 0.7);
-    const pl = Math.cos((pan + 1) * Math.PI / 4);
-    const pr = Math.sin((pan + 1) * Math.PI / 4);
-    let ph = 0;
-    for (let i = 0; i < bLen && pos + i < N; i++) {
-      const p = i / Math.max(1, bLen);
-      const env = Math.sin(Math.PI * p);
-      const f = bFreq + bFreq * 0.3 * p; // pitch rise
-      ph += (2 * Math.PI * f) / SR;
-      const s = Math.sin(ph) * env * bAmp;
-      bubblesL[pos + i] += s * pl; bubblesR[pos + i] += s * pr;
-    }
-    pos += Math.floor(SR * rand(0.05, 0.4) / (bubbles + 0.2));
-  }
-  hp1(bubblesL, 150); lp1(bubblesL, 1600);
-  hp1(bubblesR, 150); lp1(bubblesR, 1600);
-
-  // Deep body stays centred (low end is non-directional); the panned bubbles
-  // carry the width. Dark final cutoff so no high-frequency hiss survives.
-  const finalLp = 500 + (1 - depth) * 1400;
-  const left = new Float32Array(N);
-  const right = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    const body = baseBuf[i] * 0.85 * (1 - currentDepth + currentDepth * swellLfo[i]);
-    left[i]  = body + bubblesL[i] * 0.22;
-    right[i] = body + bubblesR[i] * 0.22;
-  }
-  lp1(left, finalLp); lp1(right, finalLp);
-  return genStereo(left, right, 0.6);
-}
-
-function genShower(params?: Record<string, number>): string {
-  const { pressure = 0.6, steam = 0.3, room = 0.5 } = params ?? {};
-  const spray = whiteNoise();
-  hp1(spray, 200 + pressure * 200);
-  lp1(spray, 6000 + pressure * 4000);
-  const sprayLfo = smoothRandomLfo(0.85, 1.1, 0.8, 2.5);
-  for (let i = 0; i < N; i++) spray[i] *= sprayLfo[i];
-
-  const bodyBuf = pinkNoise();
-  hp1(bodyBuf, 100);
-  lp1(bodyBuf, 2000 + pressure * 1000);
-
-  const steamBuf = whiteNoise();
-  hp1(steamBuf, 4000 + steam * 2000);
-  lp1(steamBuf, 12000);
-
-  // Drop impacts: the patter of individual streams hitting the tub — the
-  // "sound atoms" the rain research calls out (docs/research/
-  // realistic-rain-design.md). A pure noise wash reads as a vent; the dense
-  // but discrete impact layer is what says water striking a surface. Heavier
-  // hits ring the basin faintly (a fast-damped low resonance).
-  const patter = new Float32Array(N);
-  const patterRate = 60 + pressure * 120; // impacts/sec
-  let pPos = Math.floor(SR * 0.01);
-  while (pPos < N) {
-    const len = Math.floor(SR * rand(0.002, 0.006));
-    const amp = rand(0.03, 0.12);
-    for (let i = 0; i < len && pPos + i < N; i++) {
-      patter[pPos + i] += (random() * 2 - 1) * amp * Math.exp(-6 * (i / len));
-    }
-    if (chance(0.05)) {
-      // a heavier hit rings the tub
-      const rf = rand(280, 520);
-      const rl = Math.floor(SR * 0.03);
-      let ph = random() * 2 * Math.PI;
-      for (let i = 0; i < rl && pPos + i < N; i++) {
-        ph += (2 * Math.PI * rf) / SR;
-        patter[pPos + i] += Math.sin(ph) * Math.exp(-i / (SR * 0.008)) * amp * 0.8;
-      }
-    }
-    pPos += Math.max(40, Math.floor(SR / patterRate * rand(0.5, 1.6)));
-  }
-  hp1(patter, 350);
-  lp1(patter, 5200 + pressure * 2800);
-
-  const preMix = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    preMix[i] = spray[i] * 0.42 + bodyBuf[i] * 0.33 + patter[i] * 0.5 + steamBuf[i] * (0.05 + steam * 0.1);
-  }
-  // Spray spreads wide; the room resonance gets a longer, roomier decorrelation
-  // so the shower surrounds rather than sits in the centre.
-  const roomRes = new Float32Array(preMix);
-  bp2(roomRes, 400 + room * 400, 1 + room * 2);
-  const spraySt = decorrelateMono(preMix, 11);
-  const roomSt = decorrelateMono(roomRes, 19);
-  const left = new Float32Array(N);
-  const right = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    left[i]  = spraySt.left[i]  + roomSt.left[i]  * room * 0.15;
-    right[i] = spraySt.right[i] + roomSt.right[i] * room * 0.15;
-  }
-  return genStereo(left, right, 0.65);
 }
 
 function genAirplane(params?: Record<string, number>): string {

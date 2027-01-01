@@ -1,23 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { AudioLines, ChevronDown, Pause, Play, X } from 'lucide-react';
 import type { Sound, SoundState } from '../types';
 import { haptic } from '../lib/haptics';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import MixControls from './MixControls';
+import './Player.css';
 
 /**
- * The now-playing sheet: the mix's control room on mobile. Slides up over the
- * shell wrapping the shared MixControls (layers, master, timer, drift, save),
- * and closes with a matching slide-down (Esc, backdrop, the close button, or
- * dragging the sheet down). On desktop the same controls live in a persistent
- * side panel instead (see App's .side-panel).
+ * A bottom sheet on phones and a centered dialog on wider screens. The
+ * header stays within reach while the layers and settings scroll underneath.
  */
-
-const CLOSE_MS = 260;
 
 interface NowPlayingSheetProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  cover: string;
   activeSounds: Sound[];
   soundState: Record<string, SoundState>;
   isPlaying: boolean;
@@ -34,6 +32,7 @@ interface NowPlayingSheetProps {
   onClearMix: () => void;
   onDrift: () => void;
   onSave: (name: string) => void;
+  onAddSound: () => void;
   /** Open straight into the save-name field — used when the user taps save on
    *  the mini player rather than opening the sheet to browse. */
   startSaving?: boolean;
@@ -46,7 +45,12 @@ interface NowPlayingSheetProps {
 }
 
 interface DragState {
+  pointerId: number;
+  startX: number;
   startY: number;
+  tracking: boolean;
+  height: number;
+  offset: number;
   lastY: number;
   lastT: number;
   dy: number;
@@ -57,6 +61,7 @@ export default function NowPlayingSheet({
   open,
   onClose,
   title,
+  cover,
   activeSounds,
   soundState,
   isPlaying,
@@ -72,7 +77,7 @@ export default function NowPlayingSheet({
   onTimerClear,
   onClearMix,
   onDrift,
-  onSave,
+  onSave, onAddSound,
   startSaving = false,
   mutedIds,
   soloIds,
@@ -81,119 +86,163 @@ export default function NowPlayingSheet({
   sleepSafe,
   onSleepSafe,
 }: NowPlayingSheetProps) {
-  const [closing, setClosing] = useState(false);
-  const closingRef = useRef(false);
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
-  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const closeTimer = useRef<number>();
 
-  // [v0.0.12 a11y] Trap Tab focus within the sheet while it's the open modal.
-  useFocusTrap(sheetRef, open && !closing);
+  useFocusTrap(sheetRef, open);
 
-  /** Play the slide-down exit, then hand control back to the parent. */
-  const requestClose = useCallback((fromDragY = 0) => {
-    if (closingRef.current) return;
-    closingRef.current = true;
-    sheetRef.current?.style.setProperty('--sheet-drag-y', `${fromDragY}px`);
-    setClosing(true);
-    window.setTimeout(onClose, CLOSE_MS);
+  // Let CSS interpolate from the actual release position. Only a swipe
+  // continues offscreen. Button and keyboard exits use a shorter fade.
+  const requestClose = useCallback((after?: () => void, swipe = false) => {
+    const sheet = sheetRef.current;
+    const root = sheet?.parentElement;
+    if (!sheet || !root || closeTimer.current !== undefined) return;
+    dragRef.current = null;
+    const duration = swipe ? 230 : 175;
+    const finish = () => {
+      if (sheet !== sheetRef.current) return;
+      sheet.ontransitionend = null;
+      window.clearTimeout(closeTimer.current);
+      onClose();
+      after?.();
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finish();
+      return;
+    }
+    root.style.setProperty('--sheet-exit-time', `${duration}ms`);
+    root.classList.remove('dragging');
+    root.classList.add('closing');
+    if (swipe) root.classList.add('dismissed');
+    sheet.style.transform = '';
+    if (backdropRef.current) backdropRef.current.style.opacity = '';
+    // A busy frame can start the transition late. Wait for it to finish,
+    // with a fallback for suspended tabs or a cancelled transition.
+    sheet.ontransitionend = (event) => {
+      if (event.target === sheet && event.propertyName === 'transform') finish();
+    };
+    closeTimer.current = window.setTimeout(finish, duration + 150);
   }, [onClose]);
 
   useEffect(() => {
-    if (open) {
-      closingRef.current = false;
-      setClosing(false);
-      restoreFocusRef.current = document.activeElement as HTMLElement | null;
-      // When opening to save, MixControls auto-focuses its name field instead.
-      if (!startSaving) closeRef.current?.focus();
-    } else {
-      restoreFocusRef.current?.focus?.();
-      restoreFocusRef.current = null;
-    }
-  }, [open, startSaving]);
-
-  useEffect(() => {
     if (!open) return;
+    // The save field can already have taken focus on mount.
+    const sheet = sheetRef.current;
+    const restore = startSaving && sheet?.contains(document.activeElement)
+      ? document.querySelector<HTMLElement>('.mp-save')
+      : document.activeElement as HTMLElement | null;
+    const initial = startSaving ? sheet?.querySelector<HTMLInputElement>('.preset-save-row input') : closeRef.current;
+    initial?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') requestClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, requestClose]);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.clearTimeout(closeTimer.current);
+      closeTimer.current = undefined;
+      dragRef.current = null;
+      restore?.focus({ preventScroll: true });
+    };
+  }, [open, startSaving, requestClose]);
 
-  // Drag-to-dismiss from the handle / header. The sheet follows the finger
-  // down; release past the threshold (or a quick flick) lets it go.
-  const onGripTouchStart = useCallback((e: React.TouchEvent) => {
-    if (closingRef.current) return;
-    const y = e.touches[0].clientY;
-    dragRef.current = { startY: y, lastY: y, lastT: performance.now(), dy: 0, velocity: 0 };
-    if (sheetRef.current) sheetRef.current.style.transition = 'none';
-  }, []);
-
-  const onGripTouchMove = useCallback((e: React.TouchEvent) => {
-    const d = dragRef.current;
-    if (!d) return;
-    const y = e.touches[0].clientY;
-    const now = performance.now();
-    d.velocity = (y - d.lastY) / Math.max(1, now - d.lastT);
-    d.lastY = y;
-    d.lastT = now;
-    d.dy = Math.max(0, y - d.startY);
-    if (sheetRef.current) sheetRef.current.style.transform = `translateY(${d.dy}px)`;
-  }, []);
-
-  const onGripTouchEnd = useCallback(() => {
-    const d = dragRef.current;
-    dragRef.current = null;
+  // Capture only the header. Scrolling, sliders and buttons stay native.
+  function onGripDown(e: React.PointerEvent<HTMLDivElement>) {
     const sheet = sheetRef.current;
-    if (!sheet || !d) return;
-    sheet.style.transition = '';
-    const flick = d.velocity > 0.5 && d.dy > 24;
-    if (d.dy > 96 || flick) {
-      requestClose(d.dy);
-    } else {
-      sheet.style.transform = '';
-    }
-  }, [requestClose]);
+    if (!sheet || !e.isPrimary || e.button !== 0 || closeTimer.current !== undefined ||
+      (e.target instanceof Element && e.target.closest('button'))) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      pointerId: e.pointerId, startX: e.clientX, startY: e.clientY,
+      tracking: false, height: 0, offset: 0, lastY: e.clientY, lastT: e.timeStamp, dy: 0, velocity: 0,
+    };
+  }
 
-  /** End the whole mix: let the sheet slide away first, then stop the sound. */
+  function onGripMove(e: React.PointerEvent<HTMLDivElement>) {
+    const d = dragRef.current;
+    const sheet = sheetRef.current;
+    const backdrop = backdropRef.current;
+    if (!sheet || !backdrop || !d || d.pointerId !== e.pointerId) return;
+    const dy = e.clientY - d.startY;
+    if (!d.tracking) {
+      if (Math.abs(dy) < 4) return;
+      if (dy < 0 || Math.abs(e.clientX - d.startX) > dy) {
+        dragRef.current = null;
+        return;
+      }
+      // Pick up a still-settling sheet without a jump. Read geometry
+      // once, then only write transform and opacity while tracking.
+      const bounds = sheet.getBoundingClientRect();
+      d.tracking = true;
+      d.height = bounds.height;
+      d.offset = Math.max(0, bounds.top - sheet.offsetTop);
+      sheet.parentElement?.classList.add('dragging');
+    }
+    const elapsed = Math.max(1, e.timeStamp - d.lastT);
+    const speed = (e.clientY - d.lastY) / elapsed;
+    d.velocity = elapsed > 80 ? speed : .4 * d.velocity + .6 * speed;
+    d.lastY = e.clientY;
+    d.lastT = e.timeStamp;
+    d.dy = Math.max(0, dy + d.offset);
+    sheet.style.transform = `translateY(${d.dy}px)`;
+    backdrop.style.opacity = String(Math.max(0, 1 - d.dy / d.height));
+  }
+
+  function onGripEnd(e: React.PointerEvent<HTMLDivElement>) {
+    const d = dragRef.current;
+    const sheet = sheetRef.current;
+    if (!sheet || !d || d.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    // A fast pull followed by a pause is no longer a flick. Cancellation
+    // (e.g. the browser taking over a pinch) always returns to rest.
+    const speed = e.timeStamp - d.lastT < 90 ? d.velocity : 0;
+    const distance = d.dy - d.offset;
+    if (e.type === 'pointerup' && speed > -.4 &&
+        (distance > Math.min(100, d.height * .18) || (distance > 28 && speed > .6))) {
+      requestClose(undefined, true);
+      return;
+    }
+    sheet.parentElement?.classList.remove('dragging');
+    sheet.style.transform = '';
+    if (backdropRef.current) backdropRef.current.style.opacity = '';
+  }
+
   const handleClearMix = useCallback(() => {
     haptic(10);
-    requestClose();
-    window.setTimeout(onClearMix, CLOSE_MS);
+    requestClose(onClearMix);
   }, [onClearMix, requestClose]);
 
-  /** Removing the final layer empties the mix, which unmounts the sheet —
-   *  so give it the same graceful slide-away as clearing. */
   const handleRemove = useCallback((id: string) => {
-    if (activeSounds.length <= 1) {
-      requestClose();
-      window.setTimeout(() => onRemoveSound(id), CLOSE_MS);
-    } else {
-      onRemoveSound(id);
-    }
+    if (activeSounds.length <= 1) requestClose(() => onRemoveSound(id));
+    else onRemoveSound(id);
   }, [activeSounds.length, onRemoveSound, requestClose]);
 
   if (!open) return null;
 
   return (
-    <div className={`sheet-root${closing ? ' closing' : ''}`}>
-      <div className="sheet-backdrop" onClick={() => requestClose()} aria-hidden="true" />
+    <div className="sheet-root">
+      <div ref={backdropRef} className="sheet-backdrop" onClick={() => requestClose()} aria-hidden="true" />
       <div ref={sheetRef} className="sheet" role="dialog" aria-modal="true" aria-label="Now playing">
         <div
           className="sheet-grip"
-          onTouchStart={onGripTouchStart}
-          onTouchMove={onGripTouchMove}
-          onTouchEnd={onGripTouchEnd}
-          onTouchCancel={onGripTouchEnd}
+          onPointerDown={onGripDown}
+          onPointerMove={onGripMove}
+          onPointerUp={onGripEnd}
+          onPointerCancel={onGripEnd}
+          onLostPointerCapture={onGripEnd}
         >
+          <img alt="" draggable={false} src={cover} className="sheet-art" />
           <div className="sheet-handle" aria-hidden="true" />
-
           <div className="sheet-head">
             <div className="sheet-head-text">
-              <span className="sheet-eyebrow">now playing</span>
-              <span className="sheet-title">{title}</span>
+              <span className="sheet-eyebrow">
+                <AudioLines size={16} aria-hidden="true" />
+                {isPlaying ? 'Now playing' : 'Paused'}
+              </span>
+              <h2 className="sheet-title" title={title}>{title}</h2>
             </div>
             <button
               type="button"
@@ -201,9 +250,9 @@ export default function NowPlayingSheet({
               onClick={onTogglePlay}
               aria-label={isPlaying ? 'Pause' : 'Play'}
             >
-              <span className="material-symbols-rounded">
-                {isPlaying ? 'pause' : 'play_arrow'}
-              </span>
+              {isPlaying
+                ? <Pause size={21} fill="currentColor" aria-hidden="true" />
+                : <Play size={21} fill="currentColor" aria-hidden="true" />}
             </button>
             <button
               ref={closeRef}
@@ -212,37 +261,37 @@ export default function NowPlayingSheet({
               onClick={() => requestClose()}
               aria-label="Close now playing"
             >
-              <span className="material-symbols-rounded">keyboard_arrow_down</span>
+              <ChevronDown size={24} aria-hidden="true" />
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        <div className="sheet-scroll">
-          <MixControls
-            activeSounds={activeSounds}
-            soundState={soundState}
-            isPlaying={isPlaying}
-            onSoundVolume={onSoundVolume}
-            onRemoveSound={handleRemove}
-            masterVolume={masterVolume}
-            onMasterVolume={onMasterVolume}
-            secondsLeft={secondsLeft}
-            timerTotal={timerTotal}
-            onTimerSelect={onTimerSelect}
-            onTimerExtend={onTimerExtend}
-            onTimerClear={onTimerClear}
-            onClearMix={handleClearMix}
-            onDrift={onDrift}
-            onSave={onSave}
-            startSaving={startSaving}
-            mutedIds={mutedIds}
-            soloIds={soloIds}
-            onToggleMute={onToggleMute}
-            onToggleSolo={onToggleSolo}
-            sleepSafe={sleepSafe}
-            onSleepSafe={onSleepSafe}
-          />
-        </div>
+        <MixControls
+          activeSounds={activeSounds}
+          soundState={soundState}
+          isPlaying={isPlaying}
+          onSoundVolume={onSoundVolume}
+          onRemoveSound={handleRemove}
+          masterVolume={masterVolume}
+          onMasterVolume={onMasterVolume}
+          secondsLeft={secondsLeft}
+          timerTotal={timerTotal}
+          onTimerSelect={onTimerSelect}
+          onTimerExtend={onTimerExtend}
+          onTimerClear={onTimerClear}
+          onClearMix={handleClearMix}
+          onDrift={onDrift}
+          onSave={onSave}
+          onAddSound={onAddSound}
+          startSaving={startSaving}
+          mutedIds={mutedIds}
+          soloIds={soloIds}
+          onToggleMute={onToggleMute}
+          onToggleSolo={onToggleSolo}
+          sleepSafe={sleepSafe}
+          onSleepSafe={onSleepSafe}
+        />
       </div>
     </div>
   );

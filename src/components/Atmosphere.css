@@ -1,0 +1,163 @@
+/* The painting stays still. Only the tiny foreground details move. Their
+   parent clips them to a section of sky, water or glass behind the controls. */
+.atmosphere {
+  position: absolute;
+  inset: 0 0 20%;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+.atmosphere i {
+  top: var(--y);
+  position: absolute;
+  border-radius: 50%;
+  width: var(--size);
+  height: var(--size);
+  background: currentColor;
+  opacity: 0;
+  animation: var(--motion-name) var(--period) linear calc(var(--phase) * var(--period)) infinite;
+}
+.atmosphere:not([data-visible]) i, .atmosphere:not([data-visible])::after { display: none; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .atmosphere { display: none; }
+}
+
+.atmosphere[data-effect="stars"] {
+  inset: 2% 6% 68%;
+  color: #effbff;
+}
+.atmosphere[data-effect="stars"] i {
+  --size: calc(1px + 1.4px * var(--depth));
+  --motion-name: star-shimmer;
+  --period: calc(4.8s + 5s * var(--depth));
+  box-shadow: 0 0 4px 1px #9adfffbb;
+  animation-timing-function: ease-in-out;
+}
+@keyframes star-shimmer {
+  0%, 100% { opacity: .08; }
+  43% { opacity: .87; }
+  65% { opacity: .23; }
+}
+.atmosphere:is([data-scene="builtin-starfall"], [data-scene="builtin-moonlit-lake"])::after {
+  content: '';
+  position: absolute;
+  top: 39%;
+  left: 66%;
+  width: clamp(46px, 13vw, 128px);
+  height: 1px;
+  background: linear-gradient(90deg, white, #befdff8a 22%, transparent);
+  animation: star-trail 32s linear 3s infinite;
+  opacity: 0;
+}
+/* Leave the observatory dome clear. Match the angle of its painted meteor. */
+.atmosphere[data-scene="builtin-starfall"] { right: 36%; }
+.atmosphere[data-scene="builtin-starfall"]::after {
+  --angle: -32deg;
+  left: 76%;
+  background: linear-gradient(90deg, #fff5e2, #f5bdff8a 22%, transparent);
+  animation-duration: 16s;
+  animation-delay: 1s;
+}
+@keyframes star-trail {
+  0% { transform: rotate(var(--angle, -19deg)); opacity: 0; }
+  1.4% { opacity: .8; }
+  5%, 100% { transform: rotate(var(--angle, -19deg)) translateX(-240%); opacity: 0; }
+}
+
+.atmosphere[data-effect="rain"] i {
+  --motion-name: rain-streak;
+  --period: calc(1.1s - .55s * var(--depth));
+  width: 1px;
+  height: calc(12px + 26px * var(--depth));
+  background: linear-gradient(transparent, #e7fcff, transparent);
+}
+@keyframes rain-streak {
+  0% { transform: translate(6px,-70px) rotate(5deg); }
+  28%, 65% { opacity: .37; }
+  100% { transform: translate(-7px,80px) rotate(5deg); }
+}
+/* Keep the streaks on the panes, clear of the foreground furniture. */
+.atmosphere[data-scene="builtin-fan-rain"] { inset: 6% 30% 54% 46%; }
+.atmosphere[data-scene="builtin-curled-up"] { inset: 3% 31% 65% 43%; }
+
+.atmosphere[data-effect="snow"] i {
+  --motion-name: snow-drift;
+  --size: calc(1.25px + 2.75px * var(--depth));
+  --period: calc(8.3s - 4.2s * var(--depth));
+  color: #f3f8ff;
+  box-shadow: 0 0 3px 1px #eff7ff55;
+}
+.atmosphere[data-scene="builtin-night-train"] i:nth-child(even) { display: none; }
+@keyframes snow-drift {
+  0% { transform: translate(8px,-88px); }
+  24% { opacity: .68; }
+  50% { transform: translate(var(--veer),0); opacity: .45; }
+  100% { transform: translate(-23px,88px); }
+}
+
+.atmosphere:is([data-effect="sparks"], [data-effect="bubbles"]) i { top: 100%; }
+.atmosphere[data-effect="sparks"] { inset: 6% 22% 40% 70%; color: #ffd28b; }
+.atmosphere[data-effect="sparks"] i {
+  --motion-name: ember-rise;
+  --period: calc(3s + 2.7s * var(--depth));
+  --size: calc(1px + 1.7px * var(--depth));
+  box-shadow: 0 0 5px 1px #ff7c16;
+}
+@keyframes ember-rise {
+  0% { transform: translateY(0); }
+  15% { opacity: .92; }
+  32% { transform: translate(var(--veer), -68px); opacity: .6; }
+  65%, 100% { transform: translate(5px, -115px); opacity: 0; }
+}
+.atmosphere[data-effect="bubbles"] { inset: 21% 21% 35% 58%; }
+.atmosphere[data-effect="bubbles"] i {
+  --motion-name: bubble-rise;
+  --period: calc(10s - 4s * var(--depth));
+  --size: calc(2px + 5px * var(--depth));
+  background: radial-gradient(circle at 30% 22%, white, transparent 38%);
+  border: 1px solid #b3f5ffb3;
+}
+@keyframes bubble-rise {
+  0% { transform: translateY(0); }
+  23% { opacity: .62; }
+  45% { transform: translate(var(--veer), -80px); }
+  75% { opacity: .52; }
+  100% { transform: translate(27px,-190px); }
+}
+
+.atmosphere[data-effect="mist"] { inset: 18% 4% 34% 32%; color: #fff5c8; }
+.atmosphere[data-effect="mist"] i {
+  --motion-name: sun-mote;
+  --period: calc(6s + 6s * var(--depth));
+  --size: calc(1px + 2px * var(--depth));
+  box-shadow: 0 0 4px 1px #ffe79788;
+}
+@keyframes sun-mote {
+  0% { transform: translate(-30px, 28px); }
+  35% { opacity: .78; }
+  62% { opacity: .3; }
+  100% { transform: translate(24px, -25px); }
+}
+.atmosphere[data-effect="glints"] { inset: 64% 14% 20% 26%; color: #d2f4ff; }
+.atmosphere[data-effect="glints"] i {
+  --motion-name: sea-glint;
+  --period: calc(2s + 3s * var(--depth));
+  width: calc(5px + 12px * var(--depth));
+  height: 1px;
+  box-shadow: 0 0 3px #abe9ff;
+}
+@keyframes sea-glint {
+  0% { transform: translateX(-5px) scaleX(.1); }
+  34% { transform: scaleX(1); opacity: .86; }
+  69%, 100% { transform: translateX(6px) scaleX(.1); opacity: 0; }
+}
+
+@media (max-width: 920px) and (orientation: portrait) {
+  .atmosphere { bottom: 45%; }
+  .atmosphere[data-scene="builtin-fan-rain"] { inset: 7% 10% 56% 66%; }
+  .atmosphere[data-scene="builtin-curled-up"] { inset: 9% 56% 64% 24%; }
+  .atmosphere[data-effect="sparks"] { inset: 5% 60% 64% 27%; }
+  .drift-sky .atmosphere[data-effect="sparks"] { inset: 7% 77% 61% 10%; }
+  .atmosphere[data-effect="bubbles"] { inset: 17% 41% 45% 24%; }
+  .atmosphere[data-effect="glints"] { inset: 41% 38% 49% 2%; }
+}

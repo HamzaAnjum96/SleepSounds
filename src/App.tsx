@@ -5,31 +5,33 @@ import CookieNotice from './components/CookieNotice';
 import ErrorBoundary from './components/ErrorBoundary';
 import InstallPrompt from './components/InstallPrompt';
 import MiniPlayer from './components/MiniPlayer';
-import NightSky from './components/NightSky';
+import BrandMark from './components/BrandMark';
+import { Feature, SceneGallery, scrollBehavior } from './components/Landscape';
+import { TimerControls } from './components/MixControls';
+import { AudioLines, Heart, Maximize, Mountain, Timer } from 'lucide-react';
 import SoundCard from './components/SoundCard';
-import SidePanel from './components/SidePanel';
 import Toast from './components/Toast';
-import { MixCard, SceneCard } from './components/ShelfCards';
+import { SavedCollection } from './components/ShelfCards';
 import { CATEGORIES, SOUND_LIBRARY, WORKLET_SOUND_IDS, releasableSounds, editorDefaults, type Category } from './data';
 import { features } from './config/features';
+import { platform } from './platform';
 import { loadSavedMixes, saveSavedMixes, loadLastSession, saveLastSession, newMixId } from './storage/savedMixes';
 import { loadSoundOrder, saveSoundOrder, orderSounds, movedOrder } from './storage/soundOrder';
+import { useListMotion } from './hooks/useListMotion';
 import { useGridReorder } from './hooks/useGridReorder';
 import { useAudioMixer } from './hooks/useAudioMixer';
 import { useSleepTimer } from './hooks/useSleepTimer';
 import { useToast } from './hooks/useToast';
 import { useMediaSession } from './hooks/useMediaSession';
 import { useAppUpdate } from './hooks/useAppUpdate';
-import { useGreeting, useOnline } from './hooks/useAmbient';
-import { useShelfHint } from './hooks/useShelfHint';
+import { useOnline } from './hooks/useAmbient';
 import type { Preset, SoundState } from './types';
 import { EDITABLE_SOUND_IDS, SOUND_EDITOR_MODELS } from './components/soundEditorDefs';
-import { CATEGORY_ICONS } from './lib/categoryIcons';
 import { haptic } from './lib/haptics';
 import { whenIdle } from './lib/idle';
 import { primeBackgroundAudio, setKeepAlive, setKeepAliveInterruptionHandler } from './lib/backgroundAudio';
 import { setAudioInterruptionHandler, setAudioIntent } from './audio/graph';
-import { SCENES } from './lib/scenes';
+import { SCENES, artworkFor, presetSoundIds } from './lib/scenes';
 import { formatCountdown } from './lib/time';
 
 // Post-interaction surfaces are split out of the initial bundle: the sound
@@ -39,11 +41,14 @@ const LazySoundEditor = lazy(() => import('./components/SoundEditor'));
 const LazyNowPlayingSheet = lazy(() => import('./components/NowPlayingSheet'));
 const LazyDriftMode = lazy(() => import('./components/DriftMode'));
 
-/** True when the browser can run the moon parallax as a CSS scroll-driven
- *  animation (compositor, off main thread). When so, the JS scroll fallback
- *  stands down. */
-const CSS_SCROLL_TIMELINE =
-  typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()');
+const savedKey = 'starlight-saved-scenes';
+function loadFavorites(): string[] {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(savedKey) || '[]');
+    if (Array.isArray(ids)) return SCENES.filter(s => ids.includes(s.preset.id)).map(s => s.preset.id);
+  } catch { /* Storage may be unavailable. */ }
+  return [];
+}
 
 export default function App() {
   const {
@@ -70,14 +75,13 @@ export default function App() {
 
   const [isPaused, setIsPaused] = useState(false);
   const [category, setCategory] = useState<Category>('All');
-  const greetingText = useGreeting();
   // Dev mode: spam-tap the moon (5 taps inside 3s) to toggle. Session-only by
   // design — a refresh always lands back in the normal app.
   const [devMode, setDevMode] = useState(false);
   // Dev mode drains the colour out of the whole app. The class goes on the
   // document element, not into the React tree, because the things that need
   // desaturating include every fixed layer painted outside the shell — the
-  // starfield, the aurora, the moon, the player, the sheets and the toast.
+  // artwork, player, sheets and toast.
   // Removing it on cleanup keeps a hot reload from stranding the page grey.
   useEffect(() => {
     const root = document.documentElement;
@@ -103,19 +107,21 @@ export default function App() {
   // load is deferred.
   const [sheetMounted, setSheetMounted] = useState(false);
   const [driftMounted, setDriftMounted] = useState(false);
-  // On wide screens the mix controls live in a persistent side panel instead of
-  // the slide-up sheet; the mini player and sheet stand down there.
-  const [isDesktop, setIsDesktop] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1000px)').matches,
-  );
+  const [favorites, setFavorites] = useState(loadFavorites);
+  const [visitSaved, setVisitSaved] = useState(false);
+  const [section, setSection] = useState('Scenes');
+  const [scrolled, setScrolled] = useState(false);
+  const [inScene, setInScene] = useState(true);
+  const timerDialog = useRef<HTMLDialogElement>(null);
+  const [timerOpen, setTimerOpen] = useState(false);
   /** Id of the last loaded scene or saved mix; cleared once the user edits
    *  the mix by hand, so the "playing" badge never lies. */
   const [activeMixId, setActiveMixId] = useState<string | null>(null);
-  // First-run whisper: shown until the first scene or sound is ever chosen.
-  const [showHint, setShowHint] = useState(() => {
-    try { return localStorage.getItem('drift-onboarded') === null; }
-    catch { return false; }
-  });
+  // A hand edit detaches the preset but keeps the listening environment.
+  const [artworkId, setArtworkId] = useState<string>();
+  const selectedScene = SCENES.find(s => s.preset.id === activeMixId);
+  const [preview, setPreview] = useState(SCENES[0]);
+  const featured = activeSounds.length ? selectedScene ?? artworkFor(artworkId, activeSounds[0]?.id) : preview;
   // Prompt discipline: the storage notice and the install row are held back
   // until the first sound has actually played, and never appear together — the
   // path to sound stays clear on first load. `hasPlayed` latches on the first
@@ -132,7 +138,6 @@ export default function App() {
   }, []);
   const soundsGridRef = useRef<HTMLDivElement | null>(null);
   const appScrollRef = useRef<HTMLDivElement | null>(null);
-  const sceneRowRef = useRef<HTMLDivElement | null>(null);
   const miniPlayerRef = useRef<HTMLDivElement | null>(null);
   const [soundsGridColumns, setSoundsGridColumns] = useState(2);
   // Each editable sound's current slider values (its "global editor config").
@@ -143,19 +148,6 @@ export default function App() {
   useEffect(() => { if (sheetOpen) setSheetMounted(true); }, [sheetOpen]);
   useEffect(() => { if (driftOpen) setDriftMounted(true); }, [driftOpen]);
 
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1000px)');
-    const onChange = () => setIsDesktop(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  // Moving to the desktop panel closes the mobile overlays (and vice-versa is
-  // moot — the panel is always present), so a resize never strands an open sheet.
-  useEffect(() => {
-    if (isDesktop) setSheetOpen(false);
-  }, [isDesktop]);
-
   // Warm the split surfaces once the page is idle, so the first open is instant
   // even before the service worker has them cached.
   useEffect(() => whenIdle(() => {
@@ -163,15 +155,6 @@ export default function App() {
     void import('./components/DriftMode');
     void import('./components/SoundEditor');
   }, 2500), []);
-
-  const dismissHint = useCallback(() => {
-    setShowHint((shown) => {
-      if (shown) {
-        try { localStorage.setItem('drift-onboarded', '1'); } catch { /* private mode */ }
-      }
-      return false;
-    });
-  }, []);
 
   // Saved mixes — loaded through the storage migration, so bad/old data can't
   // break startup.
@@ -218,11 +201,24 @@ export default function App() {
     });
   };
 
+  const handleEditMix = (id: string, name: string, artworkId: string) => {
+    const next = presets.map(p => p.id === id ? { ...p, name, artworkId } : p);
+    if (id === activeMixId) setArtworkId(artworkId);
+    if (persistPresets(next)) {
+      announce(`Updated mix ${name}`);
+    } else {
+      const message = 'These mix changes will only last this session.';
+      announce(message);
+      showToast(message);
+    }
+  };
+
   const handleSaveMix = (name: string) => {
     const preset: Preset = {
       // [v0.0.18 fix] newMixId (not a bare crypto.randomUUID, which is undefined
       // in insecure contexts / older browsers) so saving a mix can never throw.
       id: newMixId(),
+      artworkId: featured.preset.id,
       name,
       createdAt: new Date().toISOString(),
       // [v0.0.16/0.0.20 fix] Bake each layer's effective tuning into the saved
@@ -235,11 +231,13 @@ export default function App() {
     };
     const stored = persistPresets([...presets, preset]);
     setActiveMixId(preset.id);
+    setArtworkId(preset.artworkId);
     // [v0.0.29 a11y] Confirm the save to screen readers — deleting a mix already
     // announces ("deleted mix …"), but saving was silent, so a non-sighted user
     // got no acknowledgement that the key action succeeded.
     if (stored) {
       announce(`saved mix ${name}`);
+
       return;
     }
     // The write was refused (private browsing, exhausted quota, storage off).
@@ -261,43 +259,42 @@ export default function App() {
 
   // Sleep timer — a playing-time countdown that winds the mix down and stops it.
   const onTimerExpire = useCallback(() => { stopAll(); setIsPaused(false); }, [stopAll]);
-  const { secondsLeft, timerTotal, skyDim, toggle: toggleTimer, extend: extendTimer, clear: clearTimer } =
+  const { secondsLeft, timerTotal, skyDim, select: selectTimer, extend: extendTimer, clear: clearTimer } =
     useSleepTimer({ isPlaying, setMasterFade, onExpire: onTimerExpire, announce });
-  const handleTimerSelect = (secs: number) => { haptic(8); toggleTimer(secs); };
+  const handleTimerSelect = (secs: number) => { haptic(8); selectTimer(secs); };
   const handleTimerExtend = (secs: number) => { haptic(8); extendTimer(secs); };
   const handleTimerClear = () => { haptic(8); clearTimer(); };
 
-  const handleMasterToggle = useCallback(async () => {
+  const handleMasterToggle = useCallback(() => {
     haptic(10);
     if (isPlaying) {
       pauseAll();
       setIsPaused(true);
     } else if (activeSounds.length > 0) {
-      // Prime only on the play path (inside the gesture, before the await) — never
+      // Prime only on the play path (inside the gesture) — never
       // when pausing, or the keep-alive can be left murmuring after the mix stops.
       primeBackgroundAudio();
-      await playAllActive();
+      // Commit the intent now. A slow WAV must never undo a later pause.
+      void playAllActive();
       setIsPaused(false);
     }
   }, [isPlaying, activeSounds.length, pauseAll, playAllActive]);
 
-  // Bake each enabled worklet layer's effective slider values into a preset's
-  // state — the sound's global editor config overlaid with the preset's own
-  // override. So loading a scene both applies its character (e.g. a quieter rain
-  // bed under the fan) and resets layers it doesn't override back to normal.
+  // Always load presets over clean defaults. Session edits live in the editor
+  // and belong to the active mix only.
   const enrichPresetState = useCallback((state: Record<string, SoundState>): Record<string, SoundState> => {
     const out: Record<string, SoundState> = {};
     for (const [id, s] of Object.entries(state)) {
       out[id] = s.enabled && (WORKLET_SOUND_IDS.has(id) || s.tuning)
-        ? { ...s, tuning: { ...editorValuesBySound[id], ...(s.tuning ?? {}) } }
+        ? { ...s, tuning: { ...editorDefaults(id), ...s.tuning } }
         : s;
     }
     return out;
-  }, [editorValuesBySound]);
+  }, []);
 
   // [v0.0.20 fix] Persist-time enrichment: bake the effective editor tuning of
   // every enabled layer into the saved state, so a saved or resumed mix replays
-  // exactly what's tuned now — including hand-tuned WAV sounds (ocean, wind,
+  // exactly what's tuned now — including hand-tuned WAV sounds (fan, train,
   // chimes…), whose tuning otherwise lives only in editorValuesBySound and was
   // lost on reload. Worklet layers bake unconditionally (params apply live, no
   // cost); a WAV layer bakes only when actually tuned away from its defaults, so
@@ -319,7 +316,7 @@ export default function App() {
           tuned = Object.keys(def).some((k) => Math.abs((vals[k] ?? def[k]) - def[k]) > 1e-9);
         }
       }
-      out[id] = tuned ? { ...s, tuning: { ...vals, ...(s.tuning ?? {}) } } : s;
+      out[id] = tuned ? { ...s, tuning: { ...s.tuning, ...vals } } : s;
     }
     return out;
   }, [editorValuesBySound]);
@@ -339,7 +336,7 @@ export default function App() {
   }, []);
 
   // Stop the whole mix, but leave an undo: snapshot the live layers first, so
-  // a mistaken stop in the dark is one tap to bring back, playing. The snapshot
+  // one tap can restore a playing or paused mix after a mistake. The snapshot
   // is baked like a save, so a hand-tuned layer comes back with its tuning.
   const handleStopMix = useCallback(() => {
     const snapshot = { state: bakeForSave(soundState), master: masterVolume };
@@ -347,19 +344,21 @@ export default function App() {
     stopAll();
     setIsPaused(false);
     showToast('mix stopped', 'undo', () => {
-      restoreMixerState(snapshot.state, snapshot.master, true);
+      if (!isPaused) primeBackgroundAudio();
+      restoreMixerState(snapshot.state, snapshot.master, !isPaused);
+      syncEditorValues(snapshot.state);
       setActiveMixId(restoredId);
-      setIsPaused(false);
+      setArtworkId(featured.preset.id);
+      setIsPaused(isPaused);
     });
-  }, [soundState, masterVolume, activeMixId, stopAll, restoreMixerState, showToast, bakeForSave]);
+  }, [soundState, masterVolume, activeMixId, featured, stopAll, restoreMixerState, showToast, bakeForSave, syncEditorValues, isPaused]);
 
   const handlePlayPreset = useCallback((preset: Preset) => {
-    dismissHint();
     haptic(10);
     if (activeMixId === preset.id && activeSounds.length > 0) {
       // Tapping the playing scene pauses/resumes it — handleMasterToggle primes
       // on its own play path, so don't prime here (it might be a pause).
-      void handleMasterToggle();
+      handleMasterToggle();
       return;
     }
     // About to play a fresh preset — prime within the gesture.
@@ -367,25 +366,38 @@ export default function App() {
     restoreMixerState(enrichPresetState(preset.state), preset.masterVolume, true);
     syncEditorValues(preset.state);
     setActiveMixId(preset.id);
+    setArtworkId(preset.artworkId ?? artworkFor(preset.id, presetSoundIds(preset)[0]).preset.id);
     setIsPaused(false);
-  }, [activeMixId, activeSounds.length, dismissHint, handleMasterToggle, restoreMixerState, enrichPresetState, syncEditorValues]);
+  }, [activeMixId, activeSounds.length, handleMasterToggle, restoreMixerState, enrichPresetState, syncEditorValues]);
 
   // [v0.0.21 perf] Stable handlers for the memo'd scene/mix cards. handlePlayPreset
   // and handleDeletePreset both change identity as the mix changes; routing through
   // refs keeps a constant identity so a timer tick never invalidates the cards.
   const handlePlayPresetRef = useRef(handlePlayPreset);
   handlePlayPresetRef.current = handlePlayPreset;
-  const stablePlayPreset = useCallback((preset: Preset) => handlePlayPresetRef.current(preset), []);
+  const stablePlayPreset = useCallback((preset: Preset) => {
+    handlePlayPresetRef.current(preset);
+    const app = appScrollRef.current;
+    if (app && app.scrollTop > 0) {
+      app.scrollTo({ top: 0, behavior: scrollBehavior() });
+    }
+  }, []);
   const handleDeletePresetRef = useRef(handleDeletePreset);
   handleDeletePresetRef.current = handleDeletePreset;
   const stableDeletePreset = useCallback((id: string) => handleDeletePresetRef.current(id), []);
 
+  // Reset only when a mix actually empties. A Strict Mode mount can
+  // replay effects before the restored, paused session has rendered.
+  const hadMix = useRef(false);
   useEffect(() => {
-    if (activeSounds.length === 0) {
+    const emptied = hadMix.current && !activeSounds.length;
+    hadMix.current = activeSounds.length > 0;
+    if (emptied) {
       setIsPaused(false);
       setDriftOpen(false);
       setSheetOpen(false);
       setActiveMixId(null);
+      setArtworkId(undefined);
       // [v0.0.22 fix] Clear any running sleep timer when the mix empties, so a
       // stale countdown can't silently carry over onto the next mix you start.
       // Silent — stopping the mix is already announced — and a no-op on timer
@@ -444,6 +456,11 @@ export default function App() {
     if (last) {
       restoreMixerState(enrichPresetState(last.state), last.masterVolume, false);
       syncEditorValues(last.state);
+      const original = presetsRef.current.find(p => p.id === last.mixId);
+      setArtworkId(last.artworkId ?? original?.artworkId ?? last.mixId ?? undefined);
+      if (last.mixId && (SCENES.some(scene => scene.preset.id === last.mixId) || presetsRef.current.some(p => p.id === last.mixId))) {
+        setActiveMixId(last.mixId);
+      }
       setIsPaused(true);
     }
   }, [handlePlayPreset, restoreMixerState, enrichPresetState, syncEditorValues]);
@@ -455,9 +472,22 @@ export default function App() {
   // editorValuesBySound is a dep (via bakeForSave) so a retune re-triggers the save.
   useEffect(() => {
     if (!launchedRef.current) return;
-    const t = window.setTimeout(() => saveLastSession(bakeForSave(soundState), masterVolume), 500);
-    return () => window.clearTimeout(t);
-  }, [soundState, masterVolume, bakeForSave]);
+    let pending = true;
+    const flush = () => {
+      if (!pending) return;
+      pending = false;
+      saveLastSession(bakeForSave(soundState), masterVolume, activeMixId, featured.preset.id);
+    };
+    const onVisibility = () => { if (document.hidden) flush(); };
+    const t = window.setTimeout(flush, 500);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, [soundState, masterVolume, bakeForSave, activeMixId, featured]);
 
   // The lock-screen / notification player (see useMediaSession). Prime first on
   // play: an explicit resume must mark the keep-alive as intended before the
@@ -467,10 +497,15 @@ export default function App() {
     [activeSounds],
   );
   useMediaSession(mediaTitle, isPlaying, {
-    play: () => { primeBackgroundAudio(); void playAllActive(); setIsPaused(false); },
+    play: () => {
+      if (!activeSounds.length || isPlaying) return;
+      primeBackgroundAudio();
+      void playAllActive();
+      setIsPaused(false);
+    },
     pause: () => { pauseAll(); setIsPaused(true); },
     stop: () => { stopAll(); setIsPaused(false); },
-  });
+  }, activeSounds.length > 0);
 
   // [v0.0.36 perf] Stable names array for the memo'd DriftMode — the inline
   // `activeSounds.map(...)` minted a fresh array every render, which would
@@ -479,7 +514,6 @@ export default function App() {
 
   const handleSoundToggle = useCallback(async (soundId: string) => {
     haptic(8);
-    dismissHint();
     // A hand-edited mix is its own thing; the scene badge comes off.
     setActiveMixId(null);
     const wasEnabled = soundState[soundId]?.enabled;
@@ -491,7 +525,12 @@ export default function App() {
       // Starting a sound on its own: restore its global editor config, clearing
       // any lingering preset override (e.g. the reduced rain bed from Fan & Rain).
       if (WORKLET_SOUND_IDS.has(soundId)) setSoundTuning(soundId, editorValuesBySound[soundId]);
-      if (isPaused) setIsPaused(false);
+      if (isPaused) {
+        // toggleSound starts just the new layer. Resume the original mix in
+        // this same gesture so every layer shown as playing is audible.
+        void playAllActive();
+        setIsPaused(false);
+      }
     }
     const started = await toggleSound(soundId);
     // A layer the user deliberately switched on that fails to start used to
@@ -505,7 +544,7 @@ export default function App() {
       });
       announce(`${name} could not start`);
     }
-  }, [soundState, isPaused, toggleSound, dismissHint, setSoundTuning, editorValuesBySound, showToast, announce]);
+  }, [soundState, isPaused, playAllActive, toggleSound, setSoundTuning, editorValuesBySound, showToast, announce]);
 
   // [v0.0.11 perf] Stable, id-parameterized card handlers. handleSoundToggle
   // and setSoundVolume both change identity whenever soundState (or master
@@ -527,7 +566,7 @@ export default function App() {
   }, []);
 
   // [v0.0.35 perf] Constant-identity handlers for the memoized player surfaces
-  // (the mini player, and the sheet / side-panel layer rows). Master toggle,
+  // (the mini player, and the mixer layer rows). Master toggle,
   // stop, save, and the timer actions otherwise change identity whenever
   // soundState or the timer state changes — passed to memoized children, that
   // would defeat the memoization on every volume drag and every countdown tick.
@@ -535,7 +574,7 @@ export default function App() {
   // closure; the setState-only ones are plain empty-dep callbacks.
   const masterToggleRef = useRef(handleMasterToggle);
   masterToggleRef.current = handleMasterToggle;
-  const stableMasterToggle = useCallback(() => { void masterToggleRef.current(); }, []);
+  const stableMasterToggle = useCallback(() => { masterToggleRef.current(); }, []);
   const stopMixRef = useRef(handleStopMix);
   stopMixRef.current = handleStopMix;
   const stableStopMix = useCallback(() => stopMixRef.current(), []);
@@ -562,8 +601,7 @@ export default function App() {
   const stableTimerClear = useCallback(() => timerClearRef.current(), []);
   const stableOpenSheet = useCallback(() => setSheetOpen(true), []);
   const stableCloseSheet = useCallback(() => { setSheetOpen(false); setSheetStartSaving(false); }, []);
-  const stableDriftFromSheet = useCallback(() => { setSheetOpen(false); setDriftOpen(true); }, []);
-  const stableDriftFromPanel = useCallback(() => setDriftOpen(true), []);
+  const stableDriftFromSheet = useCallback(() => { setSheetOpen(false); setSheetStartSaving(false); setDriftOpen(true); }, []);
   const stableDriftClose = useCallback(() => setDriftOpen(false), []);
   // Drift mode's stop is the easiest one to hit by mistake in the dark, so it
   // leaves the same undo as "stop mix" (the toast waits on the main screen).
@@ -572,33 +610,20 @@ export default function App() {
   // Space plays/pauses when no control has focus.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || e.repeat) return;
+      if (e.code !== 'Space' || e.repeat || timerDialog.current?.open) return;
       const target = e.target as HTMLElement | null;
       if (target && target !== document.body) return;
       e.preventDefault();
-      void handleMasterToggle();
+      if (activeSounds.length) handleMasterToggle();
+      else stablePlayPreset(preview.preset);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleMasterToggle]);
+  }, [handleMasterToggle, activeSounds.length, stablePlayPreset, preview]);
 
-  // Switch the library filter through a View Transition where supported, so the
-  // grid crossfades instead of snapping. Falls back to a plain set otherwise,
-  // and reduced-motion users get the instant swap (the CSS zeroes the anim).
-  const selectCategory = useCallback((cat: Category) => {
-    if (cat === category) return;
-    type VTDoc = Document & { startViewTransition?: (cb: () => void) => unknown };
-    const doc = document as VTDoc;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (doc.startViewTransition && !reduce) {
-      doc.startViewTransition(() => flushSync(() => setCategory(cat)));
-    } else {
-      setCategory(cat);
-    }
-  }, [category]);
+  useListMotion(soundsGridRef, category);
 
-  // Experimental sounds are hidden unless the feature flag opts them in; dev
-  // mode (spam-tap the moon) also reveals the pulled-from-lineup sounds.
+  // Keep legacy sound ids out of the new library, including in dev mode.
   // Memoized so the array identity is stable: a fresh array each render would
   // re-run every effect that depends on the visible list.
   // [0.1.0] The user's own arrangement (hold-to-drag / keyboard grip) applies
@@ -609,7 +634,7 @@ export default function App() {
   const soundOrderRef = useRef(soundOrder);
   soundOrderRef.current = soundOrder;
   const library = useMemo(() => {
-    const releasable = new Set(releasableSounds(features.experimentalSounds || devMode, devMode).map((s) => s.id));
+    const releasable = new Set(releasableSounds(features.experimentalSounds || devMode).map((s) => s.id));
     return orderSounds(SOUND_LIBRARY, soundOrder).filter((s) => releasable.has(s.id));
   }, [devMode, soundOrder]);
   const visibleSounds = useMemo(
@@ -711,13 +736,55 @@ export default function App() {
     };
   }, []);
 
-  const handleAppScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    // Where CSS scroll-driven animation drives the parallax (on the
-    // compositor), skip the JS path entirely; this is only the fallback.
-    if (CSS_SCROLL_TIMELINE) return;
-    const scrollY = (e.target as HTMLDivElement).scrollTop;
-    document.documentElement.style.setProperty('--moon-scroll', `${scrollY}px`);
+  // An intentional scroll can pass over a third section en route. Keep
+  // the selected tab steady until we arrive or the listener takes over.
+  const navigating = useRef(false);
+  useEffect(() => {
+    const root = appScrollRef.current!;
+    const release = () => { navigating.current = false; };
+    const events = ['scrollend', 'pointerdown', 'wheel', 'keydown'];
+    for (const event of events) root.addEventListener(event, release, { passive: true });
+    return () => { for (const event of events) root.removeEventListener(event, release); };
   }, []);
+
+  function navigate(target: string) {
+    flushSync(() => setVisitSaved(target === 'Saved'));
+    setSection(target);
+    const el = appScrollRef.current!;
+    navigating.current = 'onscrollend' in el && scrollBehavior() === 'smooth';
+    if (target === 'Scenes') el.scrollTo({ top: 0, behavior: scrollBehavior() });
+    else el.querySelector('#' + target)?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+  }
+
+  // Keep one transport mounted. As it reaches the sticky header the same
+  // buttons dock at the bottom, preserving focus and the current audio.
+  useEffect(() => {
+    const root = appScrollRef.current!;
+    const anchor = root.querySelector('.feature-controls')!;
+    const header = root.querySelector('header')!;
+    let observer: IntersectionObserver;
+    const watch = () => {
+      observer?.disconnect();
+      observer = new IntersectionObserver(([entry]) => setInScene(entry.intersectionRatio >= .9), {
+        root, rootMargin: `-${header.clientHeight}px 0px 0px`, threshold: .9,
+      });
+      observer.observe(anchor);
+    };
+    const resize = new ResizeObserver(watch);
+    resize.observe(header);
+    return () => { resize.disconnect(); observer?.disconnect(); };
+  }, []);
+
+  function handleAppScroll(e: React.UIEvent<HTMLDivElement>) {
+    const el = e.currentTarget;
+    setScrolled(el.scrollTop > 24);
+    if (navigating.current) return;
+    const edge = el.querySelector('header')!.getBoundingClientRect().bottom + 40;
+    const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
+    if (el.querySelector('#Sounds')!.getBoundingClientRect().top < edge || atEnd) setSection('Sounds');
+    else if ((el.querySelector('#Saved')?.getBoundingClientRect().top ?? Infinity) < edge) setSection('Saved');
+    else setSection('Scenes');
+  }
 
   // Title of the current mix: the loaded scene's name, or a hand-mix summary.
   const mixTitle = useMemo(() => {
@@ -745,21 +812,27 @@ export default function App() {
   useAppUpdate(activeSounds.length === 0);
 
   const firstStatusRef = useRef(true);
+  const startError = toast?.actionLabel === 'retry';
   useEffect(() => {
     if (firstStatusRef.current) { firstStatusRef.current = false; return; }
+    // Rolling a failed layer back to disabled can commit after the failure
+    // announcement. Keep its message available for as long as Retry is shown.
+    if (startError) return;
     if (activeSounds.length === 0) setStatus('stopped');
     else setStatus(isPlaying ? 'playing' : 'paused');
-  }, [isPlaying, activeSounds.length]);
+  }, [isPlaying, activeSounds.length, startError]);
 
   // Reflect playback in the tab title, so the app is findable among many tabs
   // (the awake-but-focused, masking-noise user especially).
   useEffect(() => {
-    const base = 'starlight — sleep sounds';
-    document.title = isPlaying && mixTitle ? `▸ ${mixTitle} · starlight` : base;
+    const base = 'Starlight — Sleep sounds';
+    document.title = isPlaying && mixTitle ? `▸ ${mixTitle} · Starlight` : base;
   }, [isPlaying, mixTitle]);
 
-  // Teach the scenes shelf's horizontal scroll, until the user has handled it.
-  useShelfHint(sceneRowRef);
+  const tabColor = driftOpen ? '#03060b' : scrolled ? '#091322' : featured.theme;
+  useEffect(() => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', tabColor);
+  }, [tabColor]);
 
   // Keep the footer clear of the floating mini player. Its height varies with
   // safe-area insets, font scaling, and how the subtitle wraps, so measure the
@@ -775,104 +848,122 @@ export default function App() {
     return () => { ro.disconnect(); root.style.removeProperty('--mini-player-h'); };
   }, [hasPlayer, driftOpen]);
 
+  // A swipe should never replace a hand-tuned layer, even after a reload.
+  // Master volume and the sleep timer belong to the listener, not the preset.
+  const canStep = useMemo(() => {
+    if (!selectedScene) return false;
+    const preset = selectedScene.preset;
+    return presetSoundIds(preset).every(id => {
+      const layer = soundState[id];
+      const original = preset.state[id];
+      if (!layer?.enabled || original.volume !== layer.volume) return false;
+      const initial: Record<string, number> = { ...editorDefaults(id), ...original.tuning };
+      return Object.entries(editorValuesBySound[id] ?? {}).every(([key, value]) => initial[key] === value);
+    });
+  }, [selectedScene, soundState, editorValuesBySound]);
+
+  function stepScene(step: number) {
+    if (!canStep || !selectedScene) return;
+    const { preset } = SCENES[(SCENES.indexOf(selectedScene) + step + SCENES.length) % SCENES.length];
+    haptic(8);
+    if (isPlaying) primeBackgroundAudio();
+    void restoreMixerState(enrichPresetState(preset.state), masterVolume, isPlaying);
+    syncEditorValues(preset.state);
+    setActiveMixId(preset.id);
+    setArtworkId(preset.id);
+    announce(preset.name);
+  }
+
+  const custom = hasPlayer && !selectedScene;
+  const saved = favorites.includes(featured.preset.id);
+  const customTitle = custom ? presets.find(p => p.id === activeMixId)?.name ?? 'Your mix' : undefined;
+
+  const toggleFavorite = (id: string) => {
+    const remove = favorites.includes(id);
+    const next = remove ? favorites.filter(item => item !== id) : [...favorites, id];
+    setFavorites(next);
+    const msg = remove ? 'Scene removed from Saved' : 'Scene saved';
+    try {
+      localStorage.setItem(savedKey, JSON.stringify(next));
+      announce(msg);
+      showToast(msg);
+    } catch {
+      showToast('Changes to saved scenes will only last this session.');
+    }
+  };
+  function prepareMix() {
+    if (hasPlayer) return;
+    const {state, masterVolume} = featured.preset;
+    void restoreMixerState(enrichPresetState(state), masterVolume, false);
+    syncEditorValues(state);
+    setActiveMixId(featured.preset.id);
+    setArtworkId(featured.preset.id);
+    setIsPaused(true);
+  }
+
   return (
     <>
-      <div className="bg-layer" />
-      <div className="aurora" aria-hidden="true" />
-      <NightSky
-        playing={isPlaying}
-        intensity={Math.min(1, activeSounds.length / 4)}
-        dim={skyDim}
-      />
-      {/* Scenery, but also the dev-mode latch: 5 quick taps toggles it, and
-          the moon wanes to a crescent while it's on. Hidden from the a11y
-          tree and tab order — it's an easter egg, not a control. */}
-      <div className="moon-track" aria-hidden="true">
-        <button
-          type="button"
-          className={`moon${devMode ? ' moon-dev' : ''}`}
-          tabIndex={-1}
-          onClick={handleMoonTap}
-        >
-          {/* The dev-mode crescent: a night-sky disc that cross-fades in and
-              out with dev mode. A real child (not a one-shot ::before animation)
-              so the fade is symmetric — smooth entering AND leaving. */}
-          <span className="moon-crescent" aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className="layout">
-      <div
-        ref={appScrollRef}
-        className={`app${driftOpen ? ' app-quiet' : ''}${hasPlayer ? ' has-player' : ''}`}
-        onScroll={handleAppScroll}
-      >
-        <header>
-          {/* The h1 gives the page its accessible title; visually it's the same
-              wordmark (the preflight reset zeroes heading defaults). */}
-          <h1 className="wordmark">starlight</h1>
-          <div className="greeting">{devMode ? `${greetingText} · in dev mode` : greetingText}</div>
+      <div ref={appScrollRef} data-sky={featured.preset.id} className={`app${driftOpen ? ' app-quiet' : ''}${hasPlayer ? ' has-player' : ''}${inScene ? ' in-scene' : ''}`} onScroll={handleAppScroll}>
+        <header className={scrolled ? 'scrolled' : ''}>
+          <div className="topbar">
+            <h1 className="wordmark">
+              <button className="moon" aria-label="Starlight home" onClick={() => { handleMoonTap(); navigate('Scenes'); }}>
+                <BrandMark /><span>Starlight</span>
+              </button>
+            </h1>
+            <nav aria-label="Main" data-section={section}>
+              {['Scenes', 'Sounds', 'Saved'].map((label, i) => {
+                const Icon = [Mountain, AudioLines, Heart][i];
+                return <button key={label} aria-current={section === label ? 'location' : undefined}
+                  onClick={() => navigate(label)}><Icon aria-hidden="true" size={19} />{label}</button>;
+              })}
+            </nav>
+            <div className="utilities">
+              <button className="top-timer" type="button" aria-haspopup="dialog" aria-label="Sleep timer"
+                onClick={() => { flushSync(() => setTimerOpen(true)); timerDialog.current?.showModal(); }}>
+                <Timer size={20} />{secondsLeft === null ? <span>Sleep timer</span> : formatCountdown(secondsLeft)}
+              </button>
+              <button type="button" className="expand-art" aria-label="Open drift mode" title="Drift mode"
+                onClick={() => { prepareMix(); setDriftOpen(true); }}><Maximize size={21} /></button>
+            </div>
+          </div>
         </header>
-
-        {/* The main landmark: everything that is the app — the install
-            prompt, first-run hint, scenes, saved mixes, and the library —
-            as opposed to the header above and footer below. */}
         <main>
-        <InstallPrompt ready={hasPlayed && storageAck} />
-
-        {showHint && (
-          <p className="first-hint">begin with a scene, or layer your own mix below</p>
-        )}
-        <section className="section" style={{ animationDelay: '0.1s' }}>
-          <div className="section-head">
-            <h2 className="section-title">the scenes</h2>
-            <span className="section-meta">curated mixes</span>
-          </div>
-          <div className="scene-row" role="list" ref={sceneRowRef}>
-            {SCENES.map((scene) => (
-              <SceneCard
-                key={scene.preset.id}
-                scene={scene}
-                current={activeMixId === scene.preset.id && activeSounds.length > 0}
+          <Feature stepScene={canStep ? stepScene : undefined} animate={isPlaying && !driftOpen && !sheetOpen && !timerOpen}
+            player={hasPlayer && !driftOpen && (
+              <MiniPlayer
+                ref={miniPlayerRef}
+                cover={featured.thumbnail}
+                saved={saved}
+                onFavorite={custom ? undefined : () => toggleFavorite(featured.preset.id)}
+                volume={masterVolume} onVolume={setMasterVolume}
+                title={mixTitle}
+                subtitle={mixSubtitle}
                 isPlaying={isPlaying}
-                onPlay={stablePlayPreset}
+                timerFrac={secondsLeft !== null && timerTotal !== null ? secondsLeft / timerTotal : null}
+                onTogglePlay={stableMasterToggle}
+                onOpen={stableOpenSheet}
+                onSave={handleSaveIntent}
               />
-            ))}
-          </div>
-        </section>
+            )}
+            scene={featured} onPreview={setPreview} customTitle={customTitle} summary={mixNames.slice(0,3).join(' · ') + (mixNames.length > 3 ? ` +${mixNames.length-3}` : '')}
+            playing={isPlaying} loaded={hasPlayer} dim={skyDim} saved={!custom && saved}
+            onPlay={() => hasPlayer ? stableMasterToggle() : stablePlayPreset(featured.preset)}
+            onMix={() => { prepareMix(); stableOpenSheet(); }}
+            onFavorite={() => custom ? handleSaveIntent() : toggleFavorite(featured.preset.id)} />
+          <SceneGallery favorites={favorites} onFavorite={toggleFavorite} currentId={activeMixId} playing={isPlaying} onPlay={stablePlayPreset} />
 
-        {/* Only shown once there's something saved — an empty "your mixes"
-            placeholder appearing the moment a sound starts shoves the library
-            down, which reads as jarring. Saving lives in the player instead. */}
-        {presets.length > 0 && (
-          <section className="section" style={{ animationDelay: '0.18s' }}>
-            <div className="section-head">
-              <h2 className="section-title">your mixes</h2>
-              <span className="section-meta">{presets.length} saved</span>
-            </div>
-            <div className="mix-row" role="list">
-              {presets.map((preset) => (
-                <MixCard
-                  key={preset.id}
-                  preset={preset}
-                  current={activeMixId === preset.id && activeSounds.length > 0}
-                  isPlaying={isPlaying}
-                  onPlay={stablePlayPreset}
-                  onDelete={stableDeletePreset}
-                />
-              ))}
-            </div>
-          </section>
-        )}
+          <SavedCollection visiting={visitSaved} favorites={favorites} presets={presets}
+            currentId={hasPlayer ? activeMixId : null} isPlaying={isPlaying} navigate={navigate}
+            onFavorite={toggleFavorite} onPlay={stablePlayPreset} onEdit={handleEditMix} onDelete={stableDeletePreset} />
 
-        <section className="section" style={{ animationDelay: '0.26s' }}>
+        <section className="section library" id="Sounds" aria-labelledby="sounds-title">
           <div className="section-head">
-            <h2 className="section-title">the library</h2>
-            <span className="section-meta">{library.length} sounds · hold to arrange</span>
+            <h2 className="section-title" id="sounds-title" tabIndex={-1}>Sound library</h2>
+            <span className="section-meta">{visibleSounds.length} {visibleSounds.length === 1 ? 'sound' : 'sounds'}<span className="arrange-hint"> · Hold to rearrange</span></span>
           </div>
-
           <div className="cat-filters">
-            {CATEGORIES.map((cat) => {
+            {CATEGORIES.filter(cat => cat === 'All' || library.some(s => s.category === cat)).map((cat) => {
               const n = activeInCategory(cat);
               const hasCount = n > 0;
               return (
@@ -886,10 +977,9 @@ export default function App() {
                   // read as "Water 1" — 1 what? Spell the count out here and
                   // hide the visual badge from the a11y tree. The visible label
                   // still leads the accessible name (WCAG 2.5.3 Label in Name).
-                  aria-label={hasCount ? `${cat}, ${n} playing` : cat}
-                  onClick={() => selectCategory(cat)}
+                  aria-label={hasCount ? `${cat}, ${n} in mix` : cat}
+                  onClick={() => setCategory(cat)}
                 >
-                  {CATEGORY_ICONS[cat] && <span className="material-symbols-rounded cat-icon" aria-hidden="true">{CATEGORY_ICONS[cat]}</span>}
                   {cat}
                   {hasCount && <span className="cat-count" aria-hidden="true">{n}</span>}
                 </button>
@@ -931,7 +1021,7 @@ export default function App() {
                           onPlay={() => {
                             // Resume the paused mix if the sound is already in it;
                             // otherwise add the sound so the shaping is audible.
-                            if (soundState[openEditorSoundId]?.enabled) void handleMasterToggle();
+                            if (soundState[openEditorSoundId]?.enabled) handleMasterToggle();
                             else void handleSoundToggle(openEditorSoundId);
                           }}
                           initialValues={editorValuesBySound[openEditorSoundId]}
@@ -949,10 +1039,12 @@ export default function App() {
             ))}
           </div>
         </section>
+        {!platform.isNative && <InstallPrompt ready={hasPlayed && storageAck} />}
+        <CookieNotice show={hasPlayed && !storageAck && !sheetOpen && !driftOpen} onDismiss={ackStorage} />
         </main>
 
         <footer className="app-footer">
-          <div className="footer-rest">rest well</div>
+          <div className="footer-rest"><BrandMark /> Starlight</div>
           <div className="footer-meta">
             {/* The reassurance used to live only in a `title`, which never
                 reaches a touch user and is announced inconsistently by screen
@@ -970,63 +1062,48 @@ export default function App() {
               href={`${import.meta.env.BASE_URL}privacy.html`}
               target="_blank"
               rel="noopener noreferrer"
-            >privacy</a>
+            >Privacy</a>
+            <span className="footer-sep" aria-hidden="true">·</span>
+            <a
+              className="footer-terms"
+              href={`${import.meta.env.BASE_URL}terms.html`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >Terms</a>
             <span className="footer-sep" aria-hidden="true">·</span>
             <span className="footer-version">v{version}</span>
           </div>
         </footer>
       </div>
 
-        {isDesktop && (
-          <SidePanel
-            title={mixTitle || 'your mix'}
-            hasPlayer={hasPlayer}
-            isPlaying={isPlaying}
-            quiet={driftOpen}
-            onTogglePlay={stableMasterToggle}
-            activeSounds={activeSounds}
-            soundState={soundState}
-            onSoundVolume={stableSetSoundVolume}
-            onRemoveSound={stableRemoveLayer}
-            masterVolume={masterVolume}
-            onMasterVolume={setMasterVolume}
-            secondsLeft={secondsLeft}
-            timerTotal={timerTotal}
-            onTimerSelect={stableTimerSelect}
-            onTimerExtend={stableTimerExtend}
-            onTimerClear={stableTimerClear}
-            onClearMix={stableStopMix}
-            onDrift={stableDriftFromPanel}
-            onSave={stableSaveMix}
-            mutedIds={mutedIds}
-            soloIds={soloIds}
-            onToggleMute={toggleMute}
-            onToggleSolo={toggleSolo}
-            sleepSafe={sleepSafe}
-            onSleepSafe={setSleepSafe}
-          />
-        )}
-      </div>
+      <dialog ref={timerDialog} aria-label="Sleep timer" className="timer-dialog"
+        onClose={event => {
+          // Native close restores focus immediately. Keep the contents
+          // in place while browsers with top-layer transitions fade out.
+          const dialog = event.currentTarget;
+          const exiting = dialog.getAnimations?.() ?? [];
+          if (!exiting.length) setTimerOpen(false);
+          else void Promise.allSettled(exiting.map(a => a.finished)).then(() => {
+            if (!dialog.open) setTimerOpen(false);
+          });
+        }}
+        onPointerDown={e => { if (e.target === timerDialog.current) timerDialog.current.close(); }}>
+        {timerOpen && <div>
+          <TimerControls standalone hasPlayer={hasPlayer} isPlaying={isPlaying}
+            secondsLeft={secondsLeft} timerTotal={timerTotal}
+            onTimerSelect={s => { stableTimerSelect(s); timerDialog.current?.close(); }}
+            onTimerExtend={stableTimerExtend} onTimerClear={() => { stableTimerClear(); timerDialog.current?.close(); }} />
+          <button type="button" className="timer-done" onClick={() => timerDialog.current?.close()}>Done</button>
+        </div>}
+      </dialog>
 
-      {hasPlayer && !driftOpen && !isDesktop && (
-        <MiniPlayer
-          ref={miniPlayerRef}
-          title={mixTitle}
-          subtitle={mixSubtitle}
-          isPlaying={isPlaying}
-          timerFrac={secondsLeft !== null && timerTotal !== null ? secondsLeft / timerTotal : null}
-          onTogglePlay={stableMasterToggle}
-          onOpen={stableOpenSheet}
-          onSave={handleSaveIntent}
-        />
-      )}
-
-      {sheetMounted && !isDesktop && (
+      {sheetMounted && (
         <Suspense fallback={null}>
           <LazyNowPlayingSheet
             open={sheetOpen}
             onClose={stableCloseSheet}
             startSaving={sheetStartSaving}
+            cover={featured.bedside ?? featured.portrait}
             title={mixTitle || 'your mix'}
             activeSounds={activeSounds}
             soundState={soundState}
@@ -1044,6 +1121,12 @@ export default function App() {
             onClearMix={stableStopMix}
             onDrift={stableDriftFromSheet}
             onSave={stableSaveMix}
+            onAddSound={() => {
+              stableCloseSheet();
+              setCategory('All');
+              navigate('Sounds');
+              requestAnimationFrame(() => document.getElementById('sounds-title')?.focus({ preventScroll: true }));
+            }}
             mutedIds={mutedIds}
             soloIds={soloIds}
             onToggleMute={toggleMute}
@@ -1056,7 +1139,9 @@ export default function App() {
 
       {driftMounted && (
         <Suspense fallback={null}>
-          <LazyDriftMode
+          <LazyDriftMode sceneId={featured.preset.id}
+            title={mixTitle} timerTotal={timerTotal}
+            art={featured.cover} portrait={featured.bedside ?? featured.portrait}
             open={driftOpen}
             onClose={stableDriftClose}
             isPlaying={isPlaying}
@@ -1067,13 +1152,6 @@ export default function App() {
           />
         </Suspense>
       )}
-
-      {/* [v0.0.13 fix] The storage notice is a fixed banner at the top of the
-          stack (--z-toast), so with the now-playing sheet or drift mode open it
-          floated over them and covered the sleep-timer controls. Hold it back
-          while either is open — one prompt surface at a time — and it returns
-          the moment they close, still unacknowledged. */}
-      <CookieNotice show={hasPlayed && !storageAck && !sheetOpen && !driftOpen} onDismiss={ackStorage} />
 
       {toast && (
         <Toast

@@ -1,11 +1,14 @@
-import { memo, useCallback, useEffect, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Sound, SoundState } from '../types';
-import { SOUND_ICONS } from '../lib/soundIcons';
+import { AudioLines, Bookmark, Layers, MoonStar, Plus, Square, Timer, Volume2, X } from 'lucide-react';
+import { SOUND_GLYPHS } from './SoundCard';
 import { features } from '../config/features';
 import { sliderFill } from '../lib/sliderFill';
 import { haptic } from '../lib/haptics';
 import { formatCountdown } from '../lib/time';
 import { formatPercent } from '../lib/format';
+import TimerSky from './TimerSky';
+import './SleepTimer.css';
 
 // [v0.0.35 perf] One layer's row, memoized so dragging a single layer's slider
 // (or master, or the timer ticking) only repaints the row whose own volume /
@@ -24,15 +27,10 @@ const LayerRow = memo(function LayerRow({
   onToggleMute: (id: string) => void;
   onToggleSolo: (id: string) => void;
 }) {
+  const Icon = SOUND_GLYPHS[sound.id] ?? AudioLines;
   return (
     <div className="layer-row" data-cat={sound.category}>
-      {/* [v0.0.34] Per-sound icon (matching the library cards, sound editor, and
-          scene previews), not the category icon — so each layer is distinct
-          rather than, e.g., Fan / Thunder / Wind all showing the same "air"
-          glyph. */}
-      <span className="material-symbols-rounded layer-icon" aria-hidden="true">
-        {SOUND_ICONS[sound.id] ?? 'music_note'}
-      </span>
+      <span className="layer-icon" aria-hidden="true"><Icon size={21} /></span>
       <div className="layer-main">
         <div className="layer-head">
           <span className="layer-name">{sound.name}</span>
@@ -47,6 +45,7 @@ const LayerRow = memo(function LayerRow({
           value={volume}
           style={sliderFill(volume)}
           aria-label={`${sound.name} volume`}
+          aria-valuetext={formatPercent(volume)}
           onChange={(e) => onSoundVolume(sound.id, Number(e.target.value))}
         />
       </div>
@@ -73,7 +72,7 @@ const LayerRow = memo(function LayerRow({
         className="layer-remove"
         onClick={() => onRemoveSound(sound.id)}
         aria-label={`Remove ${sound.name}`}
-      >✕</button>
+      ><X size={17} aria-hidden="true" /></button>
     </div>
   );
 });
@@ -81,9 +80,8 @@ const LayerRow = memo(function LayerRow({
 /**
  * The mix's control body: every active layer on its own slider, master volume,
  * the sleep timer, and the doorways to drift mode and saving. Shared by the
- * mobile now-playing sheet and the desktop side panel, so the two surfaces stay
- * in lockstep. The host (sheet vs panel) owns the chrome around it; this owns
- * the controls and the local save-name state.
+ * mobile and desktop player. The host owns the header and dismissal, and this
+ * component owns the controls and local save-name state.
  */
 
 // `spoken` is the screen-reader label — the terse visible chip ("15m") reads as
@@ -98,9 +96,32 @@ export const TIMER_PRESETS = [
   { label: '8h',  secs: 480 * 60, spoken: '8 hours' },
 ];
 
-function endsAround(secondsLeft: number) {
-  const d = new Date(Date.now() + secondsLeft * 1000);
-  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+function endsAround(secondsLeft: number, start = Date.now()) {
+  return clock.format(start + secondsLeft * 1000);
+}
+
+// Before a timer is set the app has no ticking countdown to update the
+// projected end times. Refresh those at the minute boundary only.
+function usePreviewTime(enabled: boolean) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!enabled) return;
+    let tick: number;
+    const sync = () => {
+      window.clearTimeout(tick);
+      if (document.hidden) return;
+      setNow(Date.now());
+      tick = window.setTimeout(sync, 60_000 - Date.now() % 60_000);
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      window.clearTimeout(tick);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [enabled]);
+  return now;
 }
 
 interface MixControlsProps {
@@ -119,6 +140,7 @@ interface MixControlsProps {
   onClearMix: () => void;
   onDrift: () => void;
   onSave: (name: string) => void;
+  onAddSound: () => void;
   /** Open straight into the save-name field. */
   startSaving?: boolean;
   mutedIds: string[];
@@ -127,6 +149,175 @@ interface MixControlsProps {
   onToggleSolo: (id: string) => void;
   sleepSafe: boolean;
   onSleepSafe: (on: boolean) => void;
+}
+
+type TimerControlsProps = Pick<MixControlsProps,
+  'secondsLeft' | 'timerTotal' | 'isPlaying' | 'onTimerSelect' | 'onTimerExtend' | 'onTimerClear'
+> & { standalone?: boolean; hasPlayer?: boolean };
+
+export function TimerControls({
+  secondsLeft, timerTotal, isPlaying, onTimerSelect, onTimerExtend, onTimerClear,
+  standalone = false, hasPlayer = true,
+}: TimerControlsProps) {
+  const [minutes, setMinutes] = useState<string | null>(null);
+  const customRef = useRef<HTMLButtonElement>(null);
+  const noteId = useId();
+  const editing = minutes !== null;
+  const Heading = standalone ? 'h2' : 'h3';
+  const duration = Number(minutes);
+  const valid = editing && /^\d{1,3}$/.test(minutes) && duration >= 1 && duration <= 480;
+  const invalid = editing && minutes !== '' && !valid;
+  const custom = timerTotal !== null && timerTotal <= 480 * 60 && !TIMER_PRESETS.some(t => t.secs === timerTotal);
+  const note = timerTotal === 60 ? 'Fades out gently over one minute.' : 'Fades out gently over the last 90 seconds.';
+  const previewTime = usePreviewTime(standalone && isPlaying);
+  const hint = invalid ? 'Enter a whole number from 1 to 480.'
+    : valid && standalone && isPlaying ? `Playback would end at ${endsAround(duration * 60, previewTime)}.`
+    : 'Choose from 1 to 480 minutes.';
+  const status = secondsLeft !== null && (
+    <div className="sheet-value warm" role="timer">
+      <span>{formatCountdown(secondsLeft)}</span>
+      <div>{isPlaying ? `ends around ${endsAround(secondsLeft)}` : hasPlayer ? 'paused' : 'Starts with playback'}</div>
+    </div>
+  );
+
+  // A new countdown can sit just below the pinned footer. Reveal it on
+  // selection, without moving the layers on open or every time it ticks.
+  const timerRef = useRef<HTMLDivElement>(null);
+  const previousTotal = useRef(timerTotal);
+  useEffect(() => {
+    if (!standalone && timerTotal !== null && previousTotal.current !== timerTotal) {
+      timerRef.current?.scrollIntoView({ block: 'nearest' });
+    }
+    previousTotal.current = timerTotal;
+  }, [standalone, timerTotal]);
+
+  function closeEditor() {
+    setMinutes(null);
+    customRef.current?.focus();
+  }
+
+  function handleEscape(e: React.KeyboardEvent) {
+    if (editing && e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation(); // Dismiss the editor before the now-playing sheet.
+      closeEditor();
+    }
+  }
+
+  return (
+    <div ref={timerRef} className={`sheet-timer${standalone ? ' standalone' : ''}`}>
+      {standalone && !editing && (
+        <div className="timer-face">
+          <TimerSky progress={secondsLeft !== null && timerTotal ? 1 - secondsLeft / timerTotal : null} />
+          <h2>Sleep timer</h2>
+          {status || (!isPlaying && <p>Starts with playback</p>)}
+        </div>
+      )}
+      <div className="sheet-row-head">
+        {standalone && !editing
+          ? <h3 className="sheet-label">Duration</h3>
+          : <Heading className="sheet-label"><Timer size={18} aria-hidden="true" />Sleep timer</Heading>}
+        <button
+          ref={customRef}
+          type="button"
+          className={`timer-btn timer-custom${custom && !editing ? ' active' : ''}`}
+          aria-expanded={editing}
+          onClick={() => editing ? closeEditor() : setMinutes('')}
+          onKeyDown={handleEscape}
+        >
+          {editing ? 'Cancel' : 'Custom'}
+          <span className="sr-only">{editing ? ' custom sleep timer' : ' sleep timer'}</span>
+          {custom && !editing && <span> · {timerTotal / 60}m</span>}
+        </button>
+      </div>
+
+      {editing ? (
+        <form
+          className="timer-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!valid) return;
+            // Setting a duration explicitly should always start it afresh.
+            onTimerSelect(duration * 60);
+            closeEditor();
+          }}
+        >
+          <label>
+            <input
+              className="preset-input"
+              aria-label="Sleep timer minutes"
+              aria-invalid={invalid}
+              aria-describedby={noteId}
+              inputMode="numeric"
+              autoComplete="off"
+              enterKeyHint="done"
+              placeholder="1–480"
+              value={minutes}
+              onChange={(e) => setMinutes(e.target.value)}
+              onKeyDown={handleEscape}
+              // The user opened the field from the custom button.
+              // eslint-disable-next-line jsx-a11y/no-autofocus
+              autoFocus
+            />
+            minutes
+          </label>
+          <button type="submit" className="preset-save-btn" onKeyDown={handleEscape} disabled={!valid}>Set timer</button>
+        </form>
+      ) : (
+        <div className="timer-chips">
+          {TIMER_PRESETS.map((t) => {
+            const active = timerTotal === t.secs && secondsLeft !== null;
+            const end = standalone && isPlaying && !active ? endsAround(t.secs, previewTime) : null;
+            return (
+              <button
+                key={t.label}
+                type="button"
+                className={`timer-btn${active ? ' active' : ''}`}
+                aria-pressed={active}
+                aria-label={`Sleep timer, ${t.spoken}`}
+                aria-describedby={end ? `${noteId}-end-${t.secs}` : undefined}
+                onClick={() => active ? onTimerClear() : onTimerSelect(t.secs)}
+              >
+                {standalone ? t.label.replace('m', ' min').replace('h', ' hr') : t.label}
+                {end && <span id={`${noteId}-end-${t.secs}`}><span className="sr-only">Ends around </span>{end}</span>}
+                {active && standalone && isPlaying && <span>Active</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {secondsLeft !== null && (
+        <div className="timer-status">
+          {(!standalone || editing) && status}
+          {!editing && (
+            <div className="timer-options">
+              <button
+                type="button"
+                className="timer-btn timer-extend"
+                onClick={() => onTimerExtend(30 * 60)}
+                aria-label="Add 30 minutes to the sleep timer"
+              >+30m</button>
+              <button
+                type="button"
+                className="timer-btn timer-extend"
+                onClick={() => onTimerExtend(60 * 60)}
+                aria-label="Add an hour to the sleep timer"
+              >+1h</button>
+              <button
+                type="button"
+                className="timer-btn timer-off"
+                onClick={onTimerClear}
+                aria-label="Turn the sleep timer off"
+              >Off</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <p className="sheet-note" id={noteId} aria-live="polite">{editing ? hint : note}</p>
+    </div>
+  );
 }
 
 export default function MixControls({
@@ -144,7 +335,7 @@ export default function MixControls({
   onTimerClear,
   onClearMix,
   onDrift,
-  onSave,
+  onSave, onAddSound,
   startSaving = false,
   mutedIds,
   soloIds,
@@ -170,129 +361,99 @@ export default function MixControls({
 
   return (
     <>
-      <div className="sheet-layers">
-        <div className="sheet-row-head">
-          <span className="sheet-label">the mix</span>
-          {activeSounds.length > 0 && (
-            <button
-              type="button"
-              className="sheet-clear"
-              onClick={onClearMix}
-              aria-label="Stop the whole mix"
-            >stop mix</button>
+      <div className="sheet-scroll">
+        <div className="sheet-layers">
+          <div className="sheet-row-head">
+            <h3 className="sheet-label"><Layers size={18} aria-hidden="true" />Layers</h3>
+            <button className="sheet-add" type="button" onClick={onAddSound} aria-label="Add sound">
+              <Plus size={16} aria-hidden="true" />Add
+            </button>
+            {activeSounds.length > 0 && (
+              <button
+                type="button"
+                className="sheet-clear"
+                onClick={onClearMix}
+                aria-label="Stop the whole mix"
+              >
+                <Square size={12} fill="currentColor" aria-hidden="true" />Stop mix
+              </button>
+            )}
+          </div>
+          {activeSounds.map((sound) => (
+            <LayerRow
+              key={sound.id}
+              sound={sound}
+              volume={soundState[sound.id]?.volume ?? 0.5}
+              muted={mutedIds.includes(sound.id)}
+              soloed={soloIds.includes(sound.id)}
+              onSoundVolume={onSoundVolume}
+              onRemoveSound={onRemoveSound}
+              onToggleMute={onToggleMute}
+              onToggleSolo={onToggleSolo}
+            />
+          ))}
+          {activeSounds.length === 0 && (
+            <p className="sheet-empty">Add a sound from the library to start your mix.</p>
           )}
         </div>
-        {activeSounds.map((sound) => (
-          <LayerRow
-            key={sound.id}
-            sound={sound}
-            volume={soundState[sound.id]?.volume ?? 0.5}
-            muted={mutedIds.includes(sound.id)}
-            soloed={soloIds.includes(sound.id)}
-            onSoundVolume={onSoundVolume}
-            onRemoveSound={onRemoveSound}
-            onToggleMute={onToggleMute}
-            onToggleSolo={onToggleSolo}
+
+        <div className="sheet-master">
+          <div className="sheet-row-head">
+            <h3 className="sheet-label"><Volume2 size={18} aria-hidden="true" />Master volume</h3>
+            <span className="sheet-value">{formatPercent(masterVolume)}</span>
+          </div>
+          <input
+            type="range"
+            className="drift-slider"
+            min={0}
+            max={1}
+            step={0.01}
+            value={masterVolume}
+            style={sliderFill(masterVolume)}
+            aria-label="Master volume"
+            aria-valuetext={formatPercent(masterVolume)}
+            onChange={(e) => onMasterVolume(Number(e.target.value))}
           />
-        ))}
-        {activeSounds.length === 0 && (
-          <p className="sheet-empty">the mix is empty · add sounds from the library</p>
-        )}
-      </div>
-
-      <div className="sheet-master">
-        <div className="sheet-row-head">
-          <span className="sheet-label">master volume</span>
-          <span className="sheet-value">{formatPercent(masterVolume)}</span>
-        </div>
-        <input
-          type="range"
-          className="drift-slider"
-          min={0}
-          max={1}
-          step={0.01}
-          value={masterVolume}
-          style={sliderFill(masterVolume)}
-          aria-label="Master volume"
-          onChange={(e) => onMasterVolume(Number(e.target.value))}
-        />
-        <button
-          type="button"
-          className={`sleep-safe${sleepSafe ? ' on' : ''}`}
-          aria-pressed={sleepSafe}
-          onClick={() => onSleepSafe(!sleepSafe)}
-        >
-          <span className="sleep-safe-dot" aria-hidden="true" />
-          sleep-safe
-          <span className="sleep-safe-hint">{sleepSafe ? 'softer when layered' : 'off'}</span>
-        </button>
-      </div>
-
-      <div className="sheet-timer">
-        <div className="sheet-row-head">
-          <span className="sheet-label">sleep timer</span>
-          {secondsLeft !== null && (
-            <span className="sheet-value warm">
-              {formatCountdown(secondsLeft)}
-              {isPlaying ? ` · ends ~${endsAround(secondsLeft)}` : ' · paused'}
-            </span>
-          )}
-        </div>
-        <div className="timer-chips">
-          {TIMER_PRESETS.map((t) => {
-            const active = timerTotal === t.secs && secondsLeft !== null;
-            return (
-              <button
-                key={t.label}
-                type="button"
-                className={`timer-btn${active ? ' active' : ''}`}
-                aria-pressed={active}
-                aria-label={`Sleep timer, ${t.spoken}`}
-                onClick={() => onTimerSelect(t.secs)}
-              >{t.label}</button>
-            );
-          })}
-          {secondsLeft !== null && (
-            <>
-              <button
-                type="button"
-                className="timer-btn timer-extend"
-                onClick={() => onTimerExtend(30 * 60)}
-                aria-label="Add 30 minutes to the sleep timer"
-              >+30m</button>
-              <button
-                type="button"
-                className="timer-btn timer-extend"
-                onClick={() => onTimerExtend(60 * 60)}
-                aria-label="Add an hour to the sleep timer"
-              >+1h</button>
-              <button
-                type="button"
-                className="timer-btn timer-off"
-                onClick={onTimerClear}
-                aria-label="Turn the sleep timer off"
-              >off</button>
-            </>
-          )}
-        </div>
-        <p className="sheet-note">the mix fades out gently over the final 90 seconds</p>
-      </div>
-
-      <div className="sheet-actions">
-        <button type="button" className="sheet-action accent" onClick={onDrift}>
-          <span className="material-symbols-rounded">bedtime</span>
-          drift mode
-        </button>
-        {!saving ? (
           <button
             type="button"
-            className="sheet-action warm"
-            onClick={() => setSaving(true)}
-            disabled={activeSounds.length === 0}
+            className={`sleep-safe${sleepSafe ? ' on' : ''}`}
+            aria-pressed={sleepSafe}
+            onClick={() => onSleepSafe(!sleepSafe)}
           >
-            <span className="material-symbols-rounded">bookmark_add</span>
-            save mix
+            <span className="sleep-safe-label">
+              Sleep-safe
+              <span className="sleep-safe-hint">Softens layered sounds</span>
+            </span>
+            <span className="sleep-safe-dot" aria-hidden="true" />
           </button>
+        </div>
+
+        <TimerControls
+          secondsLeft={secondsLeft}
+          timerTotal={timerTotal}
+          isPlaying={isPlaying}
+          onTimerSelect={onTimerSelect}
+          onTimerExtend={onTimerExtend}
+          onTimerClear={onTimerClear}
+        />
+      </div>
+      <div className="sheet-actions">
+        {!saving ? (
+          <>
+            <button type="button" className="sheet-action accent" onClick={onDrift}>
+              <MoonStar size={18} aria-hidden="true" />
+              Drift mode
+            </button>
+            <button
+              type="button"
+              className="sheet-action warm"
+              onClick={() => setSaving(true)}
+              disabled={activeSounds.length === 0}
+            >
+              <Bookmark size={18} aria-hidden="true" />
+              Save mix
+            </button>
+          </>
         ) : (
           <div className="preset-save-row">
             <input
@@ -301,7 +462,7 @@ export default function MixControls({
               // (it vanishes on input and isn't consistently announced), so the
               // field carries an explicit label for screen readers.
               aria-label="Name this mix"
-              placeholder="name this mix…"
+              placeholder="Name this mix…"
               value={name}
               maxLength={40}
               // [v0.0.28] Mobile-keyboard polish: the action key reads "done"
@@ -325,7 +486,13 @@ export default function MixControls({
               className="preset-save-btn"
               disabled={!name.trim()}
               onClick={handleSave}
-            >save</button>
+            >Save</button>
+            <button
+              type="button"
+              className="preset-cancel"
+              aria-label="Cancel saving mix"
+              onClick={() => { setSaving(false); setName(''); }}
+            ><X size={18} aria-hidden="true" /></button>
           </div>
         )}
       </div>

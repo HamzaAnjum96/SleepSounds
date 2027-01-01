@@ -36,6 +36,16 @@ test('the now-playing sheet has no serious accessibility violations', async ({ p
   await checkA11y(page, 'now-playing sheet');
 });
 
+test('the header timer and its custom duration field have accessible controls', async ({ page }) => {
+  await page.locator('.top-timer').click();
+  const dialog = page.locator('.timer-dialog');
+  await expect(dialog).toBeVisible();
+  await checkA11y(page, 'sleep timer');
+  await dialog.getByRole('button', { name: /custom sleep timer/i }).click();
+  await expect(dialog.getByRole('textbox', { name: 'Sleep timer minutes' })).toBeFocused();
+  await checkA11y(page, 'custom sleep timer');
+});
+
 test('an open sound editor has no serious accessibility violations', async ({ page }) => {
   await page.locator('.sound-card[data-cat="Water"]').first().locator('.card-editor-icon').click();
   await expect(page.locator('.sb-panel')).toBeVisible();
@@ -96,26 +106,24 @@ test('keyboard focus stays trapped inside the open modals', async ({ page }) => 
   }
 });
 
-// The privacy page is a standalone static page with its own copy of the
-// palette, so it drifts independently of the app — and because the gate only
-// ever visited the app shell, it carried a serious contrast failure (the
-// eyebrow under the title at 3.38:1) with every suite passing. It is a real
-// surface, linked from the footer of every screen; gate it like one.
-test.describe('privacy page', () => {
-  test('the privacy page has no serious accessibility violations', async ({ page }) => {
-    await page.goto('./privacy.html');
+// Static documents have a separate palette from the app.
+for (const name of ['privacy', 'terms']) {
+  test(`the ${name} page has no serious accessibility violations`, async ({ page }) => {
+    await page.goto(`./${name}.html`);
     await expect(page.locator('h1.brand')).toBeVisible();
-    await checkA11y(page, 'privacy page');
+    await checkA11y(page, name + ' page');
   });
-});
+}
 
-test.describe('desktop split layout', () => {
+test.describe('desktop player', () => {
   test.use({ viewport: { width: 1280, height: 860 }, isMobile: false, hasTouch: false });
 
   test('the desktop layout has no serious accessibility violations', async ({ page }) => {
-    await expect(page.locator('.side-panel')).toBeVisible();
-    await page.locator('.scene-card').first().click();
-    await expect(page.locator('.side-panel .layer-row').first()).toBeVisible();
+    await page.locator('.feature-play').click();
+    await expect(page.locator('.mini-player')).toBeVisible();
     await checkA11y(page, 'desktop layout');
+    await page.locator('.mp-body').click();
+    await expect(page.locator('.sheet .layer-row')).toHaveCount(3);
+    await checkA11y(page, 'desktop player');
   });
 });

@@ -1,0 +1,170 @@
+/* The clock sits in the dark left side of the wide painting. On phones
+   it moves below the horizon so the main view stays unobstructed. */
+.drift-mode {
+  --drift-edge: max(5vw, 20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  position: fixed;
+  isolation: isolate;
+  inset: 0;
+  z-index: 80;
+  background: #000;
+  color: #f9fafc;
+  display: flex;
+  flex-direction: column;
+  padding: calc(clamp(20px, 4svh, 52px) + env(safe-area-inset-top)) var(--drift-edge)
+    calc(clamp(24px, 6svh, 84px) + env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.drift-mode .drift-sky, .drift-sky::after, .drift-mode .drift-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.drift-mode .drift-sky { z-index: -1; transition: opacity .55s; }
+.drift-mode .drift-art { object-fit: cover; object-position: 68% center; }
+.drift-sky::after {
+  content: '';
+  background: linear-gradient(90deg, #020918bf, #030b1e99 40%, transparent 71%),
+    linear-gradient(180deg, #01061478, transparent 26%, transparent 60%, #01091894);
+}
+.drift-top, .drift-mark, .drift-meta, .drift-light, .drift-controls, .drift-mix, .drift-countdown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.drift-top { justify-content: space-between; gap: 10px; }
+.drift-mark { gap: 10px; }
+.drift-mark svg { width: 30px; color: #fff1d7; }
+.drift-mark span { padding-top: .16em; font: 450 clamp(21px, 1.75rem, 34px)/1 var(--font-display); letter-spacing: -.02em; }
+.drift-mode button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.drift-mode .drift-side, .drift-light {
+  border: 1px solid #dfeefb42;
+  background: #08132685;
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
+}
+.drift-light { border-radius: 99px; padding: 3px; }
+.drift-light button[aria-pressed="true"] { color: var(--accent); background: #cfedff26; }
+.drift-center {
+  flex: none;
+  text-align: center;
+  width: min(49%, 820px);
+  margin-block: auto;
+  padding-block: 32px;
+}
+.drift-date {
+  font-size: clamp(14px, 1.09rem, 22px);
+  font-weight: 600;
+  letter-spacing: .047em;
+  color: #e4ecf6;
+}
+.drift-clock {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: .085em;
+  direction: ltr;
+  font: 330 clamp(76px, min(13vw, 24svh), 260px)/.95 var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -.045em;
+  margin-block: .135em .045em;
+}
+.drift-clock small { font: 580 .16em/1 var(--font-ui); letter-spacing: .025em; }
+.drift-meta { flex-wrap: wrap; gap: 8px 22px; text-shadow: 0 2px 10px #010617; }
+.drift-mix, .drift-countdown { gap: 9px; min-width: 0; }
+.drift-mix { font-size: clamp(16px, 1.1rem, 24px); font-weight: 600; }
+.drift-mix span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.drift-mix svg { color: var(--accent); flex: none; }
+.drift-countdown {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  font-size: clamp(14px, .94rem, 20px);
+}
+.drift-controls { margin-block-start: clamp(28px, 6svh, 84px); gap: clamp(20px, 2vw, 36px); }
+.drift-mode .drift-side { width: 52px; height: 52px; background: #bdd8ff12; }
+.drift-mode .drift-orb {
+  width: 72px;
+  height: 72px;
+  color: var(--ink);
+  background: var(--accent);
+  box-shadow: 0 0 38px #76ffe521;
+}
+.drift-orb:not(.playing) svg { margin-inline-start: 3px; }
+@media (hover: hover) {
+  .drift-mode .drift-side:hover, .drift-light button:hover { background: #daf2ff29; }
+  .drift-mode .drift-orb:hover { background: #e1fff8; }
+}
+.drift-time, .drift-meta, .drift-controls, .drift-top { transition: opacity .28s ease; }
+.drift-mode[data-light="dim"] .drift-sky { opacity: .32; }
+.drift-mode[data-light="night"] .drift-sky { opacity: 0; }
+.drift-mode[data-light="night"] .drift-center { margin: auto; }
+.drift-mode[data-light="night"] .drift-time { color: #ffdaae; }
+.drift-mode[data-light="night"] .drift-date { color: inherit; }
+.drift-mode.quiet :is(.drift-controls, .drift-top, .drift-sky, .drift-time, .drift-meta) { transition-duration: 1.8s; }
+.drift-mode.quiet :is(.drift-controls, .drift-top) { opacity: 0; pointer-events: none; }
+.drift-mode.quiet .drift-meta { opacity: .72; }
+.drift-mode.quiet[data-light="scene"] .drift-sky { opacity: .76; }
+.drift-mode.quiet[data-light="dim"] .drift-sky { opacity: .17; }
+.drift-mode.quiet[data-light="dim"] .drift-time { opacity: .55; }
+.drift-mode.quiet[data-light="dim"] .drift-meta { opacity: .4; }
+.drift-mode.quiet[data-light="night"] .drift-time { opacity: .18; }
+.drift-mode.quiet[data-light="night"] .drift-meta { opacity: 0; }
+.drift-mode .drift-wake {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+}
+@media (orientation: portrait) {
+  .drift-mode { padding-bottom: calc(4svh + env(safe-area-inset-bottom)); }
+  .drift-mode .drift-art { object-position: center 32%; }
+  .drift-mode .drift-art[src*="fireside"] { object-position: 34% center; }
+  .drift-mode .drift-art[src*="rainfall"] { object-position: 65% center; }
+  .drift-mode .drift-art[src*="northern-lights"] {
+    top: calc(33px + env(safe-area-inset-top));
+    height: calc(100% - 33px - env(safe-area-inset-top));
+    object-position: center 0;
+    mask-image: linear-gradient(transparent, black 8%);
+  }
+  .drift-mode .drift-sky { background: #05142b; }
+  .drift-sky::after { background: linear-gradient(180deg, #02091e88, transparent 18%, transparent 33%, #010e23bc 58%, #000717ed); }
+  .drift-center { width: 100%; padding-block: 32px 3svh; margin-block: auto 0; }
+  .drift-clock { font-size: min(26vw, 16svh, 184px); margin-block: .18em .08em; }
+  .drift-meta { gap: 7px 16px; }
+  .drift-mix { font-size: clamp(15px, 1rem, 20px); }
+  .drift-controls { margin-top: 5svh; }
+}
+@media (max-width: 560px) {
+  .drift-mark { gap: 7px; }
+  .drift-mark span { font-size: clamp(20px, 6vw, 26px); }
+  .drift-mark svg { width: 25px; }
+  .drift-date { font-size: clamp(14px, .94rem, 18px); }
+}
+@media (max-width: 365px) {
+  .drift-mark span { display: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .drift-mode { padding-block: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-bottom)); }
+  .drift-mark span { font-size: 22px; }
+  .drift-center { padding-block: 10px; width: 58%; }
+  .drift-clock { font-size: min(12vw, 22svh); }
+  .drift-date, .drift-mix, .drift-countdown { font-size: 14px; }
+  .drift-controls { margin-top: 16px; }
+  .drift-mode .drift-side { width: 44px; height: 44px; }
+  .drift-mode .drift-orb { width: 54px; height: 54px; }
+}
+@media (forced-colors: active) {
+  .drift-mode .drift-art { display: none; }
+  .drift-mode button { border: 1px solid ButtonText; }
+  .drift-mode button[aria-pressed="true"] { outline: 2px solid Highlight; }
+}

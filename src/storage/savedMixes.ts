@@ -35,7 +35,7 @@ export function saveSavedMixes(mixes: Preset[]): boolean {
 }
 
 /** Last night's mix (enabled layers + master volume), or null. */
-export function loadLastSession(): { state: Record<string, SoundState>; masterVolume: number } | null {
+export function loadLastSession(): ReturnType<typeof migrateSession> {
   try {
     return migrateSession(JSON.parse(localStorage.getItem(STORAGE_KEYS.lastSession) ?? 'null'), validIds);
   } catch {
@@ -49,7 +49,12 @@ export function loadLastSession(): { state: Record<string, SoundState>; masterVo
  *  reduced rain bed — instead of silently reverting tuned layers to their
  *  defaults. The load path (migrateSession → sanitizeTuning) already restores
  *  tuning; only this write side was dropping it. */
-export function saveLastSession(state: Record<string, SoundState>, masterVolume: number): void {
+export function saveLastSession(
+  state: Record<string, SoundState>,
+  masterVolume: number,
+  mixId: string | null = null,
+  artworkId?: string,
+): void {
   try {
     const enabled = Object.entries(state).filter(([, s]) => s.enabled);
     if (enabled.length === 0) { localStorage.removeItem(STORAGE_KEYS.lastSession); return; }
@@ -57,6 +62,6 @@ export function saveLastSession(state: Record<string, SoundState>, masterVolume:
       id,
       s.tuning ? { enabled: true, volume: s.volume, tuning: s.tuning } : { enabled: true, volume: s.volume },
     ]));
-    localStorage.setItem(STORAGE_KEYS.lastSession, JSON.stringify({ state: slim, masterVolume }));
+    localStorage.setItem(STORAGE_KEYS.lastSession, JSON.stringify({ state: slim, masterVolume, mixId, artworkId }));
   } catch { /* private mode / quota */ }
 }

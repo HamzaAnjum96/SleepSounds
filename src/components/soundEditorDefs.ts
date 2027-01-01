@@ -141,7 +141,6 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
   fire: {
     label: 'Fire',
     mode: 'worklet',
-    worklet: 'fire.worklet.js',
     processor: 'fire-synth',
     groups: FIRE_PARAM_GROUPS,
     // Ordered low → high energy, with the two character specials (stove,

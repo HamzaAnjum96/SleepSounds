@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { SOUND_LIBRARY } from '../src/data';
 import { regenerateSound } from '../src/audio/generators';
 import { SOUND_EDITOR_MODELS } from '../src/components/soundEditorDefs';
@@ -64,13 +64,13 @@ function corr(a: Float32Array, b: Float32Array): number {
   return aa && bb ? num / Math.sqrt(aa * bb) : 1;
 }
 
-// Every library sound has a procedural WAV generator (the worklet sounds use
-// theirs as the fallback loop), so all of them render through regenerateSound.
-const wavSounds = SOUND_LIBRARY.filter((s) => regenerateSound(s.id, {}) !== null);
+// Don't render WAVs while discovering tests. Each entry is rendered and
+// checked for coverage below, after the Blob mocks are installed.
+afterEach(() => store.clear());
 
 describe('WAV generators', () => {
-  it('cover every sound in the library', () => {
-    expect(wavSounds.length).toBe(SOUND_LIBRARY.length);
+  it('returns null for a missing generator', () => {
+    expect(regenerateSound('unknown', {})).toBeNull();
   });
 
   // Determinism is a property of the seeded PRNG, so a representative sample
@@ -82,10 +82,11 @@ describe('WAV generators', () => {
     },
   );
 
-  for (const sound of wavSounds) {
+  for (const sound of SOUND_LIBRARY) {
     it(`${sound.id} produces valid, audible, non-clipping audio`, () => {
-      const url = regenerateSound(sound.id, {})!;
-      const s = samples(url);
+      const url = regenerateSound(sound.id, {});
+      expect(url, 'library sound has a WAV generator').not.toBeNull();
+      const s = samples(url!);
       expect(s.length, 'has samples').toBeGreaterThan(1000);
 
       let peak = 0;
@@ -114,9 +115,7 @@ describe('WAV generators', () => {
 describe('fallback honors editor tuning', () => {
   // Resolve a variant to full params the way the editor does: overrides on top
   // of the group defaults.
-  const editableWav = SOUND_LIBRARY.filter(
-    (s) => regenerateSound(s.id, {}) !== null && SOUND_EDITOR_MODELS[s.id]?.variants,
-  );
+  const editableWav = SOUND_LIBRARY.filter(s => SOUND_EDITOR_MODELS[s.id]?.variants);
 
   for (const sound of editableWav) {
     const model = SOUND_EDITOR_MODELS[sound.id];
@@ -124,7 +123,10 @@ describe('fallback honors editor tuning', () => {
       model.groups.flatMap((g) => g.params).map((p) => [p.key, p.def]),
     );
     const variants = model.variants!;
-    it(`${sound.id}: each variant renders distinct audio`, () => {
+    // A single assertion compares several complete 32-second renders.
+    // Scale its budget with the number of variants on slower CI runners.
+    const timeout = Math.max(5000, variants.length * 2500);
+    it(`${sound.id}: each variant renders distinct audio`, { timeout }, () => {
       const sums = variants.map((v) =>
         checksum(regenerateSound(sound.id, { ...defaults, ...v.values })!),
       );

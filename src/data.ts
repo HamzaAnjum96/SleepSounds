@@ -1,3 +1,6 @@
+import ambientModule from './audio/ambient.worklet.ts?worker&url';
+import fireModule from './audio/fire.worklet.ts?worker&url';
+import noiseModule from './audio/noise.worklet.ts?worker&url';
 import type { Preset, Sound, SoundQuality, SoundSource, SoundState } from './types';
 import { SOUND_EDITOR_MODELS } from './components/soundEditorDefs';
 
@@ -137,26 +140,26 @@ function workletSound(id: string, name: string, category: string, module: string
 // newest builds last. The hidden (pulled) sounds close the list.
 export const SOUND_LIBRARY: Sound[] = [
   workletSound('rain',      'Rain',          'Water',    'rain.worklet.js',        'rain-gen'),
-  workletSound('fire',      'Fire',          'Fire',     'fire.worklet.js',        'fire-synth'),
+  workletSound('fire',      'Fire',          'Fire',     fireModule,               'fire-synth'),
   wavSound('fan',           'Fan',           'Air'),
   workletSound('birdsong',  'Birdsong',      'Wildlife', 'birdsong.worklet.js',    'birdsong-synth'),
   wavSound('night',         'Night Insects', 'Wildlife'),
   workletSound('thunder',   'Thunder',       'Air',      'thunder.worklet.js',     'thunder-gen'),
   workletSound('forest',    'Windy Forest',  'Earth',    'windyforest.worklet.js', 'windyforest-gen'),
-  wavSound('ocean',         'Ocean',         'Water'),
-  wavSound('wind',          'Wind',          'Air'),
-  wavSound('underwater',    'Underwater',    'Water'),
-  wavSound('white-noise',   'White Noise',   'Noise'),
-  wavSound('pink-noise',    'Pink Noise',    'Noise'),
-  wavSound('brown-noise',   'Brown Noise',   'Noise'),
+  workletSound('ocean', 'Ocean', 'Water', ambientModule, 'ocean'),
+  workletSound('wind', 'Wind', 'Air', ambientModule, 'wind'),
+  workletSound('underwater', 'Underwater', 'Water', ambientModule, 'underwater'),
+  workletSound('white-noise', 'White Noise', 'Noise', noiseModule, 'white-noise'),
+  workletSound('pink-noise', 'Pink Noise', 'Noise', noiseModule, 'pink-noise'),
+  workletSound('brown-noise', 'Brown Noise', 'Noise', noiseModule, 'brown-noise'),
   wavSound('train',         'Train',         'Urban'),
   wavSound('airplane',      'Airplane',      'Urban'),
   wavSound('heartbeat',     'Heartbeat',     'Cozy'),
   wavSound('purr',          'Cat Purr',      'Wildlife'),
   wavSound('chimes',        'Wind Chimes',   'Cozy'),
   wavSound('clock',         'Ticking Clock', 'Cozy'),
-  wavSound('stream',        'Stream',        'Water'),
-  wavSound('shower',        'Shower',        'Water'),
+  workletSound('stream', 'Stream', 'Water', ambientModule, 'stream'),
+  workletSound('shower', 'Shower', 'Water', ambientModule, 'shower'),
 ];
 
 /** Ids whose audio is a live worklet (params apply instantly, and persist on the
@@ -169,7 +172,7 @@ export const WORKLET_SOUND_IDS = new Set(
  *  are always hidden (the feature flag doesn't reveal them) — delete an id to
  *  bring a sound back into the lineup. Their generators and editors stay intact,
  *  so saved mixes or presets that reference them still play. */
-export const HIDDEN_SOUND_IDS = new Set(['stream', 'shower']);
+export const HIDDEN_SOUND_IDS = new Set(['birdsong', 'night', 'purr', 'heartbeat']);
 
 /** The library minus hidden sounds, and minus unfinished (experimental) ones
  *  unless the experimentalSounds feature flag is on. `includeHidden` (dev
@@ -187,12 +190,8 @@ export function releasableSounds(includeExperimental: boolean, includeHidden = f
 export const CATEGORIES = ['All', 'Water', 'Fire', 'Air', 'Wildlife', 'Cozy', 'Earth', 'Noise', 'Urban'] as const;
 export type Category = typeof CATEGORIES[number];
 
-/** Per-sound starting volume. Fire is synthesized +1.5x louder for headroom,
- *  so its default is lowered by the same factor: what you hear by default is
- *  unchanged, but the slider can reach louder. Birdsong's live worklet is
- *  level-matched to its peak-normalised WAV fallback (which runs hot), so the
- *  lowered default keeps both routes at a normal loudness. */
-const DEFAULT_VOLUME: Record<string, number> = { fire: 0.34, birdsong: 0.34 };
+// Birdsong has a higher output level than the other generators.
+const DEFAULT_VOLUME: Record<string, number> = { birdsong: 0.34 };
 export const defaultVolumeFor = (id: string): number => DEFAULT_VOLUME[id] ?? 0.5;
 
 // ── Built-in presets ───────────────────────────────────────────────────────
@@ -213,31 +212,36 @@ function builtinState(active: ActiveLayer[]): Record<string, SoundState> {
   return result;
 }
 
-export const BUILTIN_PRESETS: Preset[] = [
-  // Mixed, not toggled-on: the focal layer leads, broad beds (rain, wind,
-  // noise, ocean) sit underneath, and accents stay quiet and occasional.
-  // Rain on glass — the exact "At a Window" variant (so the editor shows that
-  // name, not "custom"), matching the scene's mood line.
-  //
-  // Layer volumes here are re-measured against the CURRENT renders (the
-  // generators have been re-leveled many times since these scenes were first
-  // tuned): effective level = WAV rms × volume × masking gain. Targets: a
-  // co-headline layer sits −3..−6 dB under the lead, a named garnish
-  // −9..−13 dB. Anything below ~−15 dB is inaudible in the mix — a scene
-  // must not advertise a layer it doesn't deliver.
-  { id: 'builtin-fan-rain',      name: 'Fan & Rain',        createdAt: '', masterVolume: 0.8,  state: builtinState([['fan', 0.34], ['rain', 0.50, { surface: 0.40, heaviness: 0.40, intensity: 0.50, drops: 0.55, bed: 0.66, space: 0.62, movement: 0.28, metallic: 0.30 }]]) },
-  { id: 'builtin-fireside',      name: 'Fireside',          createdAt: '', masterVolume: 0.8,  state: builtinState([['fire', 0.41], ['night', 0.16]]) },
-  { id: 'builtin-deep-rest',     name: 'Deep Rest',         createdAt: '', masterVolume: 0.7,  state: builtinState([['brown-noise', 0.50], ['heartbeat', 0.38], ['night', 0.20]]) },
-  { id: 'builtin-rainfall',      name: 'Rainfall',          createdAt: '', masterVolume: 0.8,  state: builtinState([['rain', 0.62]]) },
-  { id: 'builtin-distant-storm', name: 'Distant Storm',     createdAt: '', masterVolume: 0.78, state: builtinState([['thunder', 0.62], ['rain', 0.40], ['wind', 0.16]]) },
-  { id: 'builtin-windy-forest',  name: 'Windy Forest',      createdAt: '', masterVolume: 0.8,  state: builtinState([['forest', 0.60], ['wind', 0.32]]) },
-  { id: 'builtin-ocean-night',   name: 'Ocean Night',       createdAt: '', masterVolume: 0.78, state: builtinState([['ocean', 0.55], ['wind', 0.18], ['night', 0.16]]) },
-  { id: 'builtin-underwater',    name: 'Underwater',        createdAt: '', masterVolume: 0.75, state: builtinState([['underwater', 0.60]]) },
-  // The purr leads; the rain is the exact "Light Rain" variant (so the editor
-  // shows that name), a thin far-off patter under the breathing.
-  { id: 'builtin-curled-up',     name: 'Curled Up',         createdAt: '', masterVolume: 0.75, state: builtinState([['purr', 0.55], ['rain', 0.24, { intensity: 0.18, heaviness: 0.22, surface: 0.55, bed: 0.50, drops: 0.08, movement: 0.40, space: 0.20, metallic: 0 }]]) },
-  // Chimes over night insects, and the exact "Night Breeze" wind variant
-  // barely moving underneath (so the editor shows that name).
-  { id: 'builtin-evening-porch', name: 'Evening Porch',     createdAt: '', masterVolume: 0.78, state: builtinState([['chimes', 0.52], ['night', 0.14], ['wind', 0.14, { gusts: 0.22, whistle: 0.04, tone: 0.32 }]]) },
-];
+// Share tunings with the editor so the selected character stays in sync.
+function character(id: string, name: string) {
+  const variant = SOUND_EDITOR_MODELS[id].variants?.find(v => v.name === name);
+  if (!variant) throw new Error(`No ${name} variant for ${id}`);
+  return { ...variant.values };
+}
 
+// Balance the lead and its background by ear and by dry, fader-weighted
+// loudness. The mixer applies its EQ and masking adjustments afterwards.
+export const BUILTIN_PRESETS: Preset[] = [
+  { id: 'builtin-moonlit-lake', name: 'Northern Lights', createdAt: '', masterVolume: 0.75,
+    state: builtinState([['ocean', 0.46, { waveSize: 0.10, foam: 0.18, depth: 0.30 }], ['forest', 0.24], ['wind', 0.18, character('wind', 'Night Breeze')]]) },
+  { id: 'builtin-starfall', name: 'Starfall', createdAt: '', masterVolume: 0.72,
+    state: builtinState([['pink-noise', 0.29, { warmth: 0.74, focus: 0.3, air: 0.12 }], ['chimes', 0.24], ['wind', 0.17, { gusts: 0.17, whistle: 0.03, tone: 0.3 }]]) },
+  { id: 'builtin-snowfall', name: 'Snowfall', createdAt: '', masterVolume: 0.75,
+    state: builtinState([['stream', 0.22, { flow: 0.43, sparkle: 0.06, depth: 0.78 }], ['fire', 0.44, character('fire', 'Hearth')], ['forest', 0.24]]) },
+  { id: 'builtin-rainfall', name: 'Rainfall', createdAt: '', masterVolume: 0.8, state: builtinState([['rain', 0.62, character('rain', 'On a Roof')]]) },
+  { id: 'builtin-night-train', name: 'Night Train', createdAt: '', masterVolume: 0.76,
+    state: builtinState([['train', 0.34], ['rain', 0.54, character('rain', 'At a Window')]]) },
+  { id: 'builtin-desert-moon', name: 'Desert Moon', createdAt: '', masterVolume: 0.72,
+    state: builtinState([['wind', 0.42, { gusts: 0.3, whistle: 0.04, tone: 0.3 }], ['pink-noise', 0.19, { warmth: 0.88, focus: 0.25, air: 0.10 }]]) },
+  { id: 'builtin-hidden-falls', name: 'Hidden Falls', createdAt: '', masterVolume: 0.76,
+    state: builtinState([['stream', 0.25, { flow: 0.78, sparkle: 0.36, depth: 0.62 }], ['forest', 0.32]]) },
+  { id: 'builtin-fireside', name: 'Fireside', createdAt: '', masterVolume: 0.8, state: builtinState([['fire', 0.74, character('fire', 'Hearth')], ['wind', 0.09, character('wind', 'Night Breeze')]]) },
+  { id: 'builtin-ocean-night', name: 'Ocean Night', createdAt: '', masterVolume: 0.78, state: builtinState([['ocean', 0.55], ['wind', 0.18]]) },
+  { id: 'builtin-windy-forest', name: 'Windy Forest', createdAt: '', masterVolume: 0.8, state: builtinState([['forest', 0.60], ['wind', 0.22]]) },
+  { id: 'builtin-distant-storm', name: 'Distant Storm', createdAt: '', masterVolume: 0.78, state: builtinState([['thunder', 0.62], ['rain', 0.68], ['wind', 0.16]]) },
+  { id: 'builtin-curled-up', name: 'Window Seat', createdAt: '', masterVolume: 0.75, state: builtinState([['clock', 0.20], ['rain', 0.78, character('rain', 'Drizzle')]]) },
+  { id: 'builtin-deep-rest', name: 'Deep Rest', createdAt: '', masterVolume: 0.7, state: builtinState([['brown-noise', 0.50], ['wind', 0.15]]) },
+  { id: 'builtin-fan-rain', name: 'Fan & Rain', createdAt: '', masterVolume: 0.8, state: builtinState([['fan', 0.24], ['rain', 0.58, character('rain', 'At a Window')]]) },
+  { id: 'builtin-underwater', name: 'Underwater', createdAt: '', masterVolume: 0.75, state: builtinState([['underwater', 0.60]]) },
+  { id: 'builtin-evening-porch', name: 'Evening Porch', createdAt: '', masterVolume: 0.78, state: builtinState([['chimes', 0.52], ['wind', 0.24, character('wind', 'Night Breeze')]]) },
+];

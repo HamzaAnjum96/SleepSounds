@@ -3,36 +3,86 @@
 // that builds the right one per sound. The React hook orchestrates these.
 
 import type { Sound } from '../types';
+import { generateSoundWav } from '../data';
 import { getAudioContext, resumeAudio, createLayerBus, applyLayerShaping, type LayerBus } from './graph';
 
 /** Per-layer spectral shaping target (set by the mixer's masking logic). */
 export interface Shaping { gainDb: number; lpHz: number; shelfDb: number; }
 const TRANSPARENT: Shaping = { gainDb: 0, lpHz: 20000, shelfDb: 0 };
 
-/** Wire an <audio> element's output into the shared graph at `target`, keeping
- *  the element itself as the player — its `.volume` still scales the signal, and
- *  it still drives lock-screen / background playback. Returns the source node so
- *  it can be disconnected when the element is discarded, or null if the platform
- *  won't allow it (then the element plays directly, as before). */
-function wireElement(el: HTMLAudioElement, target: AudioNode): MediaElementAudioSourceNode | null {
-  try {
-    const node = getAudioContext().createMediaElementSource(el);
-    node.connect(target);
-    return node;
-  } catch {
-    return null;
+const LOOP_OVERLAP_S = 1.4;
+const RETUNE_OVERLAP_S = 0.4;
+const RAMP_SEGMENTS = 32;
+
+/** One side of a two-element loop. Separate the overlap envelope from the
+ *  listener's level. Web Audio runs the transition on the audio clock, even
+ *  if the browser throttles JS timers. The direct-element fallback applies
+ *  the same curve using the current volume on every change. */
+class Deck {
+  readonly el: HTMLAudioElement;
+  private node: MediaElementAudioSourceNode | null = null;
+  private gain: GainNode | null = null;
+  private weight = 0;
+
+  constructor(url: string, bus: LayerBus | null, check: () => void) {
+    this.el = new Audio(url);
+    this.el.preload = 'auto';
+    this.el.addEventListener('timeupdate', check);
+    this.el.addEventListener('ended', check);
+    if (bus) {
+      try {
+        const c = getAudioContext();
+        const gain = new GainNode(c, { gain: 0 });
+        gain.connect(bus.input);
+        this.node = c.createMediaElementSource(this.el);
+        this.node.connect(gain);
+        this.gain = gain;
+      } catch { /* direct media playback */ }
+    }
+  }
+
+  get routed() { return this.gain !== null; }
+
+  setDirectVolume(level: number) {
+    if (!this.gain) this.el.volume = this.weight * level;
+  }
+
+  setWeight(weight: number, level: number) {
+    this.weight = weight;
+    if (this.gain) {
+      const param = this.gain.gain;
+      param.cancelScheduledValues(0);
+      param.setValueAtTime(weight, getAudioContext().currentTime);
+    } else this.setDirectVolume(level);
+  }
+
+  ramp(start: number, duration: number, curve: (angle: number) => number) {
+    if (!this.gain) return;
+    const param = this.gain.gain;
+    param.setValueAtTime(curve(0), start);
+    // Piecewise-linear equal-power curve. Unlike setValueCurveAtTime, these
+    // events can be cancelled mid-ramp on engines without cancelAndHoldAtTime.
+    for (let i = 1; i <= RAMP_SEGMENTS; i++) {
+      const t = i / RAMP_SEGMENTS;
+      param.linearRampToValueAtTime(curve(t * Math.PI / 2), start + t * duration);
+    }
+  }
+
+  destroy(check: () => void) {
+    this.el.removeEventListener('timeupdate', check);
+    this.el.removeEventListener('ended', check);
+    this.el.pause();
+    this.node?.disconnect();
+    this.gain?.disconnect();
+    this.el.src = '';
   }
 }
-
-const LOOP_XFADE_MS = 1400;
-const LOOP_XFADE_S = LOOP_XFADE_MS / 1000;
-const LOOP_STEPS = 40;
 
 interface MixerSource {
   volume: number;
   readonly paused: boolean;
   swapUrl?: (newUrl: string) => void;
-  /** Live k-rate control for worklet-backed sounds (rain, thunder, forest, fire). */
+  /** Live k-rate control for worklet-backed sounds. */
   setParams?: (values: Record<string, number>) => void;
   /** Per-layer spectral shaping (masking): darken / shelve / trim this layer. */
   setShaping?: (s: Shaping) => void;
@@ -43,332 +93,230 @@ interface MixerSource {
 }
 
 class CrossfadeAudio implements MixerSource {
-  /** Lazily resolved: the WAV is synthesized (its generator module fetched on
-   *  demand) and elements built on first play, never at page load. */
-  private _getUrl: () => Promise<string>;
-  private _url: string | null = null;
-  /** Set by swapUrl() before the elements exist (tuning an unplayed sound). */
-  private _urlOverride: string | null = null;
-  private _els: [HTMLAudioElement, HTMLAudioElement] | null = null;
-  private _cur = 0;
-  private _targetVol = 0;
-  private _xfading = false;
-  private _xfadeTimer: ReturnType<typeof setInterval> | null = null;
-  private _timeupdateA: () => void;
-  private _timeupdateB: () => void;
-  private _monitorTimer: ReturnType<typeof setTimeout> | null = null;
-  private _active = false;
-  /** Graph routing: each element's MediaElementSource, so it can be disconnected
-   *  when the element is rebuilt or destroyed. */
-  private _nodes = new Map<HTMLAudioElement, MediaElementAudioSourceNode>();
-  /** This layer's processing bus (lowpass / shelf / trim) into the master bus.
-   *  Lazily built with the first element so unplayed sounds cost nothing. */
-  private _layerBus: LayerBus | null = null;
-  private _shaping: Shaping = TRANSPARENT;
-  /** Bumped by every play / pause / stop / destroy. A play() still awaiting
-   *  its first render compares against it afterwards, so a layer switched off
-   *  while it was loading stays off instead of starting on its own later. */
-  private _intent = 0;
+  private url: string | null = null;
+  // getUrl() returns a memoized default shared by new instances. We own
+  // only retunes, and can release them once neither player still needs them.
+  private retunes = new Set<string>();
+  private decks: [Deck, Deck] | null = null;
+  private current = 0;
+  private level = 0;
+  private active = false;
+  private starting = false;
+  private layerBus: LayerBus | null = null;
+  private shaping: Shaping = TRANSPARENT;
+  private seamTimer: ReturnType<typeof setTimeout> | null = null;
+  private finishTimer: ReturnType<typeof setTimeout> | null = null;
+  private directTimer: ReturnType<typeof setInterval> | null = null;
+  // A play still awaiting its first render or a handoff awaiting play() must
+  // stand down if the user pauses, stops or destroys the layer in the meantime.
+  private intent = 0;
+  private crossing = false;
 
-  constructor(getUrl: () => Promise<string>) {
-    this._getUrl = getUrl;
-    this._timeupdateA = () => this._check(0);
-    this._timeupdateB = () => this._check(1);
-  }
+  constructor(private getUrl: () => Promise<string>) {}
 
-  /** Resolve the WAV url once (awaiting the code-split generator on first use).
-   *  Always called before any element is built. */
-  private async _resolveUrl(): Promise<void> {
-    if (this._url) return;
-    this._url = this._urlOverride ?? await this._getUrl();
-    this._urlOverride = null;
-  }
-
-  private _ensureEls(): [HTMLAudioElement, HTMLAudioElement] {
-    if (this._els) return this._els;
-    this._els = [this._make(), this._make()];
-    this._els[0].addEventListener('timeupdate', this._timeupdateA);
-    this._els[1].addEventListener('timeupdate', this._timeupdateB);
-    return this._els;
-  }
-
-  /** The layer bus, built on demand and routed to the master bus. If creating it
-   *  fails (no Web Audio), returns null and elements play directly. */
-  private _ensureLayerBus(): LayerBus | null {
-    if (this._layerBus) return this._layerBus;
+  private createDecks(url: string) {
     try {
-      this._layerBus = createLayerBus();
-      applyLayerShaping(getAudioContext(), this._layerBus, this._shaping);
-    } catch {
-      this._layerBus = null;
-    }
-    return this._layerBus;
-  }
-
-  private _make() {
-    const el = new Audio(this._url ?? undefined);
-    el.preload = 'auto';
-    const bus = this._ensureLayerBus();
-    if (bus) {
-      const node = wireElement(el, bus.input);
-      if (node) this._nodes.set(el, node);
-    }
-    return el;
+      this.layerBus = createLayerBus();
+      this.layerBus.input.gain.value = this.level;
+      applyLayerShaping(getAudioContext(), this.layerBus, this.shaping);
+    } catch { this.layerBus = null; }
+    this.decks = [
+      new Deck(url, this.layerBus, this.check),
+      new Deck(url, this.layerBus, this.check),
+    ];
   }
 
   setShaping(s: Shaping) {
-    this._shaping = s;
-    const bus = this._layerBus;
-    if (bus) applyLayerShaping(getAudioContext(), bus, s);
+    this.shaping = s;
+    if (this.layerBus) applyLayerShaping(getAudioContext(), this.layerBus, s);
   }
 
-  /** Tear down an element's graph routing before it's discarded. */
-  private _discard(el: HTMLAudioElement) {
-    const node = this._nodes.get(el);
-    if (node) {
-      try { node.disconnect(); } catch { /* already gone */ }
-      this._nodes.delete(el);
-    }
-  }
-
-  private get _primary() {
-    return this._ensureEls()[this._cur];
-  }
-  private get _secondary() {
-    return this._ensureEls()[1 - this._cur];
-  }
-
-  private _startMonitor() {
-    if (this._monitorTimer !== null) return;
-    const loop = () => {
-      if (!this._active) {
-        this._monitorTimer = null;
-        return;
-      }
-      this._check(this._cur);
-      this._monitorTimer = setTimeout(loop, 120);
-    };
-    loop();
-  }
-
-  private _stopMonitor() {
-    if (this._monitorTimer === null) return;
-    clearTimeout(this._monitorTimer);
-    this._monitorTimer = null;
-  }
-
-  private _check(idx: number) {
-    if (!this._els || idx !== this._cur || this._xfading) return;
-    const el = this._els[idx];
-    if (el.paused || !isFinite(el.duration) || el.duration <= 0) return;
-    const timeLeft = el.duration - el.currentTime;
-    if (timeLeft <= LOOP_XFADE_S) this._startXfade();
-  }
-
-  private _startXfade() {
-    if (this._xfading) return;
-    this._xfading = true;
-
-    const outEl = this._primary;
-    const inEl = this._secondary;
-    inEl.currentTime = 0;
-    inEl.volume = 0;
-    void inEl.play();
-
-    const startOutVol = outEl.volume;
-    const targetInVol = Math.min(1, this._targetVol);
-    let step = 0;
-
-    this._xfadeTimer = setInterval(() => {
-      step++;
-      const t = Math.min(1, step / LOOP_STEPS);
-      outEl.volume = Math.max(0, startOutVol * Math.sqrt(Math.max(0, 1 - t)));
-      inEl.volume = Math.min(1, targetInVol * Math.sqrt(t));
-
-      if (step >= LOOP_STEPS) {
-        clearInterval(this._xfadeTimer!);
-        this._xfadeTimer = null;
-        outEl.pause();
-        outEl.currentTime = 0;
-        this._cur = 1 - this._cur;
-        this._xfading = false;
-      }
-    }, LOOP_XFADE_MS / LOOP_STEPS);
-  }
-
-  private _clearXfade() {
-    if (this._xfadeTimer) {
-      clearInterval(this._xfadeTimer);
-      this._xfadeTimer = null;
-    }
-    this._xfading = false;
-  }
-
-  get volume() {
-    return this._targetVol;
-  }
-
+  get volume() { return this.level; }
   set volume(v: number) {
-    this._targetVol = v;
-    if (this._els && !this._xfading) {
-      this._els[this._cur].volume = Math.min(1, v);
-    }
+    this.level = Math.max(0, Math.min(1, v));
+    // A single smooth gain controls both decks, including on mobile browsers
+    // that ignore writes to HTMLMediaElement.volume.
+    this.layerBus?.input.gain.setTargetAtTime(this.level, getAudioContext().currentTime, 0.012);
+    this.decks?.forEach(deck => deck.setDirectVolume(this.level));
   }
 
-  get paused() {
-    return !this._els || this._els[this._cur].paused;
-  }
+  get paused() { return !this.active; }
 
   async play() {
-    const intent = ++this._intent;
-    // The element is routed through the graph, so its audio only reaches the
-    // speakers while the context is running — resume it (we're inside the play
-    // gesture). No-op if routing fell back to direct element output.
+    if (this.active) return resumeAudio();
+    const intent = ++this.intent;
     await resumeAudio();
-    await this._resolveUrl();
-    // Paused or stopped while the loop was still rendering: stay silent.
-    if (intent !== this._intent) return;
-    this._ensureEls();
-    this._active = true;
-    this._startMonitor();
-    this._primary.volume = Math.min(1, this._targetVol);
+    if (intent !== this.intent) return;
+    if (!this.url) {
+      const initial = await this.getUrl();
+      if (intent !== this.intent) return;
+      // A retune may have arrived while the default WAV was rendering.
+      this.url ??= initial;
+    }
+    if (!this.decks) this.createDecks(this.url);
+    const primary = this.decks![this.current];
+    primary.setWeight(1, this.level);
+    this.starting = true;
     try {
-      await this._primary.play();
-    } catch (err) {
-      if (intent === this._intent) {
-        this._active = false;
-        this._stopMonitor();
+      await primary.el.play();
+    } finally {
+      if (intent === this.intent) this.starting = false;
+    }
+    if (intent !== this.intent) return;
+    this.active = true;
+    if (primary.el.src !== this.url) void this.crossfade();
+    else this.check();
+  }
+
+  // Wake once near the seam rather than polling 8 times a second per layer.
+  // Media events cover metadata loading, seeking and delayed background timers.
+  private check = () => {
+    if (!this.active || !this.decks || this.crossing) return;
+    const el = this.decks[this.current].el;
+    if ((el.paused && !el.ended) || !Number.isFinite(el.duration) || el.duration <= 0) return;
+    const delay = el.duration - el.currentTime - LOOP_OVERLAP_S;
+    if (delay <= 0) {
+      void this.crossfade();
+    } else if (this.seamTimer === null) {
+      this.seamTimer = setTimeout(() => {
+        this.seamTimer = null;
+        this.check();
+      }, Math.max(20, delay * 1000));
+    }
+  };
+
+  private cancelOverlap() {
+    if (this.seamTimer !== null) clearTimeout(this.seamTimer);
+    if (this.finishTimer !== null) clearTimeout(this.finishTimer);
+    if (this.directTimer !== null) clearInterval(this.directTimer);
+    this.seamTimer = this.finishTimer = this.directTimer = null;
+    this.crossing = false;
+  }
+
+  private async crossfade() {
+    if (!this.decks || !this.url || this.crossing) return;
+    this.crossing = true;
+    const intent = this.intent;
+    const outgoing = this.decks[this.current];
+    const incoming = this.decks[1 - this.current];
+    const swap = outgoing.el.src !== this.url;
+    if (incoming.el.src !== this.url) incoming.el.src = this.url;
+    this.releaseUnused();
+    incoming.el.currentTime = 0;
+    incoming.setWeight(0, this.level);
+    try {
+      // Do not fade out the audible side until the other is actually ready.
+      await incoming.el.play();
+    } catch {
+      if (intent !== this.intent) return;
+      this.cancelOverlap();
+      // A browser may refuse a second element. Keep the working one and
+      // rewind it at the seam rather than fading the whole layer to silence.
+      if (outgoing.el.duration - outgoing.el.currentTime <= LOOP_OVERLAP_S) {
+        outgoing.el.currentTime = 0;
+        if (outgoing.el.paused) {
+          try { await outgoing.el.play(); }
+          catch { if (intent === this.intent) this.active = false; }
+        }
       }
-      throw err;
+      this.check();
+      return;
+    }
+    if (intent !== this.intent) return;
+
+    const remaining = outgoing.el.duration - outgoing.el.currentTime;
+    const overlap = swap ? RETUNE_OVERLAP_S : LOOP_OVERLAP_S;
+    // Include the incoming decoder's start latency and late timer delivery.
+    const duration = Number.isFinite(remaining) ? Math.max(0, Math.min(overlap, remaining)) : overlap;
+    const finish = () => {
+      this.cancelOverlap();
+      incoming.setWeight(1, this.level);
+      outgoing.setWeight(0, this.level);
+      outgoing.el.pause();
+      outgoing.el.currentTime = 0;
+      this.current = 1 - this.current;
+      // A second slider change during a handoff waits its turn. Only the
+      // newest one matters, and no audible element is cut off mid-ramp.
+      if (incoming.el.src !== this.url) void this.crossfade();
+      else {
+        if (outgoing.el.src !== this.url) outgoing.el.src = this.url;
+        this.releaseUnused();
+        this.check();
+      }
+    };
+    if (duration < 0.01) { finish(); return; }
+    if (outgoing.routed || incoming.routed) {
+      const start = getAudioContext().currentTime;
+      outgoing.ramp(start, duration, Math.cos);
+      incoming.ramp(start, duration, Math.sin);
+    }
+    if (!outgoing.routed || !incoming.routed) {
+      const start = performance.now();
+      this.directTimer = setInterval(() => {
+        const angle = Math.min(1, (performance.now() - start) / (duration * 1000)) * Math.PI / 2;
+        if (!outgoing.routed) outgoing.setWeight(Math.cos(angle), this.level);
+        if (!incoming.routed) incoming.setWeight(Math.sin(angle), this.level);
+      }, 20);
+    }
+    this.finishTimer = setTimeout(finish, duration * 1000);
+  }
+
+  private releaseUnused() {
+    for (const url of this.retunes) {
+      if (url === this.url || this.decks?.some(deck => deck.el.src === url)) continue;
+      URL.revokeObjectURL(url);
+      this.retunes.delete(url);
+    }
+  }
+
+  private syncPausedDecks() {
+    if (!this.decks || !this.url) return;
+    for (const deck of this.decks) {
+      if (deck.el.src !== this.url) deck.el.src = this.url;
     }
   }
 
   swapUrl(newUrl: string) {
-    // Never played: just remember the new URL for when the elements are built.
-    if (!this._els) {
-      if (this._urlOverride) URL.revokeObjectURL(this._urlOverride);
-      this._urlOverride = newUrl;
-      return;
-    }
-
-    const oldUrl = this._url;
-    this._url = newUrl;
-
-    if (!this._active || this._primary.paused) {
-      // Not playing: just rebuild elements with new URL
-      this._clearXfade();
-      this._stopMonitor();
-      this._els[0].removeEventListener('timeupdate', this._timeupdateA);
-      this._els[1].removeEventListener('timeupdate', this._timeupdateB);
-      this._els.forEach(el => { el.pause(); el.currentTime = 0; this._discard(el); });
-      this._els = [this._make(), this._make()];
-      this._els[0].addEventListener('timeupdate', this._timeupdateA);
-      this._els[1].addEventListener('timeupdate', this._timeupdateB);
-      this._cur = 0;
-      if (oldUrl) URL.revokeObjectURL(oldUrl);
-      return;
-    }
-
-    // Currently playing: quick crossfade to new URL
-    this._clearXfade();
-    const els = this._els;
-    const outEl = this._primary;
-    const secIdx = 1 - this._cur as 0 | 1;
-
-    // Replace secondary element with new URL
-    els[secIdx].removeEventListener('timeupdate', secIdx === 0 ? this._timeupdateA : this._timeupdateB);
-    els[secIdx].pause();
-    this._discard(els[secIdx]);
-    els[secIdx] = this._make();
-    els[secIdx].addEventListener('timeupdate', secIdx === 0 ? this._timeupdateA : this._timeupdateB);
-
-    const inEl = els[secIdx];
-    inEl.currentTime = 0;
-    inEl.volume = 0;
-    void inEl.play();
-
-    const startOutVol = outEl.volume;
-    const targetInVol = Math.min(1, this._targetVol);
-    let step = 0;
-    const SWAP_STEPS = 20;
-    const SWAP_MS = 400;
-
-    this._xfading = true;
-    this._xfadeTimer = setInterval(() => {
-      step++;
-      const t = Math.min(1, step / SWAP_STEPS);
-      outEl.volume = Math.max(0, startOutVol * Math.sqrt(Math.max(0, 1 - t)));
-      inEl.volume = Math.min(1, targetInVol * Math.sqrt(t));
-
-      if (step >= SWAP_STEPS) {
-        clearInterval(this._xfadeTimer!);
-        this._xfadeTimer = null;
-        outEl.pause();
-        outEl.currentTime = 0;
-        this._cur = 1 - this._cur;
-        this._xfading = false;
-
-        // Update the now-inactive element with new URL too
-        const nowSecIdx = 1 - this._cur as 0 | 1;
-        els[nowSecIdx].removeEventListener('timeupdate', nowSecIdx === 0 ? this._timeupdateA : this._timeupdateB);
-        els[nowSecIdx].pause();
-        this._discard(els[nowSecIdx]);
-        els[nowSecIdx] = this._make();
-        els[nowSecIdx].addEventListener('timeupdate', nowSecIdx === 0 ? this._timeupdateA : this._timeupdateB);
-      }
-    }, SWAP_MS / SWAP_STEPS);
-
-    if (oldUrl) URL.revokeObjectURL(oldUrl);
+    if (this.url === newUrl) return;
+    this.retunes.add(newUrl);
+    this.url = newUrl;
+    if (this.active) void this.crossfade();
+    // Replacing src during play() would abort that very start.
+    else if (!this.starting) this.syncPausedDecks();
+    this.releaseUnused();
   }
 
   pause() {
-    this._intent++;
-    this._active = false;
-    this._stopMonitor();
-    this._clearXfade();
-    this._els?.forEach((el) => el.pause());
+    this.intent++;
+    this.active = this.starting = false;
+    this.cancelOverlap();
+    this.decks?.forEach(deck => {
+      deck.el.pause();
+      deck.setWeight(0, this.level);
+    });
+    this.syncPausedDecks();
+    this.releaseUnused();
   }
 
   stop() {
-    this._intent++;
-    this._active = false;
-    this._stopMonitor();
-    this._clearXfade();
-    this._els?.forEach((el) => {
-      el.pause();
-      el.currentTime = 0;
-    });
-    this._cur = 0;
+    this.pause();
+    this.decks?.forEach(deck => { deck.el.currentTime = 0; });
+    this.current = 0;
   }
 
   destroy() {
-    this._intent++;
-    this._active = false;
-    this._stopMonitor();
-    this._clearXfade();
-    if (this._els) {
-      this._els[0].removeEventListener('timeupdate', this._timeupdateA);
-      this._els[1].removeEventListener('timeupdate', this._timeupdateB);
-      this._els.forEach((el) => {
-        el.pause();
-        this._discard(el);
-        (el as HTMLAudioElement & { src: string }).src = '';
-      });
-      this._els = null;
+    this.pause();
+    this.decks?.forEach(deck => deck.destroy(this.check));
+    this.decks = null;
+    if (this.layerBus) {
+      this.layerBus.input.disconnect();
+      this.layerBus.lp.disconnect();
+      this.layerBus.shelf.disconnect();
+      this.layerBus.output.disconnect();
+      this.layerBus = null;
     }
-    if (this._layerBus) {
-      try {
-        this._layerBus.input.disconnect();
-        this._layerBus.lp.disconnect();
-        this._layerBus.shelf.disconnect();
-        this._layerBus.output.disconnect();
-      } catch { /* already gone */ }
-      this._layerBus = null;
-    }
-    // Revoke any live blob URLs so long retuning sessions don't leak. (An
-    // unplayed-but-tuned source holds only _urlOverride; cover both.)
-    if (this._url) { URL.revokeObjectURL(this._url); this._url = null; }
-    if (this._urlOverride) { URL.revokeObjectURL(this._urlOverride); this._urlOverride = null; }
+    this.url = null;
+    this.releaseUnused();
   }
 }
 
@@ -378,7 +326,7 @@ class CrossfadeAudio implements MixerSource {
  * from a pre-rendered WAV, which is what makes them read as the real thing.
  */
 interface WorkletConfig {
-  module: string;                       // file under worklets/
+  module: string;                       // Vite URL or public/worklets filename
   processor: string;                    // registerProcessor name
   params: Record<string, number>;       // initial AudioParam values (excl. running)
   /** Maps the 3-slider editor keys to worklet param names (identity if omitted). */
@@ -393,7 +341,8 @@ const workletModulePromises = new Map<string, Promise<void>>();
 function loadWorkletModule(ctx: AudioContext, module: string): Promise<void> {
   let p = workletModulePromises.get(module);
   if (!p) {
-    p = ctx.audioWorklet.addModule(`${import.meta.env.BASE_URL}worklets/${module}`);
+    const url = module.startsWith('/') ? module : `${import.meta.env.BASE_URL}worklets/${module}`;
+    p = ctx.audioWorklet.addModule(url);
     workletModulePromises.set(module, p);
   }
   return p;
@@ -415,10 +364,10 @@ class WorkletSource implements MixerSource {
 
   constructor(private cfg: WorkletConfig) {}
 
-  private async ensureNode() {
+  private async ensureNode(intent: number) {
     const ctx = getWorkletCtx();
     await loadWorkletModule(ctx, this.cfg.module);
-    if (this.node) return;
+    if (intent !== this.intent || this.node) return;
 
     this.node = new AudioWorkletNode(ctx, this.cfg.processor, {
       numberOfInputs: 0,
@@ -464,9 +413,10 @@ class WorkletSource implements MixerSource {
 
   async play() {
     const intent = ++this.intent;
-    await this.ensureNode();
     const ctx = getWorkletCtx();
-    await ctx.resume();
+    // Unlock during the tap, before waiting on the worklet module. A browser
+    // requiring user activation can refuse a resume after the network turn.
+    await Promise.all([ctx.resume(), this.ensureNode(intent)]);
     // Paused or stopped while the module was loading: stay silent.
     if (intent !== this.intent) return;
     this.started = true;
@@ -514,11 +464,19 @@ class WorkletWithFallback implements MixerSource {
   private active: MixerSource;
   private _volume = 0;
   private failedOver = false;
+  private readonly soundId: string;
+  private settings: Record<string, number>;
+  private rendered: Record<string, number>;
+  private retuneTimer?: ReturnType<typeof setTimeout>;
+  private pendingRender?: Promise<void>;
+  private disposed = false;
   /** Bumped by every play / pause / stop, so a failover that lands after the
    *  layer was switched off doesn't start the fallback behind the user's back. */
   private intent = 0;
 
-  constructor(cfg: WorkletConfig, getFallbackUrl: () => Promise<string>) {
+  constructor(soundId: string, cfg: WorkletConfig, getFallbackUrl: () => Promise<string>) {
+    this.soundId = soundId;
+    this.rendered = this.settings = cfg.params;
     this.primary = new WorkletSource(cfg);
     this.fallback = new CrossfadeAudio(getFallbackUrl);
     this.active = this.primary;
@@ -531,22 +489,54 @@ class WorkletWithFallback implements MixerSource {
   async play() {
     const intent = ++this.intent;
     this.active.volume = this._volume;
-    if (this.failedOver) { await this.active.play(); return; }
+    if (this.failedOver) return this.playFallback(intent);
     try {
       await this.primary.play();
     } catch {
+      if (intent !== this.intent) return;
       this.failedOver = true;
       this.primary.destroy();
       this.active = this.fallback;
       this.active.volume = this._volume;
-      if (intent !== this.intent) return;
-      await this.active.play();
+      await this.playFallback(intent);
     }
   }
 
+  // A failed module used to silently discard all scene and editor settings.
+  // Retune through the same worker and two-deck handoff as a WAV-only layer.
+  private async playFallback(intent: number) {
+    while (!this.disposed && intent === this.intent && this.rendered !== this.settings) {
+      await this.retune();
+    }
+    if (!this.disposed && intent === this.intent) await this.fallback.play();
+  }
+
+  private retune() {
+    if (this.pendingRender) return this.pendingRender;
+    const requested = this.settings;
+    this.pendingRender = generateSoundWav(this.soundId, requested).then(url => {
+      if (!url) throw new Error('Missing fallback for ' + this.soundId);
+      if (this.disposed || this.settings !== requested) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      this.fallback.swapUrl(url);
+      this.rendered = requested;
+    }).finally(() => { this.pendingRender = undefined; });
+    return this.pendingRender;
+  }
+
   setParams(values: Record<string, number>) {
-    // Live params apply to the worklet; the WAV fallback can't change live.
-    if (!this.failedOver) this.primary.setParams?.(values);
+    if (this.disposed || Object.keys(values).every(k => this.settings[k] === values[k])) return;
+    this.settings = { ...this.settings, ...values };
+    if (!this.failedOver) { this.primary.setParams(values); return; }
+    clearTimeout(this.retuneTimer);
+    this.retuneTimer = setTimeout(async () => {
+      try {
+        if (this.pendingRender) await this.pendingRender;
+        if (!this.disposed && this.rendered !== this.settings) await this.retune();
+      } catch { /* Retain the current loop. A later play retries the render. */ }
+    }, 300);
   }
 
   setShaping(s: Shaping) {
@@ -561,7 +551,13 @@ class WorkletWithFallback implements MixerSource {
 
   pause() { this.intent++; this.active.pause(); }
   stop() { this.intent++; this.active.stop(); }
-  destroy() { this.primary.destroy(); this.fallback.destroy(); }
+  destroy() {
+    this.disposed = true;
+    clearTimeout(this.retuneTimer);
+    this.intent++;
+    this.primary.destroy();
+    this.fallback.destroy();
+  }
 }
 
 const makeSource = (sound: Sound): MixerSource => {
@@ -569,7 +565,7 @@ const makeSource = (sound: Sound): MixerSource => {
   // synthesized until a source actually needs to play it.
   const s = sound.source;
   if (s.mode === 'worklet') {
-    return new WorkletWithFallback({ module: s.module, processor: s.processor, params: s.params }, s.fallback);
+    return new WorkletWithFallback(sound.id, { module: s.module, processor: s.processor, params: s.params }, s.fallback);
   }
   return new CrossfadeAudio(s.make);
 };

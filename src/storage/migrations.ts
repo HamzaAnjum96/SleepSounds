@@ -42,6 +42,12 @@ function migrateState(raw: unknown, validIds: Set<string>): { state: Record<stri
   return { state, enabledCount };
 }
 
+// Store only scene identifiers. The UI resolves each against its own local
+// catalogue, so retired IDs and old records fall back to the sound's artwork.
+function migrateArtworkId(value: unknown): string | undefined {
+  return typeof value === 'string' && /^builtin-[a-z0-9-]+$/.test(value) ? value : undefined;
+}
+
 /** Normalise the saved-mixes list. Unknown sounds are dropped, volumes clamped,
  *  missing names become "Untitled Mix", missing ids/timestamps are filled. */
 export function migrateSavedMixes(raw: unknown, validIds: Set<string>): Preset[] {
@@ -56,7 +62,7 @@ export function migrateSavedMixes(raw: unknown, validIds: Set<string>): Preset[]
     const masterVolume = typeof entry.masterVolume === 'number' && Number.isFinite(entry.masterVolume)
       ? clamp01(entry.masterVolume)
       : undefined;
-    out.push({ id, name, createdAt, state, masterVolume });
+    out.push({ id, name, createdAt, state, masterVolume, artworkId: migrateArtworkId(entry.artworkId) });
   }
   return out;
 }
@@ -66,14 +72,15 @@ export function migrateSavedMixes(raw: unknown, validIds: Set<string>): Preset[]
 export function migrateSession(
   raw: unknown,
   validIds: Set<string>,
-): { state: Record<string, SoundState>; masterVolume: number } | null {
+): { state: Record<string, SoundState>; masterVolume: number; mixId?: string; artworkId?: string } | null {
   if (!isObject(raw)) return null;
   const { state, enabledCount } = migrateState(raw.state, validIds);
   if (enabledCount === 0) return null;
   const masterVolume = typeof raw.masterVolume === 'number' && Number.isFinite(raw.masterVolume)
     ? clamp01(raw.masterVolume)
     : 0.8;
-  return { state, masterVolume };
+  const mixId = typeof raw.mixId === 'string' ? raw.mixId : undefined;
+  return { state, masterVolume, mixId, artworkId: migrateArtworkId(raw.artworkId) };
 }
 
 /** A unique id that never throws: `crypto.randomUUID` is undefined in insecure

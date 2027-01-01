@@ -3,8 +3,10 @@ import { describe, it, expect } from 'vitest';
 import { SOUND_LIBRARY, CATEGORIES, BUILTIN_PRESETS, defaultVolumeFor, releasableSounds, HIDDEN_SOUND_IDS } from '../src/data';
 import { SCENES, presetSoundIds } from '../src/lib/scenes';
 import { SOUND_EDITOR_MODELS, EDITABLE_SOUND_IDS } from '../src/components/soundEditorDefs';
-import { CATEGORY_ICONS, CATEGORY_COLORS } from '../src/lib/categoryIcons';
-import { SOUND_ICONS } from '../src/lib/soundIcons';
+import { CATEGORY_COLORS } from '../src/lib/categoryIcons';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { SOUND_GLYPHS } from '../src/components/SoundCard';
 import { LAYER_META, layerShaping } from '../src/audio/layerMeta';
 
 const soundIds = new Set(SOUND_LIBRARY.map((s) => s.id));
@@ -24,7 +26,9 @@ describe('sound library', () => {
 
   it('every sound has an icon and a default volume in [0,1]', () => {
     for (const s of SOUND_LIBRARY) {
-      expect(SOUND_ICONS[s.id], `${s.id} icon`).toBeTruthy();
+      const Glyph = SOUND_GLYPHS[s.id];
+      expect(Glyph, `${s.id} icon`).toBeDefined();
+      expect(renderToStaticMarkup(createElement(Glyph)), s.id).toMatch(/^<svg\b/);
       const v = defaultVolumeFor(s.id);
       expect(v, `${s.id} default volume`).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThanOrEqual(1);
@@ -55,7 +59,7 @@ describe('sound library', () => {
     for (const s of SOUND_LIBRARY) {
       const src = s.source;
       if (src.mode === 'worklet') {
-        expect(src.module, `${s.id} module`).toMatch(/\.worklet\.js$/);
+        expect(src.module, `${s.id} module`).toMatch(/\.worklet\.(?:js$|ts\?worker_file\b)/);
         expect(src.processor, `${s.id} processor`).toBeTruthy();
         expect(typeof src.params, `${s.id} params`).toBe('object');
         expect(typeof src.fallback, `${s.id} fallback`).toBe('function');
@@ -68,9 +72,8 @@ describe('sound library', () => {
 });
 
 describe('categories', () => {
-  it('every category has an icon and (non-All) a colour triplet', () => {
+  it('every sound category has a colour triplet', () => {
     for (const c of CATEGORIES) {
-      expect(CATEGORY_ICONS[c], `${c} icon`).toBeTruthy();
       if (c !== 'All') {
         const triplet = CATEGORY_COLORS[c];
         expect(triplet, `${c} colour`).toMatch(/^\d{1,3},\d{1,3},\d{1,3}$/);
@@ -105,6 +108,15 @@ describe('categories', () => {
 });
 
 describe('built-in presets', () => {
+  it('uses only sounds offered in the current library', () => {
+    const released = new Set(releasableSounds(false).map(s => s.id));
+    expect(released.size).toBe(17);
+    for (const id of ['purr', 'birdsong', 'night', 'heartbeat']) expect(released.has(id)).toBe(false);
+    for (const p of BUILTIN_PRESETS) {
+      for (const id of presetSoundIds(p)) expect(released.has(id)).toBe(true);
+    }
+  });
+
   it('have unique ids and names', () => {
     const ids = BUILTIN_PRESETS.map((p) => p.id);
     const names = BUILTIN_PRESETS.map((p) => p.name);
@@ -140,7 +152,10 @@ describe('scenes', () => {
   it('each scene has art, a mood line, and a non-empty preset', () => {
     expect(SCENES.length).toBeGreaterThan(0);
     for (const scene of SCENES) {
-      expect(scene.art.trim().length, `${scene.preset.id} art`).toBeGreaterThan(0);
+      for (const url of [scene.cover, scene.thumbnail, ...(scene.portrait ? [scene.portrait] : [])]) {
+        const cover = readFileSync('.' + url);
+        expect(cover.subarray(8, 12).toString(), scene.preset.id).toBe('WEBP');
+      }
       expect(scene.mood.trim().length, `${scene.preset.id} mood`).toBeGreaterThan(0);
       expect(presetSoundIds(scene.preset).length, `${scene.preset.id} layers`).toBeGreaterThan(0);
     }

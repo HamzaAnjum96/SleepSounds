@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Download, Share, X } from 'lucide-react';
 
 /**
  * Custom install affordance. Chrome only shows its native install banner once,
@@ -109,25 +110,26 @@ export default function InstallPrompt({ ready }: InstallPromptProps) {
 
   return (
     <div className="install-row" role="region" aria-label="Install starlight">
-      <span className="material-symbols-rounded install-icon" aria-hidden="true">install_mobile</span>
+      <Download className="install-icon" size={20} aria-hidden="true" />
       {ios ? (
         <span className="install-text">
-          {/* The glyph is a ligature: unhidden, a screen reader reads out
-              "ios_share". Hide it and say what it is. */}
-          add to your home screen: tap <span className="install-kbd material-symbols-rounded" aria-hidden="true">ios_share</span><span className="sr-only">Share</span> then “Add to Home Screen”
+          Tap <Share className="install-kbd" size={16} style={{ display: 'inline', verticalAlign: 'text-bottom' }} aria-hidden="true" />
+          <span className="sr-only">Share</span> then “Add to Home Screen”
         </span>
       ) : (
-        <span className="install-text">install for a faster start and offline nights</span>
+        <span className="install-text">Install for a faster start and offline nights</span>
       )}
       {installable && (
-        <button type="button" className="install-action" onClick={handleInstall}>install</button>
+        <button type="button" className="install-action" onClick={handleInstall}>Install</button>
       )}
       <button
         type="button"
         className="install-dismiss"
         onClick={handleDismiss}
         aria-label="Dismiss install prompt"
-      >✕</button>
+      >
+        <X size={18} aria-hidden="true" />
+      </button>
     </div>
   );
 }

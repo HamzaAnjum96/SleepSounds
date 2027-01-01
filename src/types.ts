@@ -37,4 +37,6 @@ export interface Preset {
   createdAt: string;
   state: Record<string, SoundState>;
   masterVolume?: number;
+  /** Stable built-in scene ID. Hashed artwork URLs change with each edit. */
+  artworkId?: string;
 }

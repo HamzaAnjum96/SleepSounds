@@ -29,4 +29,10 @@ describe('windDownFade', () => {
   it('never returns a negative gain', () => {
     expect(windDownFade(-5)).toBe(0);
   });
+
+  it('starts a one-minute custom timer at the current volume and fades smoothly to silence', () => {
+    expect(windDownFade(60, 60)).toBe(1);
+    expect(windDownFade(30, 60)).toBeCloseTo(windDownFade(45), 5);
+    expect(windDownFade(0, 60)).toBe(0);
+  });
 });

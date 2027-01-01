@@ -1,0 +1,184 @@
+/* Keep navigation and sliders familiar. Tint the active transport with
+   the light in each painting, including the clock's low-light controls. */
+[data-sky="builtin-starfall"] { --sky: #e2ceff; }
+[data-sky="builtin-snowfall"] { --sky: #ffe1ad; }
+[data-sky="builtin-night-train"] { --sky: #ffd1c1; }
+[data-sky="builtin-fireside"], [data-sky="builtin-desert-moon"] { --sky: #ffd1a8; }
+[data-sky="builtin-fan-rain"], [data-sky="builtin-curled-up"], [data-sky="builtin-evening-porch"] { --sky: #ffe6ba; }
+[data-sky="builtin-deep-rest"], [data-sky="builtin-distant-storm"] { --sky: #d3ceff; }
+[data-sky="builtin-ocean-night"], [data-sky="builtin-underwater"] { --sky: #b5e9ff; }
+[data-sky="builtin-hidden-falls"], [data-sky="builtin-windy-forest"] { --sky: #cff1cb; }
+.feature, .drift-mode {
+  --accent: var(--sky, #bdf5e5);
+  --warm: var(--accent);
+}
+.feature h2 em { color: color-mix(in srgb, var(--accent) 32%, white); }
+.feature-like[aria-pressed=true] { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+
+/* The selection star takes the place of its dot without moving any targets. */
+.feature .scene-picker { isolation: isolate; position: relative; }
+.feature .scene-picker button {
+  position: relative;
+  height: 44px;
+  width: clamp(36px, 10vw, 44px);
+  color: var(--accent);
+}
+.feature .scene-picker button::after { width: 5px; height: 5px; background: #b9c8e387; }
+.feature .scene-picker button[aria-pressed="true"]::after { opacity: 0; }
+.feature .scene-picker button svg {
+  position: absolute;
+  opacity: 0;
+  transform: scale(.6);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 50%, transparent));
+  transition: opacity .3s, transform .42s var(--motion);
+}
+.feature .scene-picker button[aria-pressed="true"] svg { opacity: 1; transform: scale(1); }
+.feature .scene-picker button:hover::after { background-color: white; }
+.scene-skip { display: none; }
+@media (max-width: 760px) and (orientation: portrait) {
+  .feature .feature-controls { position: relative; }
+  .feature .feature-controls .feature-play, .in-scene .feature .mp-play {
+    background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 38%, white), var(--accent) 72%,
+      color-mix(in srgb, var(--accent) 85%, #385e77));
+    box-shadow: inset 0 1px 3px white, 0 0 36px color-mix(in srgb, var(--accent) 22%, transparent), 0 6px 16px #03102990;
+  }
+  .feature .feature-controls .feature-like[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+  .feature .feature-controls .feature-play::after, .in-scene .feature .mp-play::after {
+    border-color: color-mix(in srgb, var(--accent) 43%, transparent);
+  }
+  .in-scene .scene-skip {
+    width: 44px;
+    height: var(--caption);
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: calc(100% + 7px);
+    border-radius: 50%;
+    color: #dce5fa;
+  }
+  .scene-skip svg { stroke-width: 1.75; }
+  .scene-skip.previous { inset-inline-start: max(-6px, calc(50% - 158px)); }
+  .scene-skip.next { inset-inline-end: max(-6px, calc(50% - 158px)); }
+  [dir="rtl"] .scene-skip svg { transform: rotate(180deg); }
+  .scene-skip:hover { color: var(--accent); }
+}
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 760px) {
+  .in-scene .scene-skip { top: calc(100% + 2px); }
+}
+
+/* Expanded covers use the landscape masters. Keep the caption on the
+   shadow side while the subject stays visible in the right half. */
+.scene-categories {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(3px, 2.8vw, 26px);
+  margin: -8px 0 18px;
+  flex-wrap: wrap;
+}
+.scene-categories button {
+  position: relative;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  color: #bac5da;
+  font-weight: 600;
+  font-size: clamp(13px, .91rem, 18px);
+  border-radius: 8px;
+}
+.scene-categories button:is(:hover, [aria-pressed=true]) { color: var(--accent); }
+.scene-categories button[aria-pressed=true]::after {
+  content: '';
+  position: absolute;
+  inset: auto 8% 0;
+  background: currentColor;
+  height: 2px;
+  border-radius: 3px;
+}
+#scenes.expanded { grid-template-columns: repeat(auto-fit, minmax(min(100%, 316px), 1fr)); }
+#scenes.expanded .scene-card {
+  aspect-ratio: auto;
+  min-height: clamp(146px, 12.5vw, 230px);
+  padding: 48px 18px 18px;
+  align-items: end;
+  gap: 12px;
+  border-radius: 20px;
+}
+#scenes.expanded .scene-cover { object-position: 73% 50%; }
+#scenes.expanded .scene-card::before {
+  background: linear-gradient(90deg, #020817ed, #07122f82 49%, #02081600 90%),
+    linear-gradient(0deg, #01091e8f, transparent 72%);
+}
+#scenes.expanded .scene-info { display: grid; gap: 5px; max-width: 78%; }
+#scenes.expanded .scene-name {
+  font: 460 clamp(1.5rem, 1.7vw, 2.125rem)/1.06 var(--font-display);
+  letter-spacing: -.024em;
+  margin: 0;
+}
+.scene-description {
+  line-height: 1.35;
+  color: #f0f3ff;
+  font-weight: 550;
+  font-size: clamp(13px, .85rem, 18px);
+  text-wrap: pretty;
+}
+#scenes.expanded .scene-action {
+  display: grid;
+  background: #0913306b;
+  color: white;
+  border: 1px solid #eaf5ff69;
+}
+#scenes.expanded .scene-card:hover .scene-action { background: var(--accent); color: var(--ink); }
+@media (max-width: 760px) {
+  .scene-categories { justify-content: space-between; gap: 2px; margin-block: -4px 15px; }
+  .scene-categories button { font-size: clamp(.8rem,3.65vw,1rem); }
+  #scenes.expanded .scene-card { padding: 46px 16px 15px; min-height: clamp(139px, 41vw, 190px); }
+}
+@media (max-width: 365px) {
+  .scene-categories button { padding-inline: 1px; }
+  .in-scene .mini-player:not(.personal) :is(.mp-save, .mp-info) { font-size: 12px; gap: 4px; }
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .feature .backdrop img[src*="starfall"] { object-position: center 17%; }
+  .in-scene .mini-player:not(.personal) .mp-info { margin-inline-end: calc(50% + 4px); }
+  .in-scene .mini-player:not(.personal) .mp-save { margin-inline-start: calc(50% + 19px); }
+}
+@media (max-width: 355px) and (orientation: portrait) {
+  .in-scene .mini-player:not(.personal) :is(.mp-save, .mp-info) svg { width: 14px; }
+}
+@media (max-height: 615px) and (orientation: portrait) and (max-width: 365px) {
+  .app .feature, .app:not(.has-player) .feature {
+    min-height: 58svh;
+    padding-top: calc(30svh + env(safe-area-inset-top));
+    padding-bottom: 0;
+  }
+  .feature { --disc: 54px; }
+  .feature h2:not(.long-name) { font-size: 11.8vw; margin-bottom: .12em; }
+  .feature .backdrop img[src*="snowfall"] { object-position: center 71%; }
+  .app .feature-controls { margin-top: 14px; }
+  .shelves .section-head { margin-bottom: 2px; }
+  .scene-row:not(.expanded) .scene-item .scene-card { aspect-ratio: 1.22; min-height: 101px; }
+}
+
+/* Drag the caption a little further than the painting. The extra width
+   matches its displacement on both sides, even when a swipe is cancelled. */
+.feature { touch-action: pan-y pinch-zoom; }
+.feature .panorama { overflow: hidden; }
+.scene-paint { position: absolute; inset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .feature .scene-paint, .feature h2, .feature .feature-mood {
+    transition: transform .29s var(--motion);
+  }
+  .feature[data-sliding] :is(.scene-paint, h2, .feature-mood) { transition: none; }
+  .feature[data-sliding] :is(h2, .feature-mood) { transform: translateX(var(--pull)); }
+  .feature[data-sliding] .scene-paint {
+    transform: translateX(calc(.5 * var(--pull))) scale(var(--bleed));
+  }
+}
+/* Reduced motion swaps in one decoded layer. If changed mid-fade, the
+   global reduced-motion rule completes the animation and releases old art. */
+.scene-paint .backdrop + .backdrop { animation: scene-settle .46s cubic-bezier(.25,.64,.29,1); }
+@keyframes scene-settle {
+  from { opacity: 0; transform: translateX(calc(var(--enter-side, 1) * 1%)) scale(1.025); }
+}

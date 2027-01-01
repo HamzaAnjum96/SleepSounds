@@ -1,0 +1,50 @@
+import { test, expect } from '@playwright/test';
+
+// Simulate the APK's two JavascriptInterface methods on its real HTTPS origin.
+// WebView may have no navigator.mediaSession. Lock-screen transport still works.
+test('Android syncs playback, drift and stop without a browser session or SW', async ({ page, baseURL }) => {
+  const origin = 'https://appassets.androidplatform.net';
+  await page.route(origin + '/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    await route.fulfill({ response: await page.request.get(new URL(path, baseURL).href) });
+  });
+  const states: [string, boolean, boolean][] = [];
+  const wake: boolean[] = [];
+  await page.exposeFunction('emitState', (title: string, playing: boolean, active: boolean) => {
+    states.push([title, playing, active]);
+  });
+  await page.exposeFunction('emitWake', (on: boolean) => { wake.push(on); });
+  await page.addInitScript(() => {
+    localStorage.setItem('drift-cookie-ack', '1');
+    delete (Navigator.prototype as Partial<Navigator>).mediaSession;
+    const host = window as Window & { emitState?: unknown; emitWake?: unknown };
+    Object.assign(window, {
+      StarlightAndroid: { playback: host.emitState, keepScreenOn: host.emitWake },
+    });
+  });
+
+  await page.goto(origin + '/');
+  await page.locator('.scene-card').first().click();
+  await expect.poll(() => states.at(-1)).toEqual([expect.stringMatching(/\S/), true, true]);
+  const transport = (detail: string) => page.evaluate(action => {
+    window.dispatchEvent(new CustomEvent('starlight-media', { detail: action }));
+  }, detail);
+  await transport('pause');
+  await expect.poll(() => states.at(-1)?.slice(1)).toEqual([false, true]);
+  await transport('play');
+  await expect.poll(() => states.at(-1)?.slice(1)).toEqual([true, true]);
+
+  await page.locator('.mp-body').click();
+  await page.locator('.sheet-action.accent').click();
+  await expect.poll(() => wake.at(-1)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => wake.at(-1)).toBe(false);
+  await transport('stop');
+  await expect.poll(() => states.at(-1)?.slice(1)).toEqual([false, false]);
+  await expect(page.locator('.mini-player')).toBeHidden();
+  // Stop restores the home painting. Wait for the emulated asset loader to
+  // finish handing it back before tearing down the browser context.
+  await expect(page.locator('.backdrop img[data-art="builtin-moonlit-lake"]')).toBeAttached();
+  await page.unrouteAll({ behavior: 'wait' });
+  expect(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then(r => r.length))).toBe(0);
+});

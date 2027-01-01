@@ -27,6 +27,21 @@ jobs:
       - run: npm run lint
       - run: npm run test
       - run: npm run build
+      # Package exactly the web files that passed the build. Each hosted
+      # runner signs this test copy with its own temporary debug key.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare the Android SDK
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
+      - run: npm run build:apk -- --from-dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starlight-android-debug
+          path: android/build/starlight-*-debug.apk
+          if-no-files-found: error
+          retention-days: 7
 
   e2e:
     # Pinned: ubuntu-latest moved to 26.04, where Playwright 1.60 refuses to

@@ -1,0 +1,257 @@
+/* The timer can open before a mix is playing. Its dialog and the full
+   player share controls even when the player hasn't been loaded yet. */
+.sheet,
+.sheet-timer {
+  --player-paper: #f8f6f0;
+  --player-muted: #c0c7d6;
+  --player-accent: var(--accent);
+  --player-line: rgb(215 228 255 / 13%);
+  --player-glass: rgb(209 222 255 / 5%);
+  font: 500 .875rem/1.45 var(--font-ui, system-ui, sans-serif);
+}
+:is(.sheet, .sheet-timer) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .18s, color .18s, border-color .18s;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+:is(.sheet, .sheet-timer) button:disabled { opacity: .52; cursor: default; }
+:is(.sheet, .sheet-timer) :is(button, input):focus-visible {
+  outline: 2px solid var(--player-accent);
+  outline-offset: 2px;
+}
+:is(.sheet, .sheet-timer) svg { flex: none; stroke-width: 1.7; }
+.sheet-row-head,
+.sheet-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.sheet-row-head { justify-content: space-between; }
+.sheet-label {
+  margin: 0;
+  font-size: .9375rem;
+  font-weight: 650;
+  letter-spacing: -.01em;
+}
+.sheet-label svg { color: var(--player-accent); }
+.sheet-value,
+.layer-pct {
+  color: var(--player-muted);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+:is(.sheet, .sheet-timer) .preset-input {
+  min-width: 0;
+  width: 100%;
+  height: 46px;
+  padding-inline: 12px;
+  border: 1px solid var(--player-line);
+  border-radius: 13px;
+  background: rgb(4 11 21 / 40%);
+  color: var(--player-paper);
+  font: 500 1rem var(--font-ui, system-ui, sans-serif);
+}
+:is(.sheet, .sheet-timer) .preset-input::placeholder { color: var(--player-muted); }
+:is(.sheet, .sheet-timer) .preset-save-btn {
+  flex: none;
+  min-height: 46px;
+  border-radius: 13px;
+  padding-inline: 18px;
+  background: var(--player-accent);
+  color: #101827;
+}
+
+.sheet-timer {
+  container-type: inline-size;
+  color: var(--player-paper);
+}
+.sheet-timer .timer-btn {
+  min-height: 44px;
+  border: 1px solid var(--player-line);
+  border-radius: 12px;
+  background: var(--player-glass);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.sheet-timer .timer-custom {
+  gap: 4px;
+  padding-inline: 6px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--player-accent);
+}
+.timer-chips {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-block-start: 4px;
+}
+.sheet-timer .timer-chips .timer-btn.active {
+  border-color: var(--player-accent);
+  background: var(--player-accent);
+  color: #101827;
+}
+.sheet-timer .timer-btn:focus-visible { outline-offset: -3px; }
+.sheet-timer .timer-chips .timer-btn.active:focus-visible { outline-color: #101827; }
+.timer-status,
+.timer-options,
+.timer-form,
+.timer-form label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.timer-status {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-block-start: 14px;
+}
+.timer-status .sheet-value {
+  font-size: .75rem;
+}
+.timer-status .sheet-value span {
+  display: block;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--player-accent);
+}
+.sheet-timer .timer-options .timer-btn {
+  min-width: 44px;
+  padding-inline: 10px;
+  color: var(--player-muted);
+  background: transparent;
+}
+.timer-form { gap: 16px; }
+.timer-form label {
+  flex: 1;
+  min-width: 0;
+  color: var(--player-muted);
+}
+.timer-form .preset-input { text-align: center; }
+.timer-form .preset-input[aria-invalid="true"] { border-color: #ffbab8; }
+.sheet-note {
+  color: var(--player-muted);
+  font-size: .8125rem;
+  margin: 10px 0 0;
+}
+@container (width < 17.5rem) {
+  .timer-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* The header opens a dedicated timer. Keep the mixer variant compact. */
+dialog.timer-dialog {
+  max-height: calc(100dvh - env(safe-area-inset-top) - 16px);
+  background: radial-gradient(ellipse at 50% 0%, #1d3851, transparent 54%), #0e192a;
+  overscroll-behavior: contain;
+}
+dialog.timer-dialog > div { padding: clamp(16px, 5.2vw, 26px); }
+.timer-dialog .timer-done {
+  margin-top: 18px;
+  min-height: 49px;
+  color: var(--ink);
+  background: var(--accent);
+}
+.timer-face {
+  position: relative;
+  text-align: center;
+  padding: min(20cqw, 68px) 0 12px;
+}
+.timer-face .timer-sky {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 340px);
+  color: var(--player-accent);
+  pointer-events: none;
+}
+.timer-moon { filter: drop-shadow(0 0 7px #ffcb72bc); }
+.timer-face h2 {
+  position: relative;
+  font: 400 clamp(26px, 10cqw, 38px)/1.1 var(--font-display);
+  letter-spacing: -.03em;
+}
+.timer-face p, .timer-face .sheet-value {
+  color: var(--player-muted);
+  font-size: .875rem;
+}
+.timer-face:has(.sheet-value) h2 { font-size: 1rem; font-family: var(--font-ui); letter-spacing: 0; }
+.timer-face .sheet-value { display: grid; margin-top: 8px; }
+.timer-face .sheet-value div::first-letter { text-transform: uppercase; }
+.timer-face .sheet-value span {
+  font: 400 clamp(36px, 14cqw, 52px)/1.1 var(--font-display);
+  color: var(--player-paper);
+  letter-spacing: -.025em;
+}
+.sheet-timer.standalone .timer-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.sheet-timer.standalone .timer-chips button {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 1rem;
+  border-radius: 16px;
+  min-height: 54px;
+  padding: 10px 4px;
+}
+.sheet-timer.standalone .timer-chips button span { font-size: .75rem; opacity: .82; }
+.sheet-timer.standalone .timer-custom { font-size: .9rem; }
+.sheet-timer.standalone .timer-options { width: 100%; }
+.sheet-timer.standalone .timer-options button { flex: 1; border-radius: 30px; }
+.sheet-timer.standalone .timer-off { color: #ffcbc3; }
+.sheet-timer.standalone .sheet-note { text-align: center; margin-top: 16px; }
+.sheet-timer.standalone .timer-status .sheet-value {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.sheet-timer.standalone .timer-form, .sheet-timer.standalone .timer-form label { flex-wrap: wrap; }
+.sheet-timer.standalone .timer-form label { flex-basis: 8rem; }
+.sheet-timer.standalone .timer-form .preset-input { flex: 1 1 64px; }
+@container (width < 14rem) {
+  .sheet-timer.standalone .timer-chips { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .timer-options { flex-wrap: wrap; }
+  .standalone .sheet-row-head { flex-wrap: wrap; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  dialog.timer-dialog {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: none;
+    border-radius: 30px 30px 0 0;
+    border-bottom: none;
+  }
+  dialog.timer-dialog > div { padding-bottom: max(20px, var(--safe)); }
+}
+@media (max-height: 475px) {
+  .timer-face .timer-sky { display: none; }
+  .timer-face { padding: 0; }
+  .timer-face .sheet-value { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 0; }
+  .timer-face .sheet-value span { font: inherit; }
+  @container (width > 22rem) {
+    .sheet-timer.standalone .timer-chips { grid-template-columns: repeat(6, minmax(0,1fr)); gap: 4px; }
+  }
+  dialog.timer-dialog > div { padding-block: 13px; }
+  .timer-dialog .timer-done, .sheet-timer.standalone .sheet-note { margin-top: 10px; }
+  .sheet-timer.standalone .timer-chips button { padding: 0; min-height: 44px; font-size: .85rem; }
+  .sheet-timer.standalone .timer-chips button span { display: none; }
+}
+@media (hover: hover) {
+  :is(.sheet, .sheet-timer) .preset-save-btn:hover:not(:disabled) { background: #e3fff7; }
+  .sheet-timer .timer-btn:hover { border-color: rgb(189 245 229 / 55%); }
+  .sheet-timer .timer-off:hover { border-color: #ffbab8; color: #ffbab8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-timer button { transition: none; }
+}

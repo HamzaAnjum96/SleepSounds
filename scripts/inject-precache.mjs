@@ -1,12 +1,15 @@
 // Post-build: fill the service worker's precache list with the real, content
 // hashed files Vite emitted, and stamp the cache name with a build id so each
 // deploy installs fresh. Runs after `vite build` (see package.json).
-import { readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 
 const DIST = 'dist';
 const SW = join(DIST, 'sw.js');
+
+// Older posts can retain the original image URL even after a new release.
+copyFileSync(join(DIST, 'og-starlight-10.jpg'), join(DIST, 'og-starlight.jpg'));
 
 /** Recursively list files under a dist subdir as scope-relative './…' urls. */
 function listDir(rel) {
@@ -22,18 +25,30 @@ function listDir(rel) {
   return out;
 }
 
+// Include both bare icon URLs (media controls and browser defaults) and
+// versioned ones, so previously installed clients update their artwork.
+const icons = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon.svg',
+  'icon-192.png', 'icon-512.png', 'manifest.json'];
 const assets = [
+  './', './privacy.html', './terms.html', './legal.css', './fonts-v4.css',
+  './favicon-32.png', './lucide-LICENSE.txt', './react-LICENSE.txt',
+  ...icons.flatMap(name => [`./${name}`, `./${name}?v=10`]),
   ...listDir('assets'),
   ...listDir('fonts'),
   ...listDir('worklets'),
 ];
 
-// The stable-named shell files the SW also precaches (see PRECACHE in
-// public/sw.js; './' is index.html). They must be part of the build id too.
-const shellFiles = [
-  'index.html', 'manifest.json', 'privacy.html', 'favicon.svg',
-  'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'fonts.css',
-];
+// Use the actual deployment origin in preview metadata. Public builds
+// retain the canonical domain. Do this before fingerprinting the shell.
+if (process.env.SITE_ORIGIN) {
+  const { origin, protocol } = new URL(process.env.SITE_ORIGIN);
+  if (protocol !== 'https:') throw new Error('SITE_ORIGIN must use HTTPS');
+  for (const name of ['index.html', 'privacy.html', 'terms.html']) {
+    const file = join(DIST, name);
+    const html = readFileSync(file, 'utf8').replaceAll('https://starlight.rest/', origin + '/');
+    writeFileSync(file, html);
+  }
+}
 
 // Build id: a hash over every precached file's name AND bytes. Hashing names
 // alone (the original scheme) meant an asset edited *in place* — a re-subset
@@ -41,10 +56,11 @@ const shellFiles = [
 // installed clients kept serving the old bytes (the 8.3.0 missing-icons bug).
 // Content in the hash makes every byte-level change a new cache.
 const hash = createHash('sha256');
-for (const rel of [...assets.map((a) => a.slice(2)), ...shellFiles].sort()) {
+for (const rel of assets.slice().sort()) {
   hash.update(rel);
   hash.update('\0');
-  try { hash.update(readFileSync(join(DIST, rel))); } catch { /* absent shell file: name still counted */ }
+  const file = rel.slice(2).split('?')[0] || 'index.html';
+  hash.update(readFileSync(join(DIST, file)));
 }
 const version = hash.digest('hex').slice(0, 10);
 

@@ -12,6 +12,169 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.10.0
+
+- Separate privacy and terms pages explain local data, deletion, web hosting,
+  Android playback, safe listening and bundled licenses. Both pages work
+  offline. Opening either page keeps the Android mixer running.
+- Starlight has new tab, home screen and Android icons. Supporting browsers
+  tint their bars to match the scene and dim them in drift mode.
+- Shared links show the Northern Lights landscape and a centred wordmark.
+  Updated the install previews, shortcuts and social metadata.
+- Added checks for link previews without JavaScript, offline legal pages,
+  notices, browser colours and accessibility.
+
+### 0.9.0
+
+- Ocean, Stream, Wind, Shower and Underwater now generate fresh sound as
+  they play. Listen for the wash after a wave breaks, small eddies in the
+  stream, changing gusts, short room echoes and a moving underwater current.
+- Fire uses the same generator in live playback and fallback loops, with
+  less low rumble and more headroom for loud crackles.
+- Nine built-in scenes have new balances or characters, including a clearer
+  hearth in Fireside and audible rain against the windows in Night Train.
+  Existing personal mixes retain their layer settings.
+- Offline startup now finds bundled scripts and fonts when a server varies
+  responses by request origin.
+- See the [listening report](docs/research/starlight-09-audio.md) for the
+  before and after measurements and test limits.
+
+### 0.8.0
+
+- White, pink and brown noise now run continuously on supported devices.
+  Changes to tone controls also work when a browser needs the WAV fallback.
+- Steady Rain keeps nearly the same level on both audio paths. Surf rises
+  more gently. Wind and running water use independent stereo detail, with
+  small groups of bubbles that stand out more in a quiet stream.
+- The [listening report](docs/research/starlight-08-audio.md) compares the
+  generators with Tone.js, field recordings and Nature Sounds TV.
+- A horizontal swipe moves the scene and caption while keeping play in
+  place. The player sheet follows a pull and responds to release speed.
+  Navigation, filters, layer controls and the sleep timer use short local
+  transitions. Reduced motion keeps these changes immediate.
+
+### 0.7.0
+
+- Starfall pairs wind chimes with pink noise and a high mountain breeze.
+  Snowfall layers a slow stream, a hearth and the sound of pines. Each
+  scene has separate artwork for phones and wide displays.
+- The active landscape colours the player. Small details such as snow,
+  glints and moving stars appear during playback and respect reduced
+  motion. Dark clock mode leaves the screen still.
+- Swipe through the six featured paintings in silence. While listening,
+  swipe through all 16 scenes without losing volume or timer settings.
+  A paused mix stays paused. Editing a layer disables quick switching.
+- View all opens a panoramic gallery with sound descriptions and filters.
+  Saved groups personal mixes and favourite scenes and previews cover edits.
+- The phone timer shows the estimated finish time and a crescent that
+  travels across the night sky as the timer counts down.
+
+### 0.6.0
+
+- Each of the 14 scenes has a new portrait painting and a matching cover.
+  Northern Lights also gets a taller bedside composition, a new panoramic
+  desktop view and refreshed sharing and install previews.
+- Phone playback stays centred when switching between play and pause. The
+  heart and mixer stay on either side. Scrolling away docks the same player.
+  View all brings the full gallery into reach.
+- The mixer now has an illustrated header, larger controls, colour-coded
+  layer sliders and a fixed action row. Long lists and settings can scroll
+  between the header and the actions.
+- The sound library has a swipeable category row, larger touch targets
+  and dedicated space for each waveform. Opening the sound editor brings
+  it into view above the player.
+
+### 0.5.0
+
+- Added **Night Train**, **Desert Moon** and **Hidden Falls**. Swipe across
+  the opening artwork or use the four buttons to preview a place silently.
+  Play, adjust and save use the current selection.
+- Switching scenes now crossfades over 950 ms. Shared sounds keep their
+  position, and outgoing sounds wait briefly for a new layer to start.
+  Pause and stop cancel the transition.
+- Saved mixes remember their artwork. Use the pencil in Saved to rename a
+  mix or pick any of the 14 landscapes without changing its sound. A restored
+  mix stays paused even when development mode replays startup effects.
+- Drift mode now shows local time, date and timer progress. Choose full or
+  dim artwork, or a warm clock on black. After the controls fade, the first
+  tap wakes them without triggering an action.
+- Updated install previews and added tests for silent browsing, playback
+  handoff, mix edits, saved artwork, overnight timer and clock behaviour.
+
+### 0.4.0
+
+- **Northern Lights.** Replaced the lake banner with a crescent over an
+  alpine lagoon. Portrait devices get their own composition. The desktop
+  image, phone art, thumbnail, sharing card and install screenshots ship
+  together. Existing favourites and saved mixes retain their IDs.
+- **Updates.** Every cover and thumbnail uses a content-hashed URL. The font
+  stylesheet and install manifest also have fresh URLs, so a returning
+  visitor can see the correct art and type while the old worker still runs.
+  Set `SITE_ORIGIN` for a private deployment's social metadata.
+- **Listening.** The same player moves from the banner to the bottom of the
+  screen on scroll. Each of the 17 sounds has its own decorative waveform.
+  The mixer shows the artwork of the current scene.
+- **Saved.** Each scene has a heart for saving it while another plays.
+  Opening Saved gives the collection room even when it is empty.
+- **Accessibility.** A failed sound keeps its retry announcement. Large
+  display text fits short screens and the monochrome filter covers the
+  full background.
+
+### 0.3.0
+
+- **Scenes.** Open to Moonlit Lake and browse 11 original AI-generated
+  landscapes. Each scene has a full WebP and a smaller shelf image. Both
+  sizes ship with the app, so switching scenes works offline.
+- **Saved.** Tap the heart to keep a scene without starting playback.
+  Saved scenes and named mixes appear together.
+- **Playback.** Inspect and adjust the featured mix or set the sleep timer
+  before pressing Play. The same player opens on phones and desktops.
+- **Sounds.** Stream and Shower return to the 17-sound library. Four older
+  sounds remain available to existing mixes. Window Seat keeps the previous
+  preset ID so saved links still resolve.
+- **Design.** Still landscapes replace the moving sky and moon. Newsreader,
+  Manrope and the crescent icon carry through to the privacy page. The
+  Android launcher also supports themed icons.
+- **Checks.** Browser tests cover offline artwork and playback, saved-scene
+  persistence and adjusting a mix before playback. The privacy page passed
+  axe checks at 320, 390 and 1280 pixels with standard and doubled text.
+
+### 0.2.0
+
+- **Android app.** The APK bundles the same production files as the website.
+  It runs from first launch without an Internet permission. Android media
+  controls, headphone disconnects, Back, the local privacy page and drift
+  mode use a small Java host around the existing mixer. Browser and app mixes
+  stay in their respective local stores. The SDK build verifies the signature,
+  alignment and every asset against the web build. See [Android](android/README.md)
+  for test signing, build steps and device checks.
+- **Ten illustrated scenes.** The shelf expands in place, and desktop users
+  can browse a scene and its layers before playing it. The first sound cards
+  now fit on a typical laptop screen. The cover generator produces about
+  280 KB of WebP files, all precached for offline use. Refreshed the install
+  screenshots for phones and desktop.
+- **Library and accessibility.** Filters keep their rows as layer counts
+  change. The grid adapts from one column at large text sizes to four on wide
+  screens. Inactive volume sliders leave the tab order. With reduced motion,
+  the moon scrolls away with the header so it cannot cover a control. Checked
+  widths from 320 to 1920 pixels at normal and doubled text sizes.
+- **Custom sleep timer.** Set 1–480 whole minutes or use the existing presets.
+  The timer shows the approximate end time and waits during pauses. A
+  one-minute timer starts at full level and fades over the minute. Tests
+  exercise validation, keyboard dismissal, restarting, extending and expiry.
+- **Smoother loops and volume changes.** Removed a second baked-in overlap
+  that created two clicks within each generated loop. The two media elements
+  now crossfade on the Web Audio clock. Slider changes and timer fades keep
+  taking effect through a handoff. Silent layers no longer colour their
+  neighbours. A 13 Hz test tone's largest adjacent sample step fell from
+  0.502 to 0.00253 full scale. All 19 sounds reached the master bus in
+  Chromium, and a 65-second pink noise check found no silent interval.
+- **Playback and saved mixes.** Adding a layer to a paused mix resumes the
+  earlier layers too. Undoing a stop respects pause. Saving a retuned scene
+  keeps the latest settings, and pending edits flush when the app hides.
+  Browser regressions check the actual audio signal and replay a saved
+  Downpour variation after a reload. Existing storage keys are unchanged.
+
 ### 0.1.31
 A design review (impeccable critique, scored 32/40) and the polish it called for.
 - **The last two scenes are no longer muddy.** Curled Up read as grey-brown

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Sound, SoundState } from '../types';
 import { generateSoundWav, defaultVolumeFor, editorDefaults } from '../data';
 import { logger } from '../utils/logger';
-import { makeSource, type MixerSource } from '../audio/sources';
+import { makeSource } from '../audio/sources';
+import { LayerFader } from '../audio/layerFader';
 import { layerShaping } from '../audio/layerMeta';
 import { setMasterSleepSafe } from '../audio/graph';
 
@@ -13,13 +14,6 @@ const createInitialState = (sounds: Sound[]) =>
     acc[sound.id] = { enabled: false, volume: defaultVolumeFor(sound.id) };
     return acc;
   }, {});
-
-// Fades are asymmetric on purpose: starting a sound eases in slowly (a harsh
-// kick-off is exactly what a sleep app must not do), while stopping stays
-// responsive.
-const FADE_IN_MS = 1600;
-const FADE_OUT_MS = 700;
-const FADE_STEPS = 28;
 
 /** How a start attempt ended. 'superseded' means the layer was paused, stopped
  *  or restarted while it was still loading — not a failure, nothing to report. */
@@ -39,12 +33,8 @@ function sameTuning(soundId: string, a?: Record<string, number>, b?: Record<stri
 
 export const useAudioMixer = (sounds: Sound[]) => {
   const [soundState, setSoundState] = useState<Record<string, SoundState>>(() => createInitialState(sounds));
-  const [loadingState, setLoadingState] = useState<Record<string, boolean>>(() =>
-    sounds.reduce<Record<string, boolean>>((acc, sound) => {
-      acc[sound.id] = false;
-      return acc;
-    }, {}),
-  );
+  const idleLayers = useMemo(() => Object.fromEntries(sounds.map(sound => [sound.id, false])), [sounds]);
+  const [loadingState, setLoadingState] = useState<Record<string, boolean>>(idleLayers);
   const [masterVolume, setMasterVolume] = useState(0.8);
   // Playback-level wind-down multiplier (sleep-timer fade). 1 = no fade.
   // Applied on top of master volume; owned by the UI's timer logic.
@@ -59,22 +49,7 @@ export const useAudioMixer = (sounds: Sound[]) => {
     try { return localStorage.getItem(SLEEP_SAFE_KEY) !== '0'; }
     catch { return true; }
   });
-  // Mirror mute/solo into refs so the (long-lived) fade-timer closures read the
-  // current state, not the value captured when the fade started — otherwise a
-  // fade-in started just before a mute would keep ramping the volume back up.
-  const mutedRef = useRef<string[]>([]);
-  const soloRef = useRef<string[]>([]);
-  useEffect(() => { mutedRef.current = mutedIds; }, [mutedIds]);
-  useEffect(() => { soloRef.current = soloIds; }, [soloIds]);
-
-  /** A layer is audible unless muted, or unless something else is soloed.
-   *  Reads refs, so it's always current and stable across renders. */
-  const audible = useCallback(
-    (soundId: string) => !mutedRef.current.includes(soundId) && (soloRef.current.length === 0 || soloRef.current.includes(soundId)),
-    [],
-  );
-  const audioMapRef = useRef<Record<string, MixerSource>>({});
-  const fadeTimersRef = useRef<Record<string, ReturnType<typeof setInterval>>>({});
+  const layers = useRef<Record<string, LayerFader>>({});
   const tuningTimerRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const lastTuningRef = useRef<Record<string, Record<string, number>>>({});
   // WAV-only layers bake their tuning into the rendered loop, and keep that loop
@@ -102,7 +77,7 @@ export const useAudioMixer = (sounds: Sound[]) => {
    *  params live and are left alone. Best-effort: a failed render keeps the
    *  current loop playing rather than taking anything down. */
   const ensureRendered = useCallback((soundId: string, tuning: Record<string, number> | undefined): Promise<void> => {
-    const source = audioMapRef.current[soundId];
+    const source = layers.current[soundId]?.source;
     if (!source || source.setParams || !source.swapUrl) return Promise.resolve();
     const had = renderedTuningRef.current[soundId];
     if (sameTuning(soundId, had, tuning)) return renderJobRef.current[soundId] ?? Promise.resolve();
@@ -128,70 +103,48 @@ export const useAudioMixer = (sounds: Sound[]) => {
   }, []);
 
   useEffect(() => {
-    const map: Record<string, MixerSource> = {};
-    sounds.forEach((sound) => {
-      const source = makeSource(sound);
-      audioMapRef.current[sound.id] = source;
-      map[sound.id] = source;
-    });
+    const map: Record<string, LayerFader> = {};
+    sounds.forEach((sound) => { map[sound.id] = new LayerFader(makeSource(sound)); });
+    layers.current = map;
     return () => {
-      Object.values(map).forEach((source) => source.destroy());
+      Object.values(map).forEach(layer => {
+        layer.silence();
+        layer.source.destroy();
+      });
       // Clean up tuning timers
       Object.values(tuningTimerRef.current).forEach(timer => clearTimeout(timer));
       tuningTimerRef.current = {};
     };
   }, [sounds]);
 
-  const applyVolume = useCallback(
-    (soundId: string, volume: number) => {
-      const source = audioMapRef.current[soundId];
-      if (!source) return;
-      // The user's level, gated by mute/solo. Masking (gain trim + spectral
-      // darkening) lives on each layer's bus via applyShaping, so it can shape
-      // tone, not just level.
-      const gate = audible(soundId) ? 1 : 0;
-      source.volume = Math.min(1, Math.max(0, volume * masterVolume * masterFade * gate));
-    },
-    [masterVolume, masterFade, audible],
+  // Muted, solo-excluded and zero-level neighbours should neither sound
+  // nor darken the layers that *are* audible. Key shaping by membership so
+  // ordinary slider movement doesn't keep rescheduling the filters.
+  const audibleKey = useMemo(
+    () => Object.entries(soundState)
+      .filter(([id, state]) => state.enabled && state.volume > 0 && !mutedIds.includes(id)
+        && (!soloIds.length || soloIds.includes(id)))
+      .map(([id]) => id).join(','),
+    [soundState, mutedIds, soloIds],
   );
 
-  // Masking-aware shaping: duck and darken stacked beds / piled-up broadband so
-  // several broadband sounds at once stay clear and soft instead of fogging or
-  // sharpening together. Depends only on the *active set* and sleep-safe mode —
-  // not on per-sound volume — so it reads soundState through a ref (keeping its
-  // own identity stable) and the effect below is keyed on the active-id set.
-  const soundStateRef = useRef(soundState);
-  soundStateRef.current = soundState;
-  const applyShaping = useCallback(() => {
-    const activeIds = Object.entries(soundStateRef.current)
-      .filter(([, s]) => s.enabled)
-      .map(([id]) => id);
-    activeIds.forEach((soundId) => {
-      audioMapRef.current[soundId]?.setShaping?.(layerShaping(activeIds, soundId, sleepSafe));
-    });
-  }, [sleepSafe]);
-
-  // Volume/gate: re-apply each layer's level on any volume, master, or mute/solo
-  // change (the mute/solo gate lives in applyVolume via the audible() refs).
   useEffect(() => {
-    Object.entries(soundState).forEach(([soundId, state]) => {
-      applyVolume(soundId, state.volume);
-    });
-  }, [masterVolume, soundState, applyVolume, mutedIds, soloIds]);
+    const audible = new Set(audibleKey.split(','));
+    const master = Math.min(1, Math.max(0, masterVolume * masterFade));
+    for (const [id, layer] of Object.entries(layers.current)) {
+      const state = soundState[id];
+      layer.setMaster(master, !!state?.enabled);
+      // Keep the departing layer's own level while its envelope fades.
+      if (state?.enabled) layer.setLevel(audible.has(id) ? Math.min(1, Math.max(0, state.volume)) : 0);
+      else if (!audibleKey) layer.cancelHold();
+    }
+  }, [audibleKey, soundState, masterVolume, masterFade]);
 
-  // [v0.0.33 perf] Shaping recomputes only when the active set (or sleep-safe)
-  // actually changes — keyed on the joined enabled-id list, a string, so an
-  // unchanged set during a volume drag is a no-op dependency. Previously this
-  // rebuilt every layer's masking on every volume tick (redundantly, since the
-  // set was unchanged); the applied shaping targets are identical, so this is a
-  // pure work reduction with no audible effect.
-  const activeKey = useMemo(
-    () => Object.entries(soundState).filter(([, s]) => s.enabled).map(([id]) => id).join(','),
-    [soundState],
-  );
   useEffect(() => {
-    applyShaping();
-  }, [activeKey, applyShaping]);
+    if (!audibleKey) return;
+    const ids = audibleKey.split(',');
+    ids.forEach(id => layers.current[id]?.source.setShaping?.(layerShaping(ids, id, sleepSafe)));
+  }, [audibleKey, sleepSafe]);
 
   // Reflect sleep-safe mode onto the master shelf, and persist the choice.
   useEffect(() => {
@@ -209,69 +162,28 @@ export const useAudioMixer = (sounds: Sound[]) => {
 
   const setSleepSafe = useCallback((on: boolean) => setSleepSafeState(on), []);
 
-  const clearFade = useCallback((soundId: string) => {
-    if (fadeTimersRef.current[soundId] != null) {
-      clearInterval(fadeTimersRef.current[soundId]);
-      delete fadeTimersRef.current[soundId];
-    }
-  }, []);
-
-  const doFadeIn = useCallback(
-    (soundId: string, targetVol: number) => {
-      const source = audioMapRef.current[soundId];
-      if (!source) return;
-      clearFade(soundId);
-      source.volume = 0;
-      let step = 0;
-      fadeTimersRef.current[soundId] = setInterval(() => {
-        step++;
-        // Respect a mute/solo set mid-fade, so muting a just-started layer sticks
-        // instead of being overridden by the fade ramp.
-        const gate = audible(soundId) ? 1 : 0;
-        const t = step / FADE_STEPS;
-        // Quadratic ease-in: the first moments arrive as a swell, not a step.
-        source.volume = Math.min(1, t * t * targetVol) * gate;
-        if (step >= FADE_STEPS) clearFade(soundId);
-      }, FADE_IN_MS / FADE_STEPS);
-    },
-    [clearFade, audible],
-  );
-
-  const doFadeOut = useCallback(
-    (soundId: string, onDone: () => void) => {
-      const source = audioMapRef.current[soundId];
-      if (!source) return;
-      clearFade(soundId);
-      const start = source.volume;
-      let step = 0;
-      fadeTimersRef.current[soundId] = setInterval(() => {
-        step++;
-        source.volume = Math.max(0, start * (1 - step / FADE_STEPS));
-        if (step >= FADE_STEPS) {
-          clearFade(soundId);
-          onDone();
-        }
-      }, FADE_OUT_MS / FADE_STEPS);
-    },
-    [clearFade],
-  );
-
   /** Start one source from silence and fade it in, flipping its loading flag
    *  around the (async) play. Reports how it ended, so callers can roll back
    *  optimistic UI on a real failure. Shared by the toggle, resume-all, and
    *  restore-mix paths. */
   const startSource = useCallback(
-    async (soundId: string, targetVol: number): Promise<StartResult> => {
-      const source = audioMapRef.current[soundId];
-      if (!source) return 'failed';
-      clearFade(soundId);
+    async (soundId: string, sceneChange = false): Promise<StartResult> => {
+      const layer = layers.current[soundId];
+      if (!layer) return 'failed';
+      const source = layer.source;
       const seq = supersede(soundId);
       // Re-assert the sound's intended worklet params (they linger on the node
       // from a previous mix/preset otherwise).
       const tuning = tuningRef.current[soundId];
       if (tuning && source.setParams) source.setParams(tuning);
+      if (sceneChange && layer.audible) {
+        // No rewind for a shared layer. Worklet params ease in place and
+        // ensureRendered hands off changed WAVs through the second deck.
+        layer.fadeIn(true);
+        return 'started';
+      }
+      layer.silence();
       setLoadingState((prev) => ({ ...prev, [soundId]: true }));
-      source.volume = 0;
       const current = () => startSeqRef.current[soundId] === seq;
       try {
         // A WAV layer re-rendering for this mix plays the new loop, not the old.
@@ -285,7 +197,7 @@ export const useAudioMixer = (sounds: Sound[]) => {
         }
         await source.play();
         if (!current()) return 'superseded';
-        doFadeIn(soundId, targetVol);
+        layer.fadeIn(sceneChange);
         return 'started';
       } catch {
         // A pause or stop during a pending play() rejects it (AbortError);
@@ -296,7 +208,7 @@ export const useAudioMixer = (sounds: Sound[]) => {
         if (current()) setLoadingState((prev) => ({ ...prev, [soundId]: false }));
       }
     },
-    [clearFade, doFadeIn, supersede],
+    [supersede],
   );
 
   /**
@@ -319,12 +231,11 @@ export const useAudioMixer = (sounds: Sound[]) => {
         [soundId]: { ...prev[soundId], enabled: nextEnabled },
       }));
 
-      const source = audioMapRef.current[soundId];
-      if (!source) return false;
+      const layer = layers.current[soundId];
+      if (!layer) return false;
 
       if (nextEnabled) {
-        const targetVol = Math.min(1, Math.max(0, (soundState[soundId]?.volume ?? 0.5) * masterVolume * masterFade));
-        const result = await startSource(soundId, targetVol);
+        const result = await startSource(soundId);
         if (result === 'failed') {
           setSoundState((prev) => ({
             ...prev,
@@ -333,17 +244,16 @@ export const useAudioMixer = (sounds: Sound[]) => {
           return false;
         }
       } else {
-        clearFade(soundId);
         supersede(soundId);
         setLoadingState((prev) => ({ ...prev, [soundId]: false }));
         // A removed layer shouldn't carry a stale mute/solo into its next life.
         setMutedIds((prev) => prev.filter((id) => id !== soundId));
         setSoloIds((prev) => prev.filter((id) => id !== soundId));
-        doFadeOut(soundId, () => source.stop());
+        layer.fadeOut();
       }
       return true;
     },
-    [clearFade, doFadeOut, startSource, supersede, masterVolume, masterFade, soundState],
+    [startSource, supersede, soundState],
   );
 
   const setSoundVolume = useCallback(
@@ -352,17 +262,16 @@ export const useAudioMixer = (sounds: Sound[]) => {
         ...prev,
         [soundId]: { ...prev[soundId], volume },
       }));
-      applyVolume(soundId, volume);
     },
-    [applyVolume],
+    [],
   );
 
   const setSoundTuning = useCallback((soundId: string, values: Record<string, number>) => {
     // Remember the intended params so a later (re)start re-asserts them.
     tuningRef.current[soundId] = values;
-    // Worklet-backed sounds (fire, birdsong, rain, thunder, forest) take
-    // their params live; everything else regenerates its WAV loop.
-    const source = audioMapRef.current[soundId];
+    // Worklet layers accept live changes. The other sources regenerate
+    // their WAVs once the user lets go of the slider.
+    const source = layers.current[soundId]?.source;
     if (source?.setParams) {
       source.setParams(values);
       return;
@@ -383,14 +292,13 @@ export const useAudioMixer = (sounds: Sound[]) => {
   }, [ensureRendered]);
 
   const pauseAll = useCallback(() => {
-    Object.keys(audioMapRef.current).forEach((id) => { clearFade(id); supersede(id); });
-    Object.values(audioMapRef.current).forEach((source) => source.pause());
-    setLoadingState((prev) => {
-      const next: Record<string, boolean> = {};
-      for (const key of Object.keys(prev)) next[key] = false;
-      return next;
+    Object.entries(layers.current).forEach(([id, layer]) => {
+      supersede(id);
+      layer.silence();
+      layer.source.pause();
     });
-  }, [clearFade, supersede]);
+    setLoadingState(idleLayers);
+  }, [supersede, idleLayers]);
 
   // Every layer starts at once, as restoreMixerState does: one layer still
   // rendering its first loop no longer holds back the ones that are ready.
@@ -398,18 +306,33 @@ export const useAudioMixer = (sounds: Sound[]) => {
     await Promise.all(
       Object.entries(soundState)
         .filter(([, state]) => state.enabled)
-        .map(([soundId, state]) => {
-          const targetVol = Math.min(1, Math.max(0, state.volume * masterVolume * masterFade));
-          return startSource(soundId, targetVol); // transient autoplay failures are ignored
-        }),
+        .map(([soundId]) => startSource(soundId)),
     );
-  }, [startSource, masterVolume, masterFade, soundState]);
+  }, [startSource, soundState]);
 
-  const stopAll = useCallback(() => {
-    Object.keys(audioMapRef.current).forEach((id) => { clearFade(id); supersede(id); });
-    Object.values(audioMapRef.current).forEach((source) => source.stop());
+  const resetLayers = useCallback((incoming?: Record<string, SoundState>) => {
+    const releases: (() => void)[] = [];
+    const overlap = !!incoming && Object.values(layers.current).some(layer => layer.audible);
+    Object.entries(layers.current).forEach(([id, layer]) => {
+      supersede(id);
+      if (overlap && layer.audible) {
+        if (!incoming?.[id]?.enabled) {
+          const release = layer.holdForScene();
+          if (release) releases.push(release);
+        }
+      } else {
+        layer.silence();
+        layer.source.stop();
+      }
+    });
     setMutedIds([]);
     setSoloIds([]);
+    setLoadingState(idleLayers);
+    return { overlap, release: () => releases.splice(0).forEach(finish => finish()) };
+  }, [supersede, idleLayers]);
+
+  const stopAll = useCallback(() => {
+    resetLayers();
     setSoundState((prev) => {
       const next: Record<string, SoundState> = {};
       let changed = false;
@@ -421,17 +344,11 @@ export const useAudioMixer = (sounds: Sound[]) => {
       }
       return changed ? next : prev;
     });
-    setLoadingState((prev) => {
-      const next: Record<string, boolean> = {};
-      for (const key of Object.keys(prev)) next[key] = false;
-      return next;
-    });
-  }, [clearFade, supersede]);
+  }, [resetLayers]);
 
   const restoreMixerState = useCallback(
     async (nextState: Record<string, SoundState>, nextMasterVolume?: number, shouldPlay = false) => {
-      const effectiveMaster = nextMasterVolume ?? masterVolume;
-      stopAll();
+      const { overlap, release } = resetLayers(shouldPlay ? nextState : undefined);
       // A slider retune still waiting on its debounce belongs to the old mix.
       Object.values(tuningTimerRef.current).forEach((timer) => clearTimeout(timer));
       tuningTimerRef.current = {};
@@ -450,14 +367,16 @@ export const useAudioMixer = (sounds: Sound[]) => {
         await Promise.all(
           Object.entries(nextState)
             .filter(([, s]) => s.enabled)
-            .map(([soundId, state]) => {
-              const targetVol = Math.min(1, Math.max(0, state.volume * effectiveMaster * masterFade));
-              return startSource(soundId, targetVol); // autoplay constraints are ignored
+            .map(async ([soundId, state]) => {
+              const result = await startSource(soundId, overlap);
+              if (result === 'started' && state.volume > 0) release();
             }),
         );
+        // Also release the old sound if all incoming layers failed or are muted.
+        release();
       }
     },
-    [startSource, ensureRendered, masterVolume, masterFade, stopAll],
+    [startSource, ensureRendered, resetLayers],
   );
 
   const activeSounds = useMemo(() => sounds.filter((sound) => soundState[sound.id]?.enabled), [soundState, sounds]);

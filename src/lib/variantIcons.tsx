@@ -444,43 +444,6 @@ function Chop() {
   );
 }
 
-// ── heartbeat (closeness) ────────────────────────────────────────────────────
-const HEART =
-  'M8 12.4 C 4.4 9.7, 3 6.9, 4.9 5.3 C 6.2 4.2, 7.6 4.9, 8 6 C 8.4 4.9, 9.8 4.2, 11.1 5.3 C 13 6.9, 11.6 9.7, 8 12.4 Z';
-function HeartDrift() {
-  // a heart drifting off
-  return (
-    <Svg>
-      <path d={HEART} transform="translate(-1.2 1.4) scale(0.82)" />
-      <path d="M10.6 3.2 h2.4 l-2.4 2.4 h2.4" opacity={0.8} />
-    </Svg>
-  );
-}
-function HeartRest() {
-  return (
-    <Svg>
-      <path d={HEART} />
-    </Svg>
-  );
-}
-function HeartClose() {
-  // pressed close — the heart, filled
-  return (
-    <Svg>
-      <path d={HEART} {...fill} />
-    </Svg>
-  );
-}
-function Womb() {
-  // a heart held inside
-  return (
-    <Svg>
-      <circle cx="8" cy="8" r="6" />
-      <path d={HEART} transform="translate(2.4 2.6) scale(0.7)" {...fill} opacity={0.9} />
-    </Svg>
-  );
-}
-
 // ── ticking clock (cases) ────────────────────────────────────────────────────
 function Pendulum() {
   // the naked mechanism
@@ -567,76 +530,13 @@ function ChimesDance() {
   );
 }
 
-// ── cat purr (moods) ─────────────────────────────────────────────────────────
-function catFace(children: ReactNode) {
-  return (
-    <Svg>
-      <path d="M4.4 6.2 L4.6 3.4 L6.8 5.2 M11.6 6.2 L11.4 3.4 L9.2 5.2" />
-      <circle cx="8" cy="8.6" r="4.3" />
-      {children}
-    </Svg>
-  );
-}
-function CatDozing() {
-  // eyes closed
-  return catFace(
-    <>
-      <path d="M5.7 8.4 q0.9 0.9 1.8 0 M8.5 8.4 q0.9 0.9 1.8 0" opacity={0.9} />
-    </>,
-  );
-}
-function CatContent() {
-  // eyes half open, settled
-  return catFace(
-    <>
-      <circle cx="6.5" cy="8.3" r="0.65" {...fill} />
-      <circle cx="9.5" cy="8.3" r="0.65" {...fill} />
-      <path d="M7.3 10.4 q0.7 0.7 1.4 0" opacity={0.9} />
-    </>,
-  );
-}
-function CatDeep() {
-  // the rumble radiating
-  return catFace(
-    <>
-      <path d="M5.7 8.4 q0.9 0.9 1.8 0 M8.5 8.4 q0.9 0.9 1.8 0" opacity={0.9} />
-      <path d="M1.6 10.6 q0.8 -1 0 -2 M14.4 10.6 q-0.8 -1 0 -2" opacity={0.6} />
-    </>,
-  );
-}
-
-// ── birdsong (distance / scene) ──────────────────────────────────────────────
-function BirdFar() {
-  // two far gull-curves near the horizon, one fainter — song from a distance
-  return (
-    <Svg>
-      <path d="M2 11.5 H14" opacity={0.5} />
-      <path d="M5 6.2 q1.1 -1.1 2.2 0 M7.2 6.2 q1.1 -1.1 2.2 0" />
-      <path d="M9.8 4 q0.8 -0.8 1.6 0 M11.4 4 q0.8 -0.8 1.6 0" opacity={0.55} />
-    </Svg>
-  );
-}
-function BirdGarden() {
-  // a bird perched on a branch, one note in the air
-  return (
-    <Svg>
-      <path d="M2 11.6 H14" />
-      <circle cx="6.4" cy="8.6" r="1.7" />
-      <path d="M7.8 9.4 L10 10.6" />
-      <path d="M4.9 8.2 L3.7 7.4" opacity={0.85} />
-      <circle cx="11.6" cy="4.4" r="0.9" {...fill} opacity={0.8} />
-      <path d="M12.5 4.4 V1.9" opacity={0.8} />
-    </Svg>
-  );
-}
-function BirdDawn() {
-  // the sun coming up over the horizon, song rising with it
+function Sunrise() {
+  // sun coming up over the horizon
   return (
     <Svg>
       <path d="M2 11.5 H14" />
       <path d="M4.8 11.5 a3.2 3.2 0 0 1 6.4 0" />
       <path d="M8 5.6 V3.8 M4 7 L2.9 5.9 M12 7 L13.1 5.9" opacity={0.75} />
-      <path d="M11.6 2.6 q0.8 -0.8 1.6 0" opacity={0.85} />
     </Svg>
   );
 }
@@ -869,10 +769,10 @@ const MARKS: Record<string, () => ReactNode> = {
   wing: () => <Wing />,
   chop: () => <Chop />,
   // heartbeat
-  heartdrift: () => <HeartDrift />,
-  heartrest: () => <HeartRest />,
-  heartclose: () => <HeartClose />,
-  womb: () => <Womb />,
+  heartdrift: () => <Bars level={1} count={4} />,
+  heartrest: () => <Bars level={2} count={4} />,
+  heartclose: () => <Bars level={3} count={4} />,
+  womb: () => <Bars level={4} count={4} />,
   // ticking clock
   pendulum: () => <Pendulum />,
   escapement: () => <Escapement />,
@@ -884,13 +784,13 @@ const MARKS: Record<string, () => ReactNode> = {
   chimebreeze: () => <ChimesBreeze />,
   chimedance: () => <ChimesDance />,
   // cat purr
-  catdozing: () => <CatDozing />,
-  catcontent: () => <CatContent />,
-  catdeep: () => <CatDeep />,
+  catdozing: () => <Bars level={1} />,
+  catcontent: () => <Bars level={2} />,
+  catdeep: () => <Bars level={3} />,
   // birdsong
-  birdfar: () => <BirdFar />,
-  birdgarden: () => <BirdGarden />,
-  birddawn: () => <BirdDawn />,
+  birdfar: () => <Hillside />,
+  birdgarden: () => <Canopy />,
+  birddawn: () => <Sunrise />,
   // stream
   trickle: () => <Trickle />,
   brook: () => <Brook />,

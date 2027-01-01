@@ -1,0 +1,67 @@
+import { expect, test } from '@playwright/test';
+
+test('a link scraper can read the cover, canonical address and icons without JavaScript', async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false, baseURL, userAgent: 'WhatsApp/2.24' });
+  try {
+    const page = await ctx.newPage();
+    for (const path of ['', 'privacy.html', 'terms.html']) {
+      await page.goto('./' + path);
+      const canonical = 'https://starlight.rest/' + path;
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
+      const meta = (property: string) => page.locator('meta[property="' + property + '"]');
+      await expect(meta('og:url')).toHaveAttribute('content', canonical);
+      await expect(meta('og:title')).toHaveAttribute('content', /Starlight/);
+      await expect(meta('og:description')).toHaveAttribute('content', /\S/);
+      const cover = await meta('og:image').getAttribute('content');
+      expect(cover).toMatch(/^https:\/\/starlight\.rest\/og-starlight-\d+\.jpg$/);
+      await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', cover!);
+      const jpg = await ctx.request.get(new URL(cover!).pathname);
+      expect(jpg.headers()['content-type']).toContain('image/jpeg');
+      expect((await jpg.body()).length).toBeLessThan(300000);
+      for (const href of await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').evaluateAll(links =>
+        links.map(el => (el as HTMLLinkElement).href))) {
+        const image = await ctx.request.get(href);
+        expect(image.ok()).toBe(true);
+        expect(image.headers()['content-type']).toMatch(/^image\//);
+      }
+    }
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('the browser colour follows the preview and dims in drift mode', async ({ page }) => {
+  await page.goto('./');
+  const theme = page.locator('meta[name="theme-color"]');
+  await expect(theme).toHaveAttribute('content', '#091322');
+  await page.getByRole('button', { name: 'Preview Desert Moon' }).click();
+  await expect(theme).toHaveAttribute('content', '#27192b');
+  await page.getByRole('button', { name: 'Open drift mode' }).click();
+  await expect(theme).toHaveAttribute('content', '#03060b');
+  await page.keyboard.press('Escape');
+  await expect(theme).toHaveAttribute('content', '#27192b');
+});
+
+test('legal pages, local notices and the return to the mixer work offline', async ({ page, context }) => {
+  await page.goto('./');
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+  await context.route('**/*', route => route.abort('internetdisconnected'));
+  await context.setOffline(true);
+  const terms = page.locator('.footer-terms');
+  const opened = context.waitForEvent('page');
+  await terms.click();
+  const reader = await opened;
+  await expect(reader.locator('h1')).toHaveText('Terms of use');
+  const notices = reader.locator('a[href$="-LICENSE.txt"]');
+  await expect(notices).toHaveCount(4);
+  const ok = await notices.evaluateAll(async elements => Promise.all(elements.map(async el => {
+    const response = await fetch((el as HTMLAnchorElement).href);
+    return response.ok && (await response.text()).includes('Copyright');
+  })));
+  expect(ok).toEqual([true, true, true, true]);
+  await reader.locator('header a[href$="privacy.html"]').click();
+  await expect(reader.locator('h1')).toHaveText('Privacy policy');
+  await expect(reader.locator('body')).toHaveCSS('font-family', /Manrope/);
+  await reader.locator('footer a[href="./"]').click();
+  await expect(reader.locator('.sounds-grid')).toBeVisible();
+});

@@ -11,8 +11,7 @@ rules apply to everyone — human or AI. For how the app works, read
    [CHANGELOG.md](CHANGELOG.md) saying what changed and *why*.
 2. **Don't touch the saved-mixes storage key** unless a kept parameter changes
    meaning — see [Saved mixes and storage](#saved-mixes-and-storage).
-3. **A new icon glyph must be added to the icon subset**, or it renders as a
-   word — see [Icons](#icons-the-material-symbols-subset).
+3. **Give every sound a shared SVG icon** in [SOUND_GLYPHS](#icons).
 4. **A new sound or headline feature must reach the discoverability
    surfaces** — see [Discoverability](#discoverability-seo-social-cards-and-ai-readers).
 5. **UI changes must pass the accessibility gate** (`tests/e2e/a11y.spec.ts`
@@ -67,31 +66,16 @@ Every storage write is best-effort (private browsing, an exhausted quota), and
 a write the user is told about must report failure rather than swallow it —
 see `saveSavedMixes`.
 
-## Icons: the Material Symbols subset
+## Icons
 
-The UI's icons are Google's **Material Symbols Rounded**, self-hosted as a
-~7 KB subset (`public/fonts/material-8.woff2`) of the ~510 KB full font, so
-icons work offline and no request leaves the device. It's a *ligature* font:
-markup contains the icon's name as text (`<span
-class="material-symbols-rounded">pets</span>`) and the font maps that letter
-sequence to the glyph.
+Use named imports from `lucide-react` for controls. Register each sound in
+`SOUND_GLYPHS` in `src/components/SoundCard.tsx` with a Lucide icon or a
+custom drawing made with `createLucideIcon`. The library, mixer, saved mixes
+and editor all use this map. The SVGs ship in the offline bundle.
 
-**Whenever you reference a new glyph name anywhere in `src/`** — the icon maps
-in `src/lib/soundIcons.ts` / `src/lib/categoryIcons.ts`, or an inline
-`material-symbols-rounded` span — add it to the `ICONS` list in
-`scripts/subset-icons.py` and re-run the subset:
-
-```bash
-pip install fonttools brotli
-python3 scripts/subset-icons.py
-```
-
-A glyph missing from the subset renders as its raw name in text (the word
-"pets", not tofu), so eyeball any new icon. The script fails loudly on a
-typo'd name. In-place font updates are cache-safe: the service-worker build id
-hashes every precached file's bytes (`scripts/inject-precache.mjs`) and the SW
-installs with `cache: 'reload'` (`public/sw.js`) — see the script's docstring
-for the history behind that.
+Give icon-only controls an accessible name and hide decorative SVGs from
+screen readers. Run `npx vitest run tests/config.test.ts` to check that each
+sound's icon renders, then inspect the new mark at card and mixer sizes.
 
 ## Discoverability: SEO, social cards, and AI readers
 
@@ -103,18 +87,22 @@ changes:
 - **`index.html`** — the meta description, the Open Graph / Twitter card tags
   (absolute URLs; WhatsApp requires them), and one JSON-LD
   `schema.org/WebApplication` block (keep it to exactly one entity).
-- **`public/og-starlight.jpg`** — the 1200×630 social preview, generated from
-  the app's own ingredients (starfield, moon, Cormorant wordmark) by
-  `scripts/og-card/render-og-card.mjs`; re-run it rather than editing the JPEG.
+- **`public/og-starlight-10.jpg`** — regenerate the 1200×630 social preview
+  from the Northern Lights artwork and local fonts with
+  `node scripts/og-card/render-og-card.mjs`.
+- **`public/manifest.json` and `public/screenshots/`** — keep the install
+  description and previews current. Run `node scripts/capture-screens.mjs`
+  against a running production preview after a visual change.
 - **`public/robots.txt` + `public/sitemap.xml`** — everyone welcome, AI
-  crawlers included; the sitemap lists the app and the privacy page.
+  crawlers included; the sitemap lists the app, privacy policy and terms of use.
 - **`public/llms.txt`** — a plain-text summary for AI agents (per the llms.txt
   convention): what the app is, the feature list, key facts, doc links.
 - **`README.md`** — the feature list and the sound count.
 
 ## Privacy
 
-starlight makes no network requests of its own after install, has no
-analytics, and keeps everything on the device. Keep it that way: no
-third-party scripts, fonts or APIs. If what the app stores changes, update
-both `public/privacy.html` (the in-app page) and its mirror `PRIVACY.md`.
+The web app loads bundled files and can check for updates from GitHub Pages.
+All synthesis and mix storage stay local. Keep remote scripts, analytics,
+tracking pixels, third-party fonts and external audio services out of the
+app. For changes to storage, hosting or device permissions, review
+`public/privacy.html`, `public/terms.html` and `PRIVACY.md` together.

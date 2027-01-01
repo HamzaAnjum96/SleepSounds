@@ -1,6 +1,5 @@
 // One seam for everything platform-specific (screen wake lock, the OS media
-// session, opening external links). Web implements it today; a native Android
-// bridge can implement the same interface later without touching the React UI.
+// session, opening external links) shared by the web app and Android host.
 
 export interface MediaMeta {
   title: string;
@@ -18,8 +17,11 @@ export interface PlatformBridge {
   requestWakeLock(): Promise<void>;
   releaseWakeLock(): Promise<void>;
 
-  /** Set (or clear, with null) what the OS lock-screen / notification shows. */
-  setMediaMetadata(meta: MediaMeta | null): void;
+  /** Native sessions need to distinguish a paused mix from an empty one. */
+  setPlaybackState(title: string, playing: boolean, active: boolean): void;
+
+  /** For platforms that accept custom browser artwork. */
+  setMediaMetadata?(meta: MediaMeta | null): void;
 
   /** Open the supporter / external link in a new context. */
   openSupport(): void;

@@ -1,0 +1,80 @@
+/* Movement belongs to a specific gesture or change of state. Keep it
+   local so the clock, player, and artwork don't move with a filter. */
+@media (prefers-reduced-motion: no-preference) {
+  nav button svg { transition: transform .26s var(--motion), color .2s, stroke-width .24s; }
+  nav button[aria-current] svg { transform: translateY(-1px); }
+
+  /* Respond immediately to a press. The slower release softens a quick tap. */
+  :is(.feature-controls, .mini-player, .utilities, nav, .scene-item, .cat-filters, .sheet, .sb-panel) button:active {
+    transition-duration: 75ms;
+  }
+  :is(.feature-play, .mp-play, .scene-skip, .card-editor-icon, .feature-like, .card-heart, .expand-art):active {
+    transform: scale(.92);
+  }
+  :is(.feature-like, .card-heart)[aria-pressed=true] svg {
+    animation: favorite-in .34s var(--motion);
+  }
+  .mp-play svg { animation: glyph-in .22s var(--motion); }
+  .mp-ring circle { transition: stroke-dashoffset .65s linear; }
+  .scene-status, .scene-categories, .sb-group, .sb-panel {
+    animation: detail-in .25s var(--motion);
+  }
+  .scene-categories button[aria-pressed=true]::after {
+    animation: underline-in .24s var(--motion);
+  }
+  .app:not(.in-scene) .mini-player { animation: dock-in .36s var(--motion); }
+  .in-scene .feature .mini-player { animation: return-in .26s var(--motion); }
+  .in-scene .mp-info, .in-scene .scene-skip, .in-scene .mp-save span {
+    animation: detail-in .3s var(--motion);
+  }
+
+  /* Leave the toggle itself in place while the trace moves above the
+     volume control. Only this absolute thumbnail changes dimensions. */
+  .sound-card-toggle:active { transform: none; }
+  .sound-card-toggle:active .card-icon { transform: scale(.88); transition-duration: 75ms; }
+  .sound-card .card-trace {
+    transition: top .29s var(--motion), inset-inline-start .29s var(--motion),
+      width .29s var(--motion), height .29s var(--motion), color .2s;
+  }
+  .sound-card.active .card-vol { animation: detail-in .24s .05s var(--motion) backwards; }
+  .sound-card.active .card-title { animation: layer-title-in .26s var(--motion); }
+  .card-editor-icon.active svg { transform: scale(1.08); }
+
+  /* The dialogs share their surface and backdrop timing. Leave the
+     browser in charge of focus, Escape and the modal top layer. */
+  .mix-edit[open] { animation: dialog-in .29s var(--motion); }
+  .mix-edit[open]::backdrop { animation: shade-in .22s ease-out; }
+
+  .timer-dialog, .timer-dialog::backdrop {
+    opacity: 0;
+    transition: opacity .17s ease, transform .17s ease,
+      overlay .17s allow-discrete, display .17s allow-discrete;
+  }
+  .timer-dialog { transform: translateY(14px) scale(.98); }
+  .timer-dialog[open], .timer-dialog[open]::backdrop {
+    opacity: 1;
+    transform: none;
+    transition-duration: .26s;
+    transition-timing-function: var(--motion);
+  }
+  .timer-dialog:not([open]), .timer-dialog:not([open])::backdrop { pointer-events: none; }
+  @starting-style {
+    .timer-dialog[open], .timer-dialog[open]::backdrop { opacity: 0; }
+    .timer-dialog[open] { transform: translateY(18px) scale(.976); }
+  }
+  .drift-mode { animation: shade-in .4s ease-out; }
+}
+
+@keyframes favorite-in {
+  0% { transform: scale(.82); }
+  42% { transform: scale(1.16); }
+  100% { transform: none; }
+}
+@keyframes glyph-in { from { opacity: .45; transform: scale(.78); } }
+@keyframes detail-in { from { opacity: 0; transform: translateY(7px); } }
+@keyframes underline-in { from { transform: scaleX(.35); opacity: .25; } }
+@keyframes layer-title-in { from { transform: translateY(32px); } }
+@keyframes dock-in { from { opacity: 0; transform: translateY(22px) scale(.985); } }
+@keyframes return-in { from { opacity: .55; transform: translateY(5px); } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(18px) scale(.976); } }
+@keyframes shade-in { from { opacity: 0; } }

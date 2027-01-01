@@ -1,126 +1,169 @@
-import { memo } from 'react';
+import { memo, useRef, useState } from 'react';
+import { AudioLines, Check, Heart, Mountain, Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import type { Preset } from '../types';
-import { SOUND_LIBRARY } from '../data';
-import { CATEGORY_COLORS } from '../lib/categoryIcons';
-import { SOUND_ICONS } from '../lib/soundIcons';
-import { presetSoundIds, type Scene } from '../lib/scenes';
-
-// The two horizontal shelves above the library: curated scenes and the user's
-// saved mixes. [v0.0.21 perf] Both cards are memoized. The app re-renders once
-// a second while a sleep timer counts down (and on every volume change), and a
-// card's own inputs — its scene/preset, whether it's the current mix, and play
-// state — rarely change, so with stable (ref-backed) handlers from App a
-// countdown tick repaints none of them.
-
-/** The categories of a preset's layers, in library order, deduplicated. */
-function presetCategories(preset: Preset): string[] {
-  const cats: string[] = [];
-  for (const sound of SOUND_LIBRARY) {
-    if (preset.state[sound.id]?.enabled && !cats.includes(sound.category)) {
-      cats.push(sound.category);
-    }
-  }
-  return cats;
-}
-
-/** A saved mix's card tint, derived from the hues of its own layers — each
- *  blend gets a quiet color identity, the way scenes carry their art.
- *
- *  Each hue keeps its own corner over a cool ink wash. Blending the two hues
- *  through each other in one linear gradient went muddy whenever a warm family
- *  was involved: thinly spread over the night-blue, Cozy gold and Fire ember
- *  read as brown, and against a cool partner they cancelled to grey (measured
- *  chroma ~0.010 on "just chimes" or "fire & chimes", against 0.020-0.029 for
- *  cool blends). A concentrated corner core keeps the warm hues reading as
- *  light rather than as a stain — the same fix as the scene art. */
-function mixArt(preset: Preset): string {
-  const colors = presetCategories(preset).map((cat) => CATEGORY_COLORS[cat] ?? '123,167,232');
-  const a = colors[0] ?? '184,154,106';
-  const b = colors[1];
-  return [
-    `radial-gradient(110% 95% at 0% 0%, rgba(${a},0.26) 0%, rgba(${a},0.08) 42%, transparent 68%)`,
-    ...(b ? [`radial-gradient(95% 90% at 100% 100%, rgba(${b},0.18) 0%, transparent 62%)`] : []),
-    'linear-gradient(135deg, rgba(30,40,62,0.24) 0%, rgba(8,12,20,0.25) 100%)',
-  ].join(', ');
-}
-
-/** Up to three layer glyphs, and the "now playing" bars on the current card. */
-function CardMarks({ ids, current, isPlaying, prefix }: {
-  ids: string[];
-  current: boolean;
-  isPlaying: boolean;
-  prefix: 'scene' | 'mix';
-}) {
-  return (
-    <>
-      <span className={`${prefix}-icons`} aria-hidden="true">
-        {ids.slice(0, 3).map((id) => (
-          <span key={id} className="material-symbols-rounded">{SOUND_ICONS[id] ?? 'music_note'}</span>
-        ))}
-      </span>
-      {current && (
-        <span className={`${prefix}-state${isPlaying ? ' playing' : ''}`} aria-hidden="true">
-          <span /><span /><span />
-        </span>
-      )}
-    </>
-  );
-}
+import { artworkFor, SCENES, presetSoundIds, type Scene } from '../lib/scenes';
+import { SceneCard } from './Landscape';
+import './ShelfCards.css';
 
 const layerCount = (n: number) => `${n} layer${n === 1 ? '' : 's'}`;
+const samples = ['rainfall', 'night-train', 'desert-moon'].map(slug => artworkFor('builtin-' + slug));
 
-export const SceneCard = memo(function SceneCard({ scene, current, isPlaying, onPlay }: {
-  scene: Scene;
-  current: boolean;
-  isPlaying: boolean;
+interface MixActions {
   onPlay: (preset: Preset) => void;
-}) {
-  const ids = presetSoundIds(scene.preset);
-  return (
-    <div role="listitem" className="scene-item">
-      <button
-        type="button"
-        className={`scene-card${current ? ' current' : ''}`}
-        style={{ background: scene.art }}
-        onClick={() => onPlay(scene.preset)}
-        aria-label={`${current && isPlaying ? 'Pause' : 'Play'} scene ${scene.preset.name}`}
-      >
-        <CardMarks ids={ids} current={current} isPlaying={isPlaying} prefix="scene" />
-        <span className="scene-name">{scene.preset.name}</span>
-        <span className="scene-mood">{scene.mood}</span>
-        <span className="scene-count">{layerCount(ids.length)}</span>
-      </button>
-    </div>
-  );
-});
+  onEdit: (id: string, name: string, artworkId: string) => void;
+  onDelete: (id: string) => void;
+  isPlaying: boolean;
+}
 
-export const MixCard = memo(function MixCard({ preset, current, isPlaying, onPlay, onDelete }: {
+interface CollectionProps extends MixActions {
+  favorites: string[];
+  presets: Preset[];
+  currentId: string | null;
+  visiting: boolean;
+  onFavorite: (id: string) => void;
+  navigate: (destination: 'Scenes' | 'Sounds') => void;
+}
+
+export function SavedCollection({
+  favorites, presets, currentId, visiting, onFavorite, navigate, ...actions
+}: CollectionProps) {
+  const scenes = SCENES.filter(scene => favorites.includes(scene.preset.id));
+  const empty = !scenes.length && !presets.length;
+  if (!visiting && empty) return null;
+  const mixButton = (
+    <button type="button" className="build-mix" onClick={() => navigate('Sounds')}>
+      <AudioLines size={18} aria-hidden="true" /> Mix sounds
+    </button>
+  );
+
+  return (
+    <section id="Saved" className={`section collection${visiting ? ' visiting' : ''}`} aria-labelledby="saved-title">
+      <div className="section-head">
+        <h2 id="saved-title" className="section-title">Saved</h2>
+        {!empty && mixButton}
+      </div>
+      {empty && (
+        <div className="empty-saved">
+          <div className="saved-prints" aria-hidden="true">
+            {samples.map(scene => <img key={scene.preset.id} src={scene.thumbnail} draggable={false} alt="" />)}
+            <Heart size={21} fill="currentColor" />
+          </div>
+          <h3>Keep your <em>favourites</em> close</h3>
+          <p>Tap the heart on a scene or save a mix to find it here.</p>
+          <div className="saved-actions">
+            <button type="button" onClick={() => navigate('Scenes')}><Mountain size={18} aria-hidden="true" /> Explore scenes</button>
+            {mixButton}
+          </div>
+        </div>
+      )}
+      {presets.length > 0 && (
+        <>
+          <h3 className="saved-heading" id="saved-mixes">Your mixes <span>{presets.length}</span></h3>
+          <div className="mix-list" role="list" aria-labelledby="saved-mixes">
+            {presets.map(preset => (
+              <MixCard key={preset.id} preset={preset} current={currentId === preset.id} {...actions} />
+            ))}
+          </div>
+        </>
+      )}
+      {scenes.length > 0 && (
+        <>
+          <h3 className="saved-heading" id="saved-scenes">Scenes <span>{scenes.length}</span></h3>
+          <div className="mix-row scene-row expanded" role="list" aria-labelledby="saved-scenes">
+            {scenes.map(scene => (
+              <SceneCard key={scene.preset.id} scene={scene} current={currentId === scene.preset.id}
+                playing={actions.isPlaying} onPlay={actions.onPlay} onFavorite={onFavorite} saved />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+// Keep playback, edit and delete as siblings. Native dialog handles the focus
+// trap and returns focus to the edit button without interrupting playback.
+const MixCard = memo(function MixCard({ preset, current, isPlaying, onPlay, onEdit, onDelete }: MixActions & {
   preset: Preset;
   current: boolean;
-  isPlaying: boolean;
-  onPlay: (preset: Preset) => void;
-  onDelete: (id: string) => void;
 }) {
-  const ids = presetSoundIds(preset);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const layers = presetSoundIds(preset);
+  const cover = artworkFor(preset.artworkId, layers[0]);
+  const [draft, setDraft] = useState(preset.name);
+  const name = draft.trim();
+  const [artwork, setArtwork] = useState<Scene | null>(null);
+  const canSave = artwork !== null && name.length > 0 && (name !== preset.name || artwork !== cover);
+  const pause = current && isPlaying;
+  const Transport = pause ? Pause : Play;
   return (
     <div role="listitem" className={`mix-card${current ? ' current' : ''}`}>
       <button
         type="button"
         className="mix-card-body"
-        style={{ backgroundImage: mixArt(preset) }}
         onClick={() => onPlay(preset)}
-        aria-label={`${current && isPlaying ? 'Pause' : 'Play'} mix ${preset.name}`}
+        aria-label={`${pause ? 'Pause' : 'Play'} mix ${preset.name}`}
       >
-        <CardMarks ids={ids} current={current} isPlaying={isPlaying} prefix="mix" />
-        <span className="mix-name">{preset.name}</span>
-        <span className="mix-count">{layerCount(ids.length)}</span>
+        <span className="mix-thumb">
+          <img src={cover.thumbnail} alt="" className="scene-cover" draggable={false} />
+          <Transport size={15} fill="currentColor" aria-hidden="true" />
+        </span>
+        <span className="mix-name" dir="auto" title={preset.name}>{preset.name}</span>
+        <span className="mix-count">
+          {current && (pause ? 'Playing · ' : 'Paused · ')}
+          {layerCount(layers.length)}
+        </span>
       </button>
-      <button
-        type="button"
-        className="mix-del"
-        onClick={() => onDelete(preset.id)}
-        aria-label={`Delete mix ${preset.name}`}
-      >✕</button>
+      <div className="mix-tools">
+        <button type="button" aria-label={`Edit mix ${preset.name}`} aria-haspopup="dialog"
+          title="Edit mix" onClick={() => {
+            setDraft(preset.name);
+            setArtwork(cover);
+            dialog.current?.showModal();
+            input.current?.select();
+          }}>
+          <Pencil size={17} aria-hidden="true" />
+        </button>
+        <button type="button" className="mix-del" onClick={() => onDelete(preset.id)}
+          aria-label={`Delete mix ${preset.name}`} title="Delete mix">
+          <Trash2 size={17} aria-hidden="true" />
+        </button>
+      </div>
+      <dialog ref={dialog} className="mix-edit" aria-label="Edit mix"
+        onClose={() => setArtwork(null)}
+        onPointerDown={e => { if (e.target === dialog.current) dialog.current?.close(); }}>
+        <form onSubmit={e => {
+          e.preventDefault();
+          if (!canSave) return;
+          dialog.current?.close();
+          onEdit(preset.id, name, artwork.preset.id);
+        }}>
+          <h3>{artwork && <img src={artwork.cover} alt="" />}Edit mix</h3>
+          <label>
+            Mix name
+            <input ref={input} value={draft} type="text" dir="auto" maxLength={40}
+              autoCorrect="off" spellCheck={false} enterKeyHint="done" autoComplete="off"
+              onChange={e => setDraft(e.target.value)} />
+          </label>
+          {artwork && <>
+            <p className="cover-label">Cover <span>{artwork.preset.name}</span></p>
+            <div className="mix-covers" role="group" aria-label="Cover artwork">
+              {SCENES.map(scene => (
+                <button key={scene.preset.id} type="button" aria-label={scene.preset.name}
+                  title={scene.preset.name} aria-pressed={scene === artwork} onClick={() => setArtwork(scene)}>
+                  <img className="scene-cover" src={scene.thumbnail} alt="" />
+                  {scene === artwork && <Check size={18} strokeWidth={3} aria-hidden="true" />}
+                </button>
+              ))}
+            </div>
+          </>}
+          <div className="edit-actions">
+            <button type="button" onClick={() => dialog.current?.close()}>Cancel</button>
+            <button type="submit" disabled={!canSave}>Save changes</button>
+          </div>
+        </form>
+      </dialog>
     </div>
   );
 });

@@ -19,8 +19,7 @@ export default function CookieNotice({ show, onDismiss }: CookieNoticeProps) {
   return (
     <div className="cookie-notice" role="region" aria-label="Storage notice">
       <p className="cookie-text">
-        starlight keeps your mixes and settings on this device (like cookies).
-        Nothing leaves it. No tracking, no ads, no servers.
+        Your saved scenes, mixes and settings stay on this device.
       </p>
       <div className="cookie-actions">
         <a
@@ -28,7 +27,7 @@ export default function CookieNotice({ show, onDismiss }: CookieNoticeProps) {
           href={`${import.meta.env.BASE_URL}privacy.html`}
           target="_blank"
           rel="noopener noreferrer"
-        >privacy</a>
+        >Privacy</a>
         <button type="button" className="cookie-ok" onClick={onDismiss}>Got it</button>
       </div>
     </div>
