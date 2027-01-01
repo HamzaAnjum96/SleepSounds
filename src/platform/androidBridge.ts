@@ -2,7 +2,7 @@ import type { PlatformBridge } from './PlatformBridge';
 import { webBridge } from './webBridge';
 
 interface AndroidHost {
-  playback(title: string, playing: boolean, active: boolean, artwork: string): void;
+  playback(title: string, playing: boolean, active: boolean, artwork: string, subtitle: string, color: number): void;
   keepScreenOn(on: boolean): void;
 }
 
@@ -17,7 +17,8 @@ export function androidBridge(): PlatformBridge | null {
     platform: 'android',
     async requestWakeLock() { host.keepScreenOn(true); },
     async releaseWakeLock() { host.keepScreenOn(false); },
-    setPlaybackState: (title, playing, active, artwork) => host.playback(title, playing, active, artwork),
+    setPlaybackState: (title, playing, active, artwork, subtitle, theme) =>
+      host.playback(title, playing, active, artwork, subtitle, parseInt(theme.slice(1), 16)),
     openSupport: () => webBridge.openSupport(),
   };
 }

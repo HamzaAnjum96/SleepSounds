@@ -158,11 +158,13 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> { if (!isDestroyed()) mixer.setKeepScreenOn(enabled); });
         }
 
-        @JavascriptInterface public void playback(String title, boolean playing, boolean active, String artwork) {
+        @JavascriptInterface public void playback(String title, boolean playing, boolean active, String artwork,
+                                                  String subtitle, int color) {
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 Intent service = new Intent(MainActivity.this, PlaybackService.class)
                     .putExtra("transport", transport).putExtra("playing", playing).putExtra("title", title)
+                    .putExtra("subtitle", subtitle).putExtra("color", color)
                     .putExtra("artwork", LocalAssets.cover(artwork));
                 if (!active) {
                     releasePlayer();

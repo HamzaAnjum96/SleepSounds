@@ -58,12 +58,17 @@ updates over an existing installation.
   During a pause, the activity keeps a connection to the session and
   the service leaves the foreground.
 - The web player calls `StarlightAndroid.playback(title, playing, active,
-  artwork)`. The cover must be a bundled WebP under `assets/`. The service
+  artwork, subtitle, color)`. The last two arguments carry the scene
+  description or mix layers and the painting’s 24-bit RGB sky colour.
+  The cover must be a bundled WebP under `assets/`. The service
   decodes a 512×512 cover on a worker thread and ignores stale results.
-  Android gets the same square crop as album art and as
+  A skip publishes the new painting and labels together. Android gets
+  the same square crop as album art and as
   the large icon on a colourised media notification. Android version,
   device manufacturer and lock-screen settings determine whether the
   player shows a full backdrop, a thumbnail or a colour drawn from the art.
+  Android 13 and later usually draw their own play and skip icons.
+  The notification supplies Starlight’s icons for players that use them.
   Android sends `previous`, `play`, `pause`, `next` or `stop` via the
   `starlight-media` event. A headphone disconnect pauses playback. The web
   engine owns synthesis, interruptions and timer expiry. Stopping the mix
@@ -79,6 +84,8 @@ play a scene and a generated loop, lock the screen and use transport controls.
 Check the notification title and artwork after a rapid sequence of skips,
 changing a scene's painting and playing a saved mix with its own cover.
 Pause, resume and return to the same mixer by tapping the card.
+Expand the player and tap the speaker. Check that the media volume
+panel appears and the level stays unchanged until you move the slider.
 Check a headphone disconnect, a short sleep timer, Back in drift mode and in
 both legal pages, a license link and a saved mix after relaunch. Check that the media session
 goes away when playback stops.

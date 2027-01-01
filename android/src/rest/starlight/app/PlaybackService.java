@@ -46,12 +46,35 @@ public final class PlaybackService extends Service {
     private NotificationManager notifications;
     private Messenger transport;
     private PendingIntent open;
-    private String title, cover = "";
+    private Item displayed, requested;
     private Bitmap moon, artwork;
     private final HandlerThread decoder = new HandlerThread("Starlight covers");
     private final Handler main = new Handler(Looper.getMainLooper());
     private Handler images;
     private boolean playing;
+
+    // Treat each painting, tint and pair of labels as one presentation.
+    // A pause can reach the service while the next cover is decoding.
+    private static final class Item {
+        final String title, subtitle, cover;
+        final int color;
+
+        Item(Intent intent) {
+            String name = intent.getStringExtra("title");
+            String detail = intent.getStringExtra("subtitle");
+            String art = intent.getStringExtra("artwork");
+            title = name == null ? "Starlight" : name;
+            subtitle = detail == null || detail.isEmpty() ? "Starlight" : detail;
+            cover = art == null ? "" : art;
+            color = 0xff000000 | intent.getIntExtra("color", 0x091322);
+        }
+
+        boolean matches(Item other) {
+            return other != null && color == other.color && title.equals(other.title)
+                && subtitle.equals(other.subtitle) && cover.equals(other.cover);
+        }
+    }
+
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if (playing && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) send(PAUSE);
@@ -118,14 +141,7 @@ public final class PlaybackService extends Service {
         }
         transport = intent.getParcelableExtra("transport");
         playing = intent.getBooleanExtra("playing", false);
-        String newTitle = intent.getStringExtra("title");
-        String newCover = intent.getStringExtra("artwork");
-        if (newCover == null) newCover = "";
-        if (!cover.equals(newCover) || title == null || !title.equals(newTitle)) {
-            title = newTitle;
-            if (!cover.equals(newCover)) loadCover(newCover);
-            publishMetadata();
-        }
+        updateItem(new Item(intent));
 
         // Android 13+ derives the transport from PlaybackState. The mix is
         // continuous, so don't publish a duration, seek actions or a timeline.
@@ -148,49 +164,66 @@ public final class PlaybackService extends Service {
         return START_NOT_STICKY;
     }
 
-    private void publishMetadata() {
+    private void display(Item item, Bitmap image) {
+        displayed = item;
+        artwork = image;
         session.setMetadata(new MediaMetadata.Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, "Starlight")
+            .putString(MediaMetadata.METADATA_KEY_TITLE, item.title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, item.subtitle)
+            .putString(MediaMetadata.METADATA_KEY_ALBUM, "Starlight")
             .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artwork).build());
     }
 
-    // The packaged 512px square fills compact icons and can be cropped by
-    // System UI for larger backdrops. Ignore late loads after a skip or stop.
-    private void loadCover(String path) {
+    // Keep the complete previous card through a skip. Switching to the moon
+    // between two paintings would also change the system palette twice.
+    private void updateItem(Item next) {
+        if (next.matches(requested)) return;
+        requested = next;
         images.removeCallbacksAndMessages(null);
-        cover = path;
-        artwork = moon;
-        if (path.isEmpty()) return;
+        if (next.cover.isEmpty()) {
+            display(next, moon);
+            return;
+        }
+        if (displayed != null && artwork != moon && next.cover.equals(displayed.cover)) {
+            display(next, artwork);
+            return;
+        }
+        // The foreground notification must exist immediately on cold start.
+        if (displayed == null || artwork == moon) display(next, moon);
         images.post(() -> {
-            try (InputStream stream = getAssets().open(path)) {
-                Bitmap image = BitmapFactory.decodeStream(stream);
-                if (image == null) return;
-                main.post(() -> {
-                    if (session == null || !path.equals(cover)) return;
-                    artwork = image;
-                    publishMetadata();
-                    notifications.notify(NOTIFICATION, card());
-                });
-            } catch (IOException ignored) { /* Keep the bundled moon for a missing cover. */ }
+            Bitmap image = readCover(next.cover);
+            main.post(() -> {
+                if (session == null || requested != next) return;
+                display(next, image != null ? image : moon);
+                notifications.notify(NOTIFICATION, card());
+            });
         });
+    }
+
+    private Bitmap readCover(String path) {
+        try (InputStream stream = getAssets().open(path)) {
+            return BitmapFactory.decodeStream(stream);
+        } catch (IOException ignored) {
+            return null;
+        }
     }
 
     private Notification card() {
         // Legacy Android and some OEM players take actions from MediaStyle.
         Notification.Builder builder = new Notification.Builder(this, CHANNEL)
-            .setContentTitle(title).setContentText("Starlight")
+            .setContentTitle(displayed.title).setContentText(displayed.subtitle)
             .setSmallIcon(R.drawable.status).setLargeIcon(artwork)
-            .setColorized(true)
+            // Some players use this tint, others extract a palette from the art.
+            .setColor(displayed.color).setColorized(true)
             .setShowWhen(false).setOnlyAlertOnce(true).setOngoing(playing)
             .setContentIntent(open)
             .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken())
                 .setShowActionsInCompactView(0, 1, 2))
-            .addAction(action(PREVIOUS, android.R.drawable.ic_media_previous, "Previous"))
+            .addAction(action(PREVIOUS, R.drawable.media_previous, "Previous"))
             .addAction(playing
-                ? action(PAUSE, android.R.drawable.ic_media_pause, "Pause")
-                : action(PLAY, android.R.drawable.ic_media_play, "Play"))
-            .addAction(action(NEXT, android.R.drawable.ic_media_next, "Next"));
+                ? action(PAUSE, R.drawable.media_pause, "Pause")
+                : action(PLAY, R.drawable.media_play, "Play"))
+            .addAction(action(NEXT, R.drawable.media_next, "Next"));
         if (!audio.isVolumeFixed()) builder.addAction(action(VOLUME, R.drawable.media_volume, VOLUME_LABEL));
         builder.addAction(action(STOP, R.drawable.media_stop, "Stop mix"));
         if (Build.VERSION.SDK_INT >= 31) {

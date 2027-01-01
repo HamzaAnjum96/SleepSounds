@@ -10,9 +10,11 @@ test('Android syncs playback, drift and stop without a browser session or SW', a
   });
   const states: [string, boolean, boolean][] = [];
   const covers: string[] = [];
+  const details: [string, number][] = [];
   const wake: boolean[] = [];
-  await page.exposeFunction('emitState', (title: string, playing: boolean, active: boolean, artwork: string) => {
+  await page.exposeFunction('emitState', (title: string, playing: boolean, active: boolean, artwork: string, subtitle: string, color: number) => {
     covers.push(artwork);
+    details.push([subtitle, color]);
     states.push([title, playing, active]);
   });
   await page.exposeFunction('emitWake', (on: boolean) => { wake.push(on); });
@@ -28,6 +30,7 @@ test('Android syncs playback, drift and stop without a browser session or SW', a
   await page.goto(origin + '/');
   await page.getByRole('button', { name: 'Play scene Rainfall' }).click();
   await expect.poll(() => states.at(-1)).toEqual(['Rainfall', true, true]);
+  expect(details.at(-1)).toEqual(['Steady rain on a garden roof', 0x152926]);
   expect(covers.at(-1)).toMatch(/\/assets\/rainfall-album-[\w-]{8}\.webp$/);
   const transport = (detail: string) => page.evaluate(action => {
     window.dispatchEvent(new CustomEvent('starlight-media', { detail: action }));
@@ -36,6 +39,7 @@ test('Android syncs playback, drift and stop without a browser session or SW', a
   await expect.poll(() => states.at(-1)?.slice(1)).toEqual([false, true]);
   await transport('next');
   await expect.poll(() => states.at(-1)).toEqual(['Night Train', false, true]);
+  expect(details.at(-1)).toEqual(['Rhythmic rails · Rain on glass', 0x020f23]);
   expect(covers.at(-1)).toMatch(/\/assets\/night-train-album-[\w-]{8}\.webp$/);
   await transport('previous');
   await expect.poll(() => states.at(-1)).toEqual(['Rainfall', false, true]);
@@ -45,6 +49,7 @@ test('Android syncs playback, drift and stop without a browser session or SW', a
   await page.locator('.mp-body').click();
   await page.getByRole('button', { name: 'Change artwork for Rainfall' }).click();
   await expect.poll(() => covers.at(-1)).toMatch(/\/assets\/alt-rainfall-album-[\w-]{8}\.webp$/);
+  expect(details.at(-1)).toEqual(['Steady rain on a garden roof', 0x141d31]);
   await page.locator('.sheet-action.accent').click();
   await expect.poll(() => wake.at(-1)).toBe(true);
   await page.keyboard.press('Escape');

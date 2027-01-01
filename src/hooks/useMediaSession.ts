@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { Artwork } from '../lib/scenes';
 import { platform } from '../platform';
 
 interface MediaTransport {
@@ -12,18 +13,19 @@ interface MediaTransport {
 // WebView forwards the Android MediaSession through the host. A browser
 // owns its own session. Only one of them should handle each headset tap.
 export function useMediaSession(
-  title: string, artwork: string, playing: boolean, active: boolean, transport: MediaTransport,
+  title: string, subtitle: string, cover: Artwork, playing: boolean, active: boolean, transport: MediaTransport,
 ): void {
+  const { album: artwork, theme } = cover;
   useEffect(() => {
     platform.setMediaMetadata?.(active ? {
-      title, artist: 'Starlight', album: 'Sleep sounds',
+      title, artist: subtitle, album: subtitle === 'Starlight' ? 'Sleep sounds' : 'Starlight',
       artwork: [{ src: artwork, type: 'image/webp', sizes: '512x512' }],
     } : null);
-  }, [title, artwork, active]);
+  }, [title, subtitle, artwork, active]);
 
   useEffect(() => {
-    platform.setPlaybackState(title, playing, active, active ? artwork : '');
-  }, [title, artwork, playing, active]);
+    platform.setPlaybackState(title, playing, active, active ? artwork : '', subtitle, theme);
+  }, [title, artwork, subtitle, theme, playing, active]);
 
   // Keep handlers stable through timer ticks and fader changes. Removing
   // them on Stop prevents a stale play command from reviving an empty mix.

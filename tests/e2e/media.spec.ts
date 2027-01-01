@@ -33,6 +33,10 @@ function playing(page: Page) {
   });
 }
 
+function subtitle(page: Page) {
+  return page.evaluate(() => navigator.mediaSession.metadata?.artist);
+}
+
 test('media controls show the painting, retain level and timer, and release on stop', async ({ page }) => {
   await page.goto('./');
   await expect.poll(() => playing(page)).toEqual(['', 'none', '']);
@@ -40,6 +44,7 @@ test('media controls show the painting, retain level and timer, and release on s
   await expect.poll(() => playing(page)).toEqual([
     'Northern Lights', 'playing', expect.stringMatching(/\/northern-lights-album-[\w-]{8}\.webp$/),
   ]);
+  expect(await subtitle(page)).toBe('Soft waves · Pines · Night breeze');
   await page.locator('.mp-body').click();
   const master = page.locator('.sheet-master input');
   await master.press('ArrowLeft');
@@ -77,10 +82,12 @@ test('an unsaved layer returns intact and a saved mix uses its own name and cove
   await expect.poll(() => playing(page)).toEqual(['Rain', 'playing', expect.stringMatching(/\/rainfall-album-[\w-]{8}\.webp$/)]);
   await remote(page, 'previoustrack');
   await expect.poll(() => playing(page)).toEqual(['Evening', 'playing', expect.stringMatching(/\/cover-library-album-[\w-]{8}\.webp$/)]);
+  expect(await subtitle(page)).toBe('Rain');
   await expect(rain.locator('input')).toHaveValue('0.38');
   await remote(page, 'nexttrack');
   await expect.poll(() => playing(page)).toEqual(['Rain', 'playing', expect.stringMatching(/\/rainfall-album-[\w-]{8}\.webp$/)]);
   await expect(rain.locator('input')).toHaveValue(volume);
+  expect(await subtitle(page)).toBe('Starlight');
 });
 
 test('Snowfall fills compact media artwork without white or transparent bands', async ({ page }) => {

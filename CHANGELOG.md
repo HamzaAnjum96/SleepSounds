@@ -12,6 +12,19 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.21.0
+
+- Reframed all 29 system player covers so the lighthouse beam, cabin
+  lights and other landmarks survive a wide crop and a round icon.
+  The original scene paintings in the app stay unchanged.
+- The system player shows the same descriptions as the scene page.
+  Named mixes list their sounds. Loose sounds keep a single title.
+- The APK swaps the cover and labels together on a skip, without flashing
+  the app icon in between. Notifications use the painting’s sky colour
+  and Starlight icons where the phone allows them.
+- Media session tests check scene descriptions, mix layers and the Android
+  tint after a skip or a switch to alternate art.
+
 ### 0.20.0
 
 - The tabs follow the page order of Scenes, Mixes and Sounds. Mixes

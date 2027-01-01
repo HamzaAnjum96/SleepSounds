@@ -927,7 +927,11 @@ export default function App() {
     announce(next?.name ?? 'Your mix');
   }
 
-  useMediaSession(mixTitle, featured.album, isPlaying, hasPlayer, {
+  const summary = scene?.mood ?? (mixNames.slice(0, 3).join(' · ') + (mixNames.length > 3 ? ` +${mixNames.length - 3}` : ''));
+  // A loose mix already lists its sounds in the title. Reserve the second
+  // line for scene descriptions and the layers of a named mix.
+  const mediaSubtitle = activeMixId && summary && summary !== mixTitle ? summary : 'Starlight';
+  useMediaSession(mixTitle, mediaSubtitle, featured, isPlaying, hasPlayer, {
     play: () => {
       if (!hasPlayer || isPlaying) return;
       primeBackgroundAudio();
@@ -942,7 +946,6 @@ export default function App() {
 
   const custom = !scene;
   const saved = !!scene && favorites.includes(scene.id);
-  const summary = scene?.mood ?? (mixNames.slice(0, 3).join(' · ') + (mixNames.length > 3 ? ` +${mixNames.length - 3}` : ''));
   const customTitle = custom ? presets.find(p => p.id === activeMixId)?.name ?? 'Your mix' : undefined;
 
   function changeArtwork() {

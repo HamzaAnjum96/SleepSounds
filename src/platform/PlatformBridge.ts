@@ -18,7 +18,7 @@ export interface PlatformBridge {
   releaseWakeLock(): Promise<void>;
 
   /** Native sessions need to distinguish a paused mix from an empty one. */
-  setPlaybackState(title: string, playing: boolean, active: boolean, artwork: string): void;
+  setPlaybackState(title: string, playing: boolean, active: boolean, artwork: string, subtitle: string, theme: string): void;
 
   /** For platforms that accept custom browser artwork. */
   setMediaMetadata?(meta: MediaMeta | null): void;

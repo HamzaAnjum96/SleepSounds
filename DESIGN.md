@@ -42,7 +42,9 @@ Keep the sound library within reach when the list is short or empty.
 Move the player to the bottom before the play ring touches the header.
 Leave the in-app bar free of artwork so the title and timer have space.
 Give the phone’s media controls an opaque square crop of the painting.
-Keep its subject visible even in a small circle.
+Keep the main feature in the middle third vertically and a little right
+of centre. Check the art in a small circle and a wide crop with text on
+the left. Let the system tint the controls and apply its own scrim.
 
 **Rain controls.** Put Intensity, Softness and Close drops first. Listeners
 can change the character of the patter without leaving the scene. Keep the
