@@ -38,7 +38,7 @@ test('media controls show the painting, retain level and timer, and release on s
   await expect.poll(() => playing(page)).toEqual(['', 'none', '']);
   await page.locator('.feature-play').click();
   await expect.poll(() => playing(page)).toEqual([
-    'Northern Lights', 'playing', expect.stringMatching(/\/northern-lights-[\w-]{8}\.webp$/),
+    'Northern Lights', 'playing', expect.stringMatching(/\/northern-lights-album-[\w-]{8}\.webp$/),
   ]);
   await page.locator('.mp-body').click();
   const master = page.locator('.sheet-master input');
@@ -46,7 +46,7 @@ test('media controls show the painting, retain level and timer, and release on s
   await page.locator('.timer-btn', { hasText: /^15m$/ }).click();
   await page.locator('.sheet-close').click();
   await remote(page, 'nexttrack');
-  await expect.poll(() => playing(page)).toEqual(['Starfall', 'playing', expect.stringMatching(/\/starfall-[\w-]{8}\.webp$/)]);
+  await expect.poll(() => playing(page)).toEqual(['Starfall', 'playing', expect.stringMatching(/\/starfall-album-[\w-]{8}\.webp$/)]);
   await remote(page, 'pause');
   await expect(page.locator('.mp-play')).toHaveAccessibleName('Play');
   await remote(page, 'previoustrack');
@@ -74,11 +74,34 @@ test('an unsaved layer returns intact and a saved mix uses its own name and cove
   await rain.locator('.sound-card-toggle').click();
   await rain.locator('input').press('ArrowLeft');
   const volume = await rain.locator('input').inputValue();
-  await expect.poll(() => playing(page)).toEqual(['Rain', 'playing', expect.stringMatching(/\/rainfall-[\w-]{8}\.webp$/)]);
+  await expect.poll(() => playing(page)).toEqual(['Rain', 'playing', expect.stringMatching(/\/rainfall-album-[\w-]{8}\.webp$/)]);
   await remote(page, 'previoustrack');
-  await expect.poll(() => playing(page)).toEqual(['Evening', 'playing', expect.stringMatching(/\/cover-library-[\w-]{8}\.webp$/)]);
+  await expect.poll(() => playing(page)).toEqual(['Evening', 'playing', expect.stringMatching(/\/cover-library-album-[\w-]{8}\.webp$/)]);
   await expect(rain.locator('input')).toHaveValue('0.38');
   await remote(page, 'nexttrack');
-  await expect.poll(() => playing(page)).toEqual(['Rain', 'playing', expect.stringMatching(/\/rainfall-[\w-]{8}\.webp$/)]);
+  await expect.poll(() => playing(page)).toEqual(['Rain', 'playing', expect.stringMatching(/\/rainfall-album-[\w-]{8}\.webp$/)]);
   await expect(rain.locator('input')).toHaveValue(volume);
+});
+
+test('Snowfall fills compact media artwork without white or transparent bands', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Play scene Snowfall', exact: true }).click();
+  await expect.poll(async () => (await playing(page))[0]).toBe('Snowfall');
+  const cover = await page.evaluate(async () => {
+    const { src, sizes } = navigator.mediaSession.metadata!.artwork[0];
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 48;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(image, 0, 0, 48, 48);
+    // Sample the poles of a round icon where letterboxing is most visible.
+    const painted = [0, 47].every(y => {
+      const [r, g, b, a] = ctx.getImageData(24, y, 1, 1).data;
+      return a === 255 && Math.min(r, g, b) < 245;
+    });
+    return { sizes, width: image.naturalWidth, height: image.naturalHeight, painted };
+  });
+  expect(cover).toEqual({ sizes: '512x512', width: 512, height: 512, painted: true });
 });

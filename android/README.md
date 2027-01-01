@@ -55,8 +55,8 @@ updates over an existing installation.
   the service leaves the foreground.
 - The web player calls `StarlightAndroid.playback(title, playing, active,
   artwork)`. The cover must be a bundled WebP under `assets/`. The service
-  decodes the full landscape at half resolution on a worker thread and
-  ignores stale results. Android gets the painting as album art and as
+  decodes a 512×512 cover on a worker thread and ignores stale results.
+  Android gets the same square crop as album art and as
   the large icon on a colourised media notification. Android version,
   device manufacturer and lock-screen settings determine whether the
   player shows a full backdrop, a thumbnail or a colour drawn from the art.

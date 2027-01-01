@@ -28,7 +28,7 @@ test('Android syncs playback, drift and stop without a browser session or SW', a
   await page.goto(origin + '/');
   await page.getByRole('button', { name: 'Play scene Rainfall' }).click();
   await expect.poll(() => states.at(-1)).toEqual(['Rainfall', true, true]);
-  expect(covers.at(-1)).toMatch(/\/assets\/rainfall-[\w-]{8}\.webp$/);
+  expect(covers.at(-1)).toMatch(/\/assets\/rainfall-album-[\w-]{8}\.webp$/);
   const transport = (detail: string) => page.evaluate(action => {
     window.dispatchEvent(new CustomEvent('starlight-media', { detail: action }));
   }, detail);
@@ -36,7 +36,7 @@ test('Android syncs playback, drift and stop without a browser session or SW', a
   await expect.poll(() => states.at(-1)?.slice(1)).toEqual([false, true]);
   await transport('next');
   await expect.poll(() => states.at(-1)).toEqual(['Night Train', false, true]);
-  expect(covers.at(-1)).toMatch(/\/assets\/night-train-[\w-]{8}\.webp$/);
+  expect(covers.at(-1)).toMatch(/\/assets\/night-train-album-[\w-]{8}\.webp$/);
   await transport('previous');
   await expect.poll(() => states.at(-1)).toEqual(['Rainfall', false, true]);
   await transport('play');
@@ -44,7 +44,7 @@ test('Android syncs playback, drift and stop without a browser session or SW', a
 
   await page.locator('.mp-body').click();
   await page.getByRole('button', { name: 'Change artwork for Rainfall' }).click();
-  await expect.poll(() => covers.at(-1)).toMatch(/\/assets\/alt-rainfall-[\w-]{8}\.webp$/);
+  await expect.poll(() => covers.at(-1)).toMatch(/\/assets\/alt-rainfall-album-[\w-]{8}\.webp$/);
   await page.locator('.sheet-action.accent').click();
   await expect.poll(() => wake.at(-1)).toBe(true);
   await page.keyboard.press('Escape');

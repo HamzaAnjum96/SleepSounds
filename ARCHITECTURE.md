@@ -157,8 +157,10 @@ together; it's recomputed whenever the active set changes.
 
 `useMediaSession` keeps the system title, artwork and playback state
 in sync with the mixer. The APK uses its own Android media session and
-reads only packaged images. Both platforms use the wide painting so the
-system can fill the media card. The OS controls the final crop and layout.
+reads only packaged images. Both platforms use an opaque 512×512 crop of
+the selected painting. The OS can mask it to a circle or crop it for a wide
+media card. After changing a painting, run `node scripts/render-albums.mjs`
+and check the subject is visible at 48px in a circle.
 Stop clears the metadata and handlers.
 The system player has no seek bar because soundscapes run continuously.
 

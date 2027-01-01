@@ -920,7 +920,7 @@ export default function App() {
     announce(next?.name ?? 'Your mix');
   }
 
-  useMediaSession(mixTitle, featured.cover, isPlaying, hasPlayer, {
+  useMediaSession(mixTitle, featured.album, isPlaying, hasPlayer, {
     play: () => {
       if (!hasPlayer || isPlaying) return;
       primeBackgroundAudio();

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { SOUND_LIBRARY, CATEGORIES, BUILTIN_PRESETS, defaultVolumeFor, releasableSounds, HIDDEN_SOUND_IDS } from '../src/data';
-import { SCENES, presetSoundIds } from '../src/lib/scenes';
+import { ALTERNATE_ART, MIX_COVERS, SCENES, presetSoundIds } from '../src/lib/scenes';
 import { SOUND_EDITOR_MODELS, EDITABLE_SOUND_IDS } from '../src/components/soundEditorDefs';
 import { CATEGORY_COLORS } from '../src/lib/categoryIcons';
 import { createElement } from 'react';
@@ -149,6 +149,14 @@ describe('built-in presets', () => {
 });
 
 describe('scenes', () => {
+  it('bundles a media cover for every scene, alternate painting and mix cover', () => {
+    for (const art of [...SCENES, ...ALTERNATE_ART, ...MIX_COVERS]) {
+      expect(art.album, art.id).toMatch(/-album\.webp$/);
+      const cover = readFileSync('.' + art.album);
+      expect(cover.subarray(8, 12).toString(), art.id).toBe('WEBP');
+    }
+  });
+
   it('each scene has art, a mood line, and a non-empty preset', () => {
     expect(SCENES.length).toBeGreaterThan(0);
     for (const scene of SCENES) {

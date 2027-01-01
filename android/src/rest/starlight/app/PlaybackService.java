@@ -138,9 +138,8 @@ public final class PlaybackService extends Service {
             .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artwork).build());
     }
 
-    // Give System UI the whole landscape so it can frame the artwork for its
-    // media card. The decoder keeps both axes in proportion. Discard a late
-    // result after a rapid skip or when the player has closed.
+    // The packaged 512px square fills compact icons and can be cropped by
+    // System UI for larger backdrops. Ignore late loads after a skip or stop.
     private void loadCover(String path) {
         images.removeCallbacksAndMessages(null);
         cover = path;
@@ -148,9 +147,7 @@ public final class PlaybackService extends Service {
         if (path.isEmpty()) return;
         images.post(() -> {
             try (InputStream stream = getAssets().open(path)) {
-                BitmapFactory.Options options = new BitmapFactory.Options();
-                options.inSampleSize = path.contains("-sm-") ? 1 : 2;
-                Bitmap image = BitmapFactory.decodeStream(stream, null, options);
+                Bitmap image = BitmapFactory.decodeStream(stream);
                 if (image == null) return;
                 main.post(() -> {
                     if (session == null || !path.equals(cover)) return;

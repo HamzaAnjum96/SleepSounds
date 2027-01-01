@@ -41,7 +41,8 @@ Explore in the same space. A single saved scene uses a compact row.
 Let the library follow a short list without a full screen of empty space.
 Move the player to the bottom before the play ring touches the header.
 Leave the in-app bar free of artwork so the title and timer have space.
-Supply the wide painting to the phone’s media controls.
+Give the phone’s media controls an opaque square crop of the painting.
+Keep its subject visible even in a small circle.
 
 **Rain controls.** Put Intensity, Softness and Close drops first. Listeners
 can change the character of the patter without leaving the scene. Keep the

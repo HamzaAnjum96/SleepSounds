@@ -17,7 +17,7 @@ export function useMediaSession(
   useEffect(() => {
     platform.setMediaMetadata?.(active ? {
       title, artist: 'Starlight', album: 'Sleep sounds',
-      artwork: [{ src: artwork, type: 'image/webp' }],
+      artwork: [{ src: artwork, type: 'image/webp', sizes: '512x512' }],
     } : null);
   }, [title, artwork, active]);
 

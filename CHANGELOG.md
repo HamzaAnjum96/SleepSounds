@@ -12,6 +12,15 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.19.0
+
+- Lock screen controls now receive a square painting that fills small
+  circular icons without white bars. The app keeps its landscape and
+  portrait artwork. Each scene, alternate and mix cover has its own framing.
+- Browser tests check the actual dimensions and top and bottom edges of
+  Snowfall. Android bridge tests check that changing the scene or its
+  painting updates the media cover.
+
 ### 0.18.0
 
 - The newest hearts lead Explore. Its compact row leaves out the featured

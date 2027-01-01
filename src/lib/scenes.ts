@@ -7,6 +7,8 @@ export interface Artwork {
   name: string;
   theme: string;
   cover: string;
+  /** Opaque square for system media controls, including circular masks. */
+  album: string;
   thumbnail: string;
   portrait: string;
   bedside?: string;
@@ -64,6 +66,7 @@ function painting(id: string, name: string, slug = id): Artwork {
     id, name,
     theme: sky[slug] ?? '#091322',
     cover: art[`../art/${slug}.webp`],
+    album: art[`../art/${slug}-album.webp`],
     thumbnail: art[`../art/${slug}-sm.webp`],
     portrait: art[`../art/${slug}-phone.webp`],
     bedside: art[`../art/${slug}-bedside.webp`],
