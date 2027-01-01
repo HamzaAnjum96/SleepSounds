@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const { version, bytes, sha256 } = JSON.parse(readFileSync('android/release.json', 'utf8'));
 if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Invalid APK version');
 const filename = `starlight-${version}.apk`;
-const url = `https://github.com/HamzaAnjum96/SleepSounds/releases/download/v${version}/${filename}`;
+const url = `https://raw.githubusercontent.com/HamzaAnjum96/SleepSounds/android-releases/${filename}`;
 const page = readFileSync('dist/download/index.html', 'utf8');
 if (!page.includes('/download/' + filename) || !page.includes(sha256)) throw new Error('Rebuild the download page first');
 async function fetchApk() {

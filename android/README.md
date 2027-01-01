@@ -83,9 +83,22 @@ npm run build
 node scripts/stage-release.mjs "$apk"
 ```
 
-Commit the metadata with the release changes. Tag that commit as
-`v<version>` and publish the signed package as `starlight-<version>.apk`
-on the matching GitHub Release before pushing the commit to main.
+Commit the metadata with the release changes. Keep the binary in the
+separate `android-releases` branch. Use a clean worktree to add the
+versioned file before pushing the source commit to main.
+
+```sh
+git fetch origin android-releases
+git worktree add --detach ../starlight-apks origin/android-releases
+file="starlight-$version.apk"
+cp "$apk" "../starlight-apks/$file"
+git -C ../starlight-apks add "$file"
+git -C ../starlight-apks commit -m "Starlight $version signed Android installer"
+git -C ../starlight-apks push origin HEAD:android-releases
+git worktree remove ../starlight-apks
+node scripts/stage-release.mjs
+```
+
 On Pages, `node scripts/stage-release.mjs` fetches that asset and compares
 the byte count and hash with the committed values. A mismatch stops the
 deployment. The public link is `/download/starlight-<version>.apk`.

@@ -109,10 +109,7 @@ test('the APK link, file size and checksum identify the published release', asyn
   await expect(apk).toHaveAccessibleName('Download APK');
   const filename = `starlight-${version}.apk`;
   await expect(apk).toHaveAttribute('download', filename);
-  expect([
-    `/download/${filename}`,
-    `https://github.com/HamzaAnjum96/SleepSounds/releases/download/v${version}/${filename}`,
-  ]).toContain(await apk.getAttribute('href'));
+  await expect(apk).toHaveAttribute('href', `/download/${filename}`);
   await expect(page.getByText(`v${version} · ${(bytes / 1_000_000).toFixed(1)} MB`)).toBeVisible();
   await page.locator('summary').filter({ hasText: /SHA-256/i }).click();
   await expect(page.getByText(sha256)).toBeVisible();
