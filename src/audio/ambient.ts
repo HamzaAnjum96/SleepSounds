@@ -1,7 +1,9 @@
 import { OceanVoice } from './ocean';
 import { ShowerVoice } from './shower';
 import { StreamVoice } from './stream';
+import { TrafficVoice } from './traffic';
 import { UnderwaterVoice } from './underwater';
+import { WaterfallVoice } from './waterfall';
 import { WindVoice } from './wind';
 
 // Both playback paths use the same order and units. Editor defaults are
@@ -12,5 +14,7 @@ export const ambient = {
   wind: { Voice: WindVoice, keys: ['gusts', 'whistle', 'tone'], defaults: [.35, .08, .4] },
   underwater: { Voice: UnderwaterVoice, keys: ['depth', 'bubbles', 'current'], defaults: [.6, .4, .5] },
   shower: { Voice: ShowerVoice, keys: ['pressure', 'steam', 'room'], defaults: [.6, .3, .5] },
+  waterfall: { Voice: WaterfallVoice, keys: ['flow', 'spray', 'depth'], defaults: [.55, .38, .54] },
+  traffic: { Voice: TrafficVoice, keys: ['density', 'distance', 'tyres'], defaults: [.5, .65, .4] },
 } as const;
 export type AmbientId = keyof typeof ambient;

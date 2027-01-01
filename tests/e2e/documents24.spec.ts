@@ -8,6 +8,12 @@ test.describe('static documents without JavaScript', () => {
     ['/terms.html', 'Terms of use'],
     ['/download/', 'Get Starlight'],
     ['/guide/', 'Sleep sounds guide'],
+    ['/guide/drift/', 'Drift mode'],
+    ['/guide/troubleshooting/', 'Troubleshooting'],
+    ['/guide/waterfall/', 'Waterfall sounds for sleep'],
+    ['/guide/ocean/', 'Ocean waves for sleep'],
+    ['/guide/fire/', 'Fireplace sounds for sleep'],
+    ['/guide/traffic/', 'Distant traffic sounds'],
     ['/guide/rain/', 'Rain sounds for sleep'],
     ['/guide/noise/', 'White, pink and brown noise'],
   ]) {

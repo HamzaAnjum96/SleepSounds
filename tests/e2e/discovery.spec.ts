@@ -1,3 +1,4 @@
+import guides from '../../guide/paths.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
@@ -22,7 +23,7 @@ test('structured data describes the current player, Android download and guide h
   expect(android.softwareVersion).toEqual(apk.version);
   expect(android.fileSize).toEqual((apk.bytes / 1e6).toFixed(1) + ' MB');
   expect(android.downloadUrl).toEqual(site + 'download/starlight-' + apk.version + '.apk');
-  for (const path of ['guide/', 'guide/noise/', 'guide/rain/']) {
+  for (const path of guides) {
     const guide = await schema(path);
     expect(guide.about['@id']).toEqual(app['@id']);
     expect(guide.breadcrumb.itemListElement.map((item: {item: string}) => item.item)).toEqual(

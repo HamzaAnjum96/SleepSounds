@@ -44,3 +44,20 @@ it('publishes canonical URLs in the sitemap and resolves every local plain-text 
     if (hash) expect(doc).toContain('id="' + hash.slice(1) + '"');
   }
 });
+
+it('matches the guide groups to the filters and checks each preset in the sound guides', () => {
+  const grouped = new Map<string, string[]>();
+  for (const sound of releasableSounds(false)) {
+    if (!grouped.has(sound.category)) grouped.set(sound.category, []);
+    grouped.get(sound.category)!.push(sound.name);
+  }
+  for (const [label, names] of grouped) {
+    const row = guide.split('<dt>' + label + '</dt><dd>')[1]?.split('</dd>')[0];
+    expect(row?.split(/, | and /).sort(), label).toEqual(names.sort());
+  }
+  for (const id of ['ocean', 'waterfall', 'traffic', 'fire']) {
+    const doc = read('guide/' + id + '/index.html');
+    for (const preset of SOUND_EDITOR_MODELS[id].variants!) expect(doc).toContain('<dt>' + preset.name + '</dt>');
+    expect(guide).toContain('href="/guide/' + id + '/"');
+  }
+});

@@ -495,6 +495,8 @@ const generatorMap: Record<string, (params?: Record<string, number>) => string> 
   night: genSpace,
   underwater: params => genAmbient('underwater', params),
   shower: params => genAmbient('shower', params),
+  waterfall: params => genAmbient('waterfall', params),
+  traffic: params => genAmbient('traffic', params),
   airplane: genAirplane,
   birdsong: genBirdsong,
   heartbeat: genHeartbeat,

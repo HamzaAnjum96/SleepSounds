@@ -29,7 +29,7 @@ function listDir(rel) {
 // versioned ones, so previously installed clients update their artwork.
 const icons = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon.svg',
   'icon-192.png', 'icon-512.png', 'manifest.json'];
-const guides = ['./guide/', './guide/rain/', './guide/noise/'];
+const guides = JSON.parse(readFileSync('guide/paths.json', 'utf8')).map(path => './' + path);
 const assets = [
   './', './privacy.html', './terms.html', './legal.css', './fonts-v4.css',
   ...guides,

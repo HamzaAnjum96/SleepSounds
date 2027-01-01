@@ -2,7 +2,7 @@
 
 **Starlight** is a sleep-sound mixer for the [web](https://starlight.rest/)
 and [Android](android/README.md). Start with Northern Lights or build a mix
-from 17 sounds. The app synthesises every sound on your device and works
+from 19 sounds. The app synthesises every sound on your device and works
 offline without accounts, ads or tracking.
 
 Browse the [listening guide](https://starlight.rest/guide/), try the
@@ -17,6 +17,18 @@ The repository is `SleepSounds`. Earlier releases were called *drift away*.
 > a few rules (saved-mix storage, sound icons, the discoverability
 > surfaces, the accessibility gate) catch people out.
 
+## Listen to the new sounds
+
+Each MP3 starts with a real field recording. A half-second pause separates
+it from Starlight at the same RMS level. The comparisons stay in the
+research folder. The app synthesises both sounds locally.
+
+- [Waterfall comparison](docs/research/comparisons/waterfall.mp3) · [Recording credit and measurements](docs/research/starlight-025-waterfall.md)
+- [Distant Traffic comparison](docs/research/comparisons/traffic.mp3) · [Recording credit and measurements](docs/research/starlight-025-traffic.md)
+
+See the [bedside clock guide](https://starlight.rest/guide/drift/) or
+[playback and installation help](https://starlight.rest/guide/troubleshooting/).
+
 ## Features
 
 - **16 scenes.** Try Northern Lights for waves, rustling pines and a light
@@ -29,11 +41,12 @@ The repository is `SleepSounds`. Earlier releases were called *drift away*.
   **Now playing → Change artwork** on Northern Lights, Starfall, Snowfall,
   Rainfall or Ocean Night to switch between two paintings. The choice is
   remembered separately for each scene.
-- **17 sounds.** Rain, Fire, Fan, Thunder, Windy Forest, Ocean, Wind,
+- **19 sounds.** Rain, Fire, Fan, Thunder, Windy Forest, Ocean, Wind,
   Underwater, White Noise, Pink Noise, Brown Noise, Train, Airplane, Wind
-  Chimes, Ticking Clock, Stream and Shower. Older saved mixes can still
+  Chimes, Ticking Clock, Stream, Shower, Waterfall and Distant Traffic. Older saved mixes can still
   play sounds that are no longer in the library.
-- **Twelve continuous sounds.** Ocean, Stream, Shower, Underwater, Wind,
+- **Fourteen continuous sounds.** Ocean, Stream, Shower, Waterfall,
+  Distant Traffic, Underwater, Wind,
   Windy Forest, Rain, Thunder, Fire and three noise colours generate fresh
   audio as you listen on devices with AudioWorklet support. Other browsers
   use 32-second loops with crossfaded seams. See the
@@ -45,8 +58,8 @@ The repository is `SleepSounds`. Earlier releases were called *drift away*.
   The featured scene stays in the banner. View all includes all 16 scenes.
   Mixes lists only the custom mixes you name with Save mix. Each one
   keeps its settings and artwork. Use the pencil on a saved
-  mix to rename it or choose another cover. All 46 paintings work offline,
-  including 17 individual sound covers. The last session returns paused.
+  mix to rename it or choose another cover. All 48 paintings work offline,
+  including 19 individual sound covers. The last session returns paused.
 - **Notification player.** Android shows the current title and painting.
   The second line describes a scene or lists a named mix’s sounds.
   Use Previous and Next to move through the scenes and saved mixes.

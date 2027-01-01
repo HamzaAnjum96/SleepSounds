@@ -99,7 +99,7 @@ public final class MainActivity extends Activity {
                 if (LocalAssets.local(url)) {
                     String path = url.getPath();
                     boolean document = "/privacy.html".equals(path) || "/terms.html".equals(path)
-                        || "/guide/".equals(path) || "/guide/rain/".equals(path) || "/guide/noise/".equals(path);
+                        || (path != null && path.matches("/guide/(?:[a-z-]+/)?"));
                     if (view == legal) {
                         // Keep guides, policy links, anchors and notices in the script-free reader.
                         if (document || "/react-LICENSE.txt".equals(path) || "/lucide-LICENSE.txt".equals(path)

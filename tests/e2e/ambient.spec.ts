@@ -71,3 +71,65 @@ test('one live ocean voice follows edits, resumes with them and returns to scene
   await expect.poll(() => signal(page)).toBeGreaterThan(.002);
   expect(await page.evaluate(() => (window as Traced).jobs)).toEqual([]);
 });
+
+for (const { id, preset, keys, values } of [
+  { id: 'waterfall', preset: 'In the Mist', keys: ['flow', 'spray', 'depth'], values: [38, 82, 27] },
+  { id: 'traffic', preset: 'Wet Asphalt', keys: ['density', 'distance', 'tyres'], values: [36, 45, 74] },
+]) {
+  test(id + ' responds to all three controls offline and retains the tuning after a reload', async ({ page, context }) => {
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+    await context.route('**/*', route => route.abort('internetdisconnected'));
+    await context.setOffline(true);
+    await page.reload();
+    const card = page.locator('[data-sound-id="' + id + '"]');
+    const live = () => page.evaluate(({ id, keys }) => {
+      const voices = (window as Traced).nodes[id];
+      return voices?.length === 1 ? keys.map(key => Math.round(voices[0].parameters.get(key)!.value * 100)) : [];
+    }, { id, keys });
+    await card.locator('.sound-card-toggle').click();
+    await expect.poll(() => signal(page)).toBeGreaterThan(.002);
+    await card.locator('.card-editor-icon').click();
+    const panel = page.locator('#sound-editor-' + id);
+    await panel.getByRole('button', { name: preset }).click();
+    await expect.poll(live).toEqual(values);
+    await panel.locator('.sb-finetune').click();
+    const controls = panel.getByRole('slider');
+    await expect(controls).toHaveCount(3);
+    for (const control of await controls.all()) await control.press('ArrowRight');
+    const adjusted = values.map(v => v + 1);
+    await expect.poll(live).toEqual(adjusted);
+    await page.keyboard.press('Escape');
+    await page.locator('.mp-save').click();
+    await page.locator('.preset-input').fill('A quieter night');
+    await page.locator('.preset-save-btn').click();
+    const stored = await page.evaluate(id =>
+      JSON.parse(localStorage.getItem('sleep-mixer-presets-v2')!)[0].state[id].tuning, id);
+    expect(keys.map(key => Math.round(stored[key] * 100))).toEqual(adjusted);
+    await page.reload();
+    await page.locator('.mp-play').click();
+    await expect.poll(live).toEqual(adjusted);
+    expect(await page.evaluate(() => (window as Traced).jobs)).toEqual([]);
+  });
+
+  test(id + ' generates and retunes an offline loop without AudioWorklet', async ({ page, context }) => {
+    test.setTimeout(60000);
+    await page.addInitScript(() => {
+      Object.defineProperty(AudioContext.prototype, 'audioWorklet', { get: () => undefined });
+    });
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
+    await context.route('**/*', route => route.abort('internetdisconnected'));
+    await context.setOffline(true);
+    await page.reload();
+    const card = page.locator('[data-sound-id="' + id + '"]');
+    await card.locator('.sound-card-toggle').click();
+    await expect.poll(() => signal(page), { timeout: 20000 }).toBeGreaterThan(.002);
+    await card.locator('.card-editor-icon').click();
+    await page.locator('.sb-variant', { hasText: preset }).click();
+    await expect.poll(() => page.evaluate(() => (window as Traced).jobs)).toEqual([id, id]);
+    await page.keyboard.press('Escape');
+    await page.locator('.mp-play').click();
+    await expect.poll(() => signal(page)).toBeLessThan(.0001);
+    await page.locator('.mp-play').click();
+    await expect.poll(() => signal(page), { timeout: 20000 }).toBeGreaterThan(.002);
+  });
+}

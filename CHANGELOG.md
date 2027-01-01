@@ -12,6 +12,21 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.25.0
+
+- The homepage explains offline listening, local generation, sound editing
+  and the bedside clock before JavaScript loads. The website verification
+  code stays out of readable page text. Published six new guides, illustrated
+  Fine-tune and corrected the guide categories to match the sound filters.
+- Added Waterfall and Distant Traffic with independent stereo generators,
+  four presets, three controls and an original painting each. Their controls
+  also work with generated offline loops. The library now offers 19 sounds
+  and 48 cover choices. Existing mixes and scene settings stay intact.
+- Published level-matched comparisons with real recordings. In the tested
+  [Waterfall excerpt](docs/research/starlight-025-waterfall.md), the spectral
+  centroid was 2,580 Hz against 2,675 Hz in the field. The [traffic excerpt](docs/research/starlight-025-traffic.md)
+  had a gentler 6.8 dB level spread against 9.6 dB on the bridge.
+
 ### 0.24.0
 
 - Added a [listening guide](https://starlight.rest/guide/) with all 16

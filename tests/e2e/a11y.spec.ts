@@ -1,3 +1,4 @@
+import guides from '../../guide/paths.json' with { type: 'json' };
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -107,7 +108,7 @@ test('keyboard focus stays trapped inside the open modals', async ({ page }) => 
 });
 
 // Static documents have a separate palette from the app.
-for (const name of ['privacy.html', 'terms.html', 'guide/', 'guide/rain/', 'guide/noise/']) {
+for (const name of ['privacy.html', 'terms.html', ...guides]) {
   test(`the ${name} page has no serious accessibility violations`, async ({ page }) => {
     await page.goto(`./${name}`);
     await expect(page.locator('main h1')).toBeVisible();

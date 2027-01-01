@@ -254,6 +254,26 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
     ['Deep Woods',       { leaves: 0.42, twigs: 0.58, breeze: 0.38 }, 'deepwoods'],
     ['Before the Storm', { leaves: 0.85, twigs: 0.45, breeze: 0.85 }, 'stormtrees'],
   )},
+  waterfall: { label: 'Waterfall', mode: 'simple', groups: simpleGroup(
+    { key: 'flow',  label: 'water flow',  def: 0.55 },
+    { key: 'spray', label: 'spray',       def: 0.38 },
+    { key: 'depth', label: 'pool rumble', def: 0.54 },
+  ), variants: vlist(
+    ['Rock Shelf',  { flow: 0.22, spray: 0.19, depth: 0.14 }],
+    ['High Falls',  {}],
+    ['In the Mist', { flow: 0.38, spray: 0.82, depth: 0.27 }],
+    ['Plunge Pool', { flow: 0.76, spray: 0.21, depth: 0.91 }],
+  )},
+  traffic: { label: 'Distant Traffic', mode: 'simple', groups: simpleGroup(
+    { key: 'density',  label: 'traffic density', def: 0.50 },
+    { key: 'distance', label: 'distance',        def: 0.65 },
+    { key: 'tyres',    label: 'tyre noise',      def: 0.40 },
+  ), variants: vlist(
+    ['Across Town', { density: 0.17, distance: 0.90, tyres: 0.24 }],
+    ['Night Road',  {}],
+    ['Wet Asphalt', { density: 0.36, distance: 0.45, tyres: 0.74 }],
+    ['Ring Road',   { density: 0.88, distance: 0.51, tyres: 0.32 }],
+  )},
   stream: { label: 'Stream', mode: 'simple', groups: simpleGroup(
     { key: 'flow', label: 'flow', def: 0.46 },
     { key: 'sparkle', label: 'sparkle', def: 0.22 },

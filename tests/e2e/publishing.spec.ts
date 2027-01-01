@@ -1,3 +1,4 @@
+import guides from '../../guide/paths.json' with { type: 'json' };
 import { expect, test } from '@playwright/test';
 
 test('a link scraper can read the cover, canonical address and icons without JavaScript', async ({ browser, baseURL }) => {
@@ -6,7 +7,8 @@ test('a link scraper can read the cover, canonical address and icons without Jav
     const page = await ctx.newPage();
     const titles = new Set<string>();
     const descriptions = new Set<string>();
-    for (const path of ['', 'privacy.html', 'terms.html', 'download/', 'guide/', 'guide/rain/', 'guide/noise/']) {
+    const urls = ['', 'privacy.html', 'terms.html', 'download/', ...guides];
+    for (const path of urls) {
       await page.goto('./' + path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       await expect(page.getByRole('main')).toBeVisible();
@@ -14,6 +16,14 @@ test('a link scraper can read the cover, canonical address and icons without Jav
       expect(description).toBeTruthy();
       titles.add(await page.title());
       descriptions.add(description!);
+      if (!path) {
+        const content = await page.locator('body').innerText();
+        expect(content).not.toMatch(/Impact-Site-Verification/i);
+        expect(content).toContain('bedside clock');
+        expect(content).toContain('19 sounds');
+        await expect(page.locator('meta[name="impact-site-verification"]')).toHaveAttribute('value', /\S/);
+        for (const guide of guides) await expect(page.locator('main a[href="/' + guide + '"]')).toHaveCount(1);
+      }
       const canonical = 'https://starlight.rest/' + path;
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
       const meta = (property: string) => page.locator('meta[property="' + property + '"]');
@@ -33,8 +43,8 @@ test('a link scraper can read the cover, canonical address and icons without Jav
         expect(image.headers()['content-type']).toMatch(/^image\//);
       }
     }
-    expect(titles.size).toBe(7);
-    expect(descriptions.size).toBe(7);
+    expect(titles.size).toBe(urls.length);
+    expect(descriptions.size).toBe(urls.length);
   } finally {
     await ctx.close();
   }

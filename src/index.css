@@ -1081,9 +1081,11 @@ nav button[aria-current]::after {
   @keyframes intro-copy { from { opacity: 0; } to { opacity: 1; } }
 }
 #initial-view h1 { font: 475 clamp(2.2rem,6vw,3.8rem)/1.05 var(--font-display); letter-spacing: -.04em; }
+#initial-view h2 { margin-top: 1.25em; font: 475 clamp(1.65rem,4vw,2.25rem)/1.1 var(--font-display); }
 #initial-view p { margin-block: 1em; line-height: 1.6; }
 #initial-view [role="navigation"] { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
-#initial-view a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: underline; text-underline-offset: .22em; }
+#initial-view p a { color: var(--accent); text-decoration: underline; text-underline-offset: .18em; }
+#initial-view [role="navigation"] a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-decoration: underline; text-underline-offset: .22em; }
 @media (max-width: 920px) and (orientation: portrait) {
   #initial-view { background-image: linear-gradient(to bottom, transparent, #091322ed 37vh, #091322 62vh), url('./art/northern-lights-phone.webp'); }
 }

@@ -5,6 +5,21 @@ Clock as a worked example for a new generated loop.
 
 ## 1. Write the generator
 
+For a continuously varying stereo sound with three controls, follow
+`src/audio/waterfall.ts` or `src/audio/traffic.ts`. Add the voice, ordered
+keys and defaults to `src/audio/ambient.ts`. Register `genAmbient` in the
+fallback generator map and `workletSound` in the library. Use the same DSP
+for both paths. Check at 32, 44.1, 48 and 96 kHz with all slider extremes.
+
+Start with a real field recording whose provenance and usage terms are clear.
+Document the source, licence, time range and measurements. Compare the
+reference and generator at the same listening level and check both motion
+and spectral balance. Keep any comparison files and credits under
+`docs/research/`, outside the website and Android package. See the
+[Waterfall example](research/starlight-025-waterfall.md).
+
+### Generated loops
+
 Add `genYourSound(params)` to `src/audio/generators.ts`, composed from the
 `src/audio/dsp.ts` helpers, and register it in `generatorMap`.
 
@@ -44,6 +59,11 @@ Each step is one small edit; miss one and something specific breaks:
 | `src/audio/layerMeta.ts` `LAYER_META` | role (`bed`/`motion`/`accent`) + mask group | masking ignores it (and config test fails) |
 | `src/components/SoundCard.tsx` | Map the sound ID to an SVG component in `SOUND_GLYPHS` | The card and player lack a matching symbol |
 | `src/data.ts` `DEFAULT_VOLUME` | only if the render runs hot/cold | starts at 0.5 like everything else |
+
+Provide the four matching WebP assets under `src/art/sound-<id>` with
+the base, `-phone`, `-sm` and `-album` suffixes. Set the theme in
+`src/lib/scenes.ts`, add a crop to `scripts/render-albums.mjs` and verify
+the cover picker grid and keyboard movement.
 
 Editor model conventions: variants are **characters, not intensity tiers**
 (places, appliances, moments — "Around the Eaves", not "Medium"), ordered

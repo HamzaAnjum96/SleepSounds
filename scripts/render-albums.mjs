@@ -31,6 +31,8 @@ const frames = {
   'sound-clock': [62, 39, 78],
   'sound-shower': [53, 36, 72],
   'sound-rain': [49, 40, 80],
+  'sound-waterfall': [52, 50, 100],
+  'sound-traffic': [50, 48, 96],
   'alt-northern-lights': [66, 47, 94],
   'alt-ocean-night': [62, 36, 72],
   'alt-rainfall': [69, 42, 84],

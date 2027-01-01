@@ -161,6 +161,8 @@ export const SOUND_LIBRARY: Sound[] = [
   wavSound('clock',         'Ticking Clock', 'Cozy'),
   workletSound('stream', 'Stream', 'Water', ambientModule, 'stream'),
   workletSound('shower', 'Shower', 'Water', ambientModule, 'shower'),
+  workletSound('waterfall', 'Waterfall', 'Water', ambientModule, 'waterfall'),
+  workletSound('traffic', 'Distant Traffic', 'Urban', ambientModule, 'traffic'),
 ];
 
 /** Ids whose audio is a live worklet (params apply instantly, and persist on the

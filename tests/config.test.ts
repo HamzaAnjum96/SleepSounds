@@ -84,7 +84,7 @@ describe('categories', () => {
 describe('built-in presets', () => {
   it('uses only sounds offered in the current library', () => {
     const released = new Set(releasableSounds(false).map(s => s.id));
-    expect(released.size).toBe(17);
+    expect(released.size).toBe(19);
     for (const id of ['purr', 'birdsong', 'night', 'heartbeat']) expect(released.has(id)).toBe(false);
     for (const p of BUILTIN_PRESETS) {
       for (const id of presetSoundIds(p)) expect(released.has(id)).toBe(true);

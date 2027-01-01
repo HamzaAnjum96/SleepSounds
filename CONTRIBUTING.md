@@ -93,7 +93,8 @@ and their metadata in sync with changes to the library and features.
   description and previews current. Run `node scripts/capture-screens.mjs`
   against a running production preview after a visual change.
 - **`guide/`** covers sounds, scenes, controls and listening tips. Scene links
-  include `start=paused`. Check the guide against the sound library with
+  include `start=paused`. Add each guide to `guide/paths.json` for Vite and offline
+  caching, then link it in the guide, sitemap, player introduction and plain-text index. Check the guide against the sound library with
   `npx vitest run tests/discovery.test.ts`.
 - **`public/robots.txt` and `public/sitemap.xml`** allow public crawling
   and list the canonical player, guides, download and legal pages.

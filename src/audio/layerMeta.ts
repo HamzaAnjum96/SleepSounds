@@ -29,6 +29,8 @@ export const LAYER_META: Record<string, LayerMeta> = {
   ocean:          { role: 'motion', maskGroup: 'water' },
   stream:         { role: 'motion', maskGroup: 'water' },
   shower:         { role: 'motion', maskGroup: 'water' },
+  waterfall:      { role: 'bed',    maskGroup: 'water' },
+  traffic:        { role: 'motion', maskGroup: 'broad' },
   wind:           { role: 'motion', maskGroup: 'broad' },
   forest:         { role: 'motion', maskGroup: 'broad' },
   // Accents — sparse or localised; left alone.

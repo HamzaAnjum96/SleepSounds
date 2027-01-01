@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import guides from './guide/paths.json';
 import apk from './android/release.json';
 import { version } from './package.json';
 
@@ -14,8 +15,7 @@ export default defineConfig({
     },
   }],
   build: { rollupOptions: { input: [
-    'index.html', 'download/index.html', 'guide/index.html',
-    'guide/rain/index.html', 'guide/noise/index.html',
+    'index.html', 'download/index.html', ...guides.map(path => path + 'index.html'),
   ] } },
   base: '/',
 });

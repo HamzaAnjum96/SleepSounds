@@ -15,7 +15,7 @@
     <!-- Browser chrome (tab bar / address bar) melts into the night canvas. -->
     <meta name="theme-color" content="#091322" />
     <meta name="color-scheme" content="dark" />
-    <meta name="description" content="Mix free rain sounds, ocean waves, white noise and more. Save your mix, set a sleep timer and listen offline on iPhone or Android. No account or ads." />
+    <meta name="description" content="Mix free rain, ocean waves and white noise. Listen offline, set a sleep timer or use the bedside clock. No ads or sign-up. Audio stays on your device." />
     <meta name="robots" content="max-image-preview:large" />
     <meta name="application-name" content="Starlight" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -32,7 +32,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Starlight" />
     <meta property="og:title" content="Starlight — Sleep sounds" />
-    <meta property="og:description" content="Fall asleep to rain on a roof, a crackling fire or your own mix of 17 sounds. Free, with a sleep timer and offline listening." />
+    <meta property="og:description" content="Rain on a roof, a crackling fire or your own mix of 19 sounds. Free offline listening, a sleep timer and a bedside clock. No ads or sign-up." />
     <meta property="og:url" content="https://starlight.rest/" />
     <meta property="og:image" content="https://starlight.rest/og-starlight-13.jpg" />
     <meta property="og:image:secure_url" content="https://starlight.rest/og-starlight-13.jpg" />
@@ -43,7 +43,7 @@
     <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Starlight — Sleep sounds" />
-    <meta name="twitter:description" content="Fall asleep to rain on a roof, a crackling fire or your own mix of 17 sounds. Free, with a sleep timer and offline listening." />
+    <meta name="twitter:description" content="Rain on a roof, a crackling fire or your own mix of 19 sounds. Free offline listening, a sleep timer and a bedside clock. No ads or sign-up." />
     <meta name="twitter:image" content="https://starlight.rest/og-starlight-13.jpg" />
     <meta name="twitter:image:alt" content="Starlight over a mountain lake beneath the northern lights" />
 
@@ -55,7 +55,7 @@
       "name": "Starlight",
       "alternateName": "Starlight — Sleep sounds",
       "url": "https://starlight.rest/",
-      "description": "Mix 17 sleep sounds generated on your device, including rain, ocean waves, white noise, pink noise and brown noise. Save a mix and listen offline with a sleep timer.",
+      "description": "Mix 19 sleep sounds generated on your device, including rain, ocean waves, white noise, pink noise and brown noise. Save a mix, listen offline and use Drift mode as a bedside clock. Free with no account or ads.",
       "isAccessibleForFree": true,
       "inLanguage": "en",
       "installUrl": "https://starlight.rest/download/",
@@ -68,13 +68,14 @@
       "image": "https://starlight.rest/og-starlight-13.jpg",
       "screenshot": "https://starlight.rest/screenshots/starlight-13-home.jpg",
       "featureList": [
-        "17 procedurally generated ambient sounds (nothing recorded or streamed)",
-        "12 sounds generate continuously on devices with AudioWorklet support",
+        "19 procedurally generated ambient sounds (nothing recorded or streamed)",
+        "14 sounds generate continuously on devices with AudioWorklet support",
         "Layer sounds freely with per-sound volume and character presets",
         "Fine-tune editors for every sound",
         "Sixteen illustrated scenes with one-tap playback",
         "Custom sleep timer from 1 minute to 8 hours with a gentle fade",
-        "Save and reload mixes",
+        "Drift mode with a bedside clock, dim artwork and a black background",
+        "Save and reload mixes on this device",
         "Arrange the sound library in your own order (drag and drop)",
         "Offline playback in the installable web app and Android APK",
         "No account, no ads, no tracking"
@@ -98,27 +99,42 @@
     <link rel="stylesheet" href="/fonts-v4.css" />
   </head>
   <body>
-    <!-- Impact (impact.com) site-ownership verification — the literal text
-         segment their crawler looks for, kept in the body but visually hidden so
-         it doesn't disturb the app. (The head meta tag above is the same proof.) -->
-    <p aria-hidden="true" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);border:0;">Impact-Site-Verification: 574c0cfc-c400-465a-8c27-d2e1aeff5102</p>
+    <!-- Retain Impact's raw proof without exposing it as a search snippet.
+         Impact-Site-Verification: 574c0cfc-c400-465a-8c27-d2e1aeff5102 -->
     <div id="root">
       <!-- React replaces this introduction when the player is ready. These
            links also work on a slow connection or with scripting disabled. -->
       <main id="initial-view">
         <div>
-          <h1>Starlight sleep sounds</h1>
-          <p>Start with rain on a roof, waves at night or a crackling fire.
-            Mix 17 free sounds or choose from 16 illustrated scenes.</p>
-          <p>Starlight generates audio on your device. You can save a mix,
-            set a sleep timer for 1 minute to 8 hours and listen offline.
-            There are no ads or accounts.</p>
-          <noscript><p>Turn on JavaScript for the player. The guides and Android download work without it.</p></noscript>
-          <div role="navigation" aria-label="Starlight resources">
-            <a href="/guide/">Sleep sound guide</a>
+          <h1>Free sleep sounds with Starlight</h1>
+          <p>Mix 19 sounds or start with one of 16 illustrated scenes. Listen to
+            rain on a roof, a distant road or waves against a rocky shore.
+            Starlight is free, with no ads or sign-up.</p>
+          <noscript><p>Turn on JavaScript to play sounds. The guides and Android download work without it.</p></noscript>
+          <h2>Make your own mix</h2>
+          <p>Choose a sound and adjust its volume. Open Fine-tune to soften the
+            tap of raindrops, bring out the low roar of a waterfall or quieten
+            the sparks in a fire. Save the settings with a name and a painting.</p>
+          <div role="navigation" aria-label="Listening guides">
+            <a href="/guide/">Sounds and scenes</a>
             <a href="/guide/rain/">Rain sounds</a>
             <a href="/guide/noise/">White, pink and brown noise</a>
-            <a href="/download/">Download Starlight</a>
+            <a href="/guide/ocean/">Ocean waves</a>
+            <a href="/guide/fire/">Fireplace sounds</a>
+            <a href="/guide/waterfall/">Waterfall</a>
+            <a href="/guide/traffic/">Distant traffic</a>
+          </div>
+          <h2>Settle in for the night</h2>
+          <p>Set the <a href="/guide/#timer">sleep timer</a> for 1 minute to 8 hours.
+            The mix fades out at the end. <a href="/guide/drift/">Drift mode</a>
+            turns your screen into a bedside clock with a dim painting or a black background.</p>
+          <h2>Listen offline</h2>
+          <p>Starlight generates audio on your device. Open the web app online once
+            to load its files, or install the Android APK to listen offline from
+            first launch. Saved mixes stay in the browser or app where you made them.</p>
+          <div role="navigation" aria-label="Installation and support">
+            <a href="/download/">Install on iPhone, iPad or Android</a>
+            <a href="/guide/troubleshooting/">Troubleshooting</a>
             <a href="/privacy.html">Privacy</a>
             <a href="/terms.html">Terms</a>
           </div>

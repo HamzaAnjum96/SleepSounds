@@ -58,6 +58,13 @@ export const SOUND_GLYPHS: Record<string, LucideIcon> = {
   clock: Clock3,
   stream: Waves,
   shower: ShowerHead,
+  waterfall: createLucideIcon('Waterfall', [
+    ['path', { d: 'M2 4h6a4 4 0 0 1 4 4v8M2 8h4a2 2 0 0 1 2 2v5M12 4h10M16 8v6', key: 'falls' }],
+    ['path', { d: 'M2 20q2.5-2 5 0t5 0 5 0 5 0M5 17l-2-2m16 2 2-2', key: 'pool' }],
+  ]),
+  traffic: createLucideIcon('Traffic', [
+    ['path', { d: 'M9 3 2 21M15 3l7 18M12 4v2m0 4v3m0 4v4', key: 'road' }],
+  ]),
 };
 
 // [v0.0.11 perf] Callbacks are id-parameterized so the parent can pass stable
@@ -162,7 +169,7 @@ function SoundCard({
           loading="lazy" decoding="async" draggable={false} />
         <Glyph className="card-icon" size={30} strokeWidth={1.45} aria-hidden="true" />
         <span className="card-title">
-          <span className="card-name">{sound.name}</span>
+          <span className="card-name">{sound.id === 'waterfall' ? <>Water<wbr />fall</> : sound.name}</span>
           <span className="card-indicator" aria-hidden="true">
             {loading ? (
               <span className="card-loader" />
