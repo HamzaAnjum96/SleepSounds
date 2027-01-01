@@ -155,7 +155,10 @@ test('scene artwork preferences survive a reload and stay independent of saved c
   const switchArt = page.getByRole('button', { name: 'Change artwork for Northern Lights' });
   const close = page.locator('.sheet-close');
   await page.locator('.mp-body').click();
-  const layers = page.locator('.layer-row input');
+  const layers = page.locator('.sheet .layer-row input');
+  // The mixer loads on demand. Capture all three Northern Lights levels
+  // before switching the painting, even on a cold first open.
+  await expect(layers).toHaveCount(3);
   const before = await layers.evaluateAll(nodes => nodes.map(input => input.value));
   await switchArt.click();
   await expect(featured).toHaveAttribute('data-art', 'alt-northern-lights');

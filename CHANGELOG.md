@@ -12,6 +12,13 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.16.1
+
+- The browser check for switching artwork now waits for all three
+  Northern Lights volume sliders before recording their values. It could
+  read an empty mixer on first open and report a false change. The rain
+  presets and generator are identical to 0.16.0.
+
 ### 0.16.0
 
 - Rain keeps a steady background. Movement changes where small groups of

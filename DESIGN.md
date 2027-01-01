@@ -1,6 +1,6 @@
 # Design
 
-## Starlight 0.16.0
+## Starlight 0.16.1
 
 **Start with the place.** Northern Lights fills the opening view. Each of the
 sixteen scenes pairs a sound mix with an original AI-generated landscape.
