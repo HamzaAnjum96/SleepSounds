@@ -121,6 +121,9 @@ it.each([
   ['a heavy storm close by', [1, 1, 0]],
 ] as [string, [number, number, number]][])('never lets one surge tower over the storm: %s', (_, sliders) => {
   for (let seed = 1; seed <= 3; seed++) {
-    expect(Math.max(...levels(render(120, sliders, seed), .5))).toBeLessThan(-20);
+    const signal = render(120, sliders, seed);
+    expect(Math.max(...levels(signal, .5))).toBeLessThan(-20);
+    // A short pressure pulse can stand out inside a quiet half-second.
+    expect(Math.max(...levels(signal, .02))).toBeLessThan(-18);
   }
 });

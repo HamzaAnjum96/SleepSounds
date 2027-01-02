@@ -33,27 +33,27 @@ class Tree {
 
   constructor(private readonly rate: number, random: () => number, private readonly tree: typeof TREES[number]) {
     this.eddy = new Drift(.35, 1.3, random);
-    this.flutter = new Drift(.05, .16, random);
+    this.flutter = new Drift(.08, .24, random);
     this.smooth = 1 - Math.exp(-1 / (.03 * rate));
     // Even the nearest leaves are overhead, with their sharpest edges lost.
-    this.haze = 1 - Math.exp(-2 * Math.PI * (2100 + 1100 * tree.near) / rate);
+    this.haze = 1 - Math.exp(-2 * Math.PI * (1440 + 880 * tree.near) / rate);
     this.left = Math.cos((tree.pan + 1) * Math.PI / 4);
     this.right = Math.sin((tree.pan + 1) * Math.PI / 4);
   }
 
   advance(dt: number, wind: number, leaves: number) {
     const { rate, tree: { hz, near } } = this;
-    const speed = wind * (.84 + .32 * this.eddy.advance(dt));
+    const speed = wind * (.88 + .24 * this.eddy.advance(dt));
     const flutter = this.flutter.advance(dt);
     // Faster air sheds smaller eddies from every twig and needle, so a gust
     // climbs in pitch as it grows.
-    this.canopy.tune(hz * (.64 + .62 * speed) / rate, .5);
-    this.cut = 1 - Math.exp(-2 * Math.PI * (560 + 420 * near + 1000 * speed) / rate);
+    this.canopy.tune(hz * (.62 + .56 * speed) / rate, .5);
+    this.cut = 1 - Math.exp(-2 * Math.PI * (520 + 370 * near + 840 * speed) / rate);
     this.soundTarget = speed ** 1.35 * (.8 + .3 * near);
     // Needles only hiss. Broad leaves clap together, brighter and sooner, even
     // in light air.
-    this.leaves.tune((1400 + 1100 * leaves + 300 * near + 400 * speed) / rate, .62);
-    this.rustleTarget = near * speed ** 1.65 * (.05 + 1.1 * leaves ** 1.5) * (.55 + .9 * flutter);
+    this.leaves.tune((1230 + 970 * leaves + 250 * near + 350 * speed) / rate, .62);
+    this.rustleTarget = near * speed ** 1.65 * (.05 + 1.1 * leaves ** 1.5) * (.67 + .66 * flutter);
   }
 
   sample(random: () => number) {
@@ -88,7 +88,7 @@ class Bough {
 
   constructor(private readonly rate: number, private readonly random: () => number) {
     // Distance rounds the edge off every knock.
-    this.ease = 1 - Math.exp(-1 / (.00028 * rate));
+    this.ease = 1 - Math.exp(-1 / (.00030 * rate));
     this.wait = 7 + 6 * random();
   }
 
@@ -97,10 +97,10 @@ class Bough {
     // Only a real gust moves the heavier wood.
     this.wait -= dt * Math.min(1, 3 * Math.max(0, wind - .2));
     if (this.wait > 0 || this.ringing > 0 || twigs < .02) return;
-    this.wait = (1 + 13 * random()) / (.25 + 1.8 * twigs);
+    this.wait = (1.8 + 12 * random()) / (.25 + 1.8 * twigs);
     this.pan = 1.1 * (random() - .5);
     const leaning = random() < .5;
-    this.force = (leaning ? 1 : 2.4) * (.45 + .55 * random()) * (.3 + 1.5 * twigs) * (.35 + 1.4 * wind);
+    this.force = (leaning ? 1 : 2.4) * (.45 + .55 * random()) * (.19 + 1.65 * twigs) * (.35 + 1.4 * wind);
     const pitch = (leaning ? 270 : 610) * 2 ** (.8 * (random() - .5));
     const ring = leaning ? .03 : .011;
     wood[0].tune(rate, pitch, ring);
@@ -177,8 +177,10 @@ export class ForestVoice {
     const gust = this.gust.advance(dt);
     // Open in a lull and let the wind arrive.
     this.calm *= 1 - dt / 3.2;
-    const wind = (1 - .45 * this.calm) * (.17 + .25 * breeze + (.1 + .1 * breeze) * weather
-      + (.24 + .3 * breeze) * gust ** 1.8);
+    // Keep a moving canopy in the lulls. Let the strongest gusts
+    // add more fine leaf detail than overall level.
+    const wind = (1 - .45 * this.calm) * (.201 + .287 * breeze + (.09 + .09 * breeze) * weather
+      + (.16 + .205 * breeze) * gust ** 1.8);
     this.at = (this.at + 1) % history.length;
     history[this.at] = wind;
 

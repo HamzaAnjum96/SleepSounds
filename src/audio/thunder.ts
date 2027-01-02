@@ -48,7 +48,7 @@ class Strike {
     const samples = rate / METRES_PER_SECOND;
     this.range = 1300 + 5200 * distance * (.85 + .3 * random());
     this.hz = 400 + 2200 * (1 - distance);
-    this.pulse = 1 - Math.exp(-2 * Math.PI * (300 - 130 * rumble - 70 * distance) / rate);
+    this.pulse = 1 - Math.exp(-2 * Math.PI * (284 - 124 * rumble - 74 * distance) / rate);
 
     // Begin where the channel comes closest and wander away through the cloud.
     const length = METRES_PER_SECOND * (3.7 + 3.5 * random()) * (1 + 1.5 * distance) * (.85 + .3 * rumble);
@@ -59,11 +59,11 @@ class Strike {
     const nearest = Math.sqrt(x * x + y * y + z * z);
     let from = 0;
     // The first stretch fades in. A sleeping listener should never be startled.
-    const rise = METRES_PER_SECOND * (.5 + 1.3 * distance);
+    const rise = METRES_PER_SECOND * (.72 + 1.12 * distance);
     // Turbulence and echoes spread every stretch over tens of milliseconds.
     // Without that, a straight run across our view would land as a crack.
     const shortest = Math.ceil(.0005 * rate);
-    const smear = (.055 + .06 * distance) * rate;
+    const smear = (.068 + .075 * distance) * rate;
     // Keep the same loudness at any sample rate.
     const scale = strength * (rate / 1000) ** 2;
     for (let i = 0; i < EVENTS; i += 2) {
@@ -219,15 +219,16 @@ class Ease {
   constructor(rate: number) {
     this.mids = new Float32Array(Math.round(.25 * rate));
     this.sides = new Float32Array(this.mids.length);
-    this.follow = 1 - Math.exp(-1 / (.08 * rate));
+    this.follow = 1 - Math.exp(-1 / (.06 * rate));
     this.glide = 1 - Math.exp(-1 / (.05 * rate));
-    this.release = Math.exp(-STEP / (1.2 * rate));
+    this.release = Math.exp(-STEP / (1.45 * rate));
   }
 
   advance() {
     this.held = Math.max(this.power, this.held * this.release);
-    // Above about -27 dB, each extra 3 dB from the storm comes out as 1.
-    this.target = (1 + (this.held / .0021) ** 2) ** (-1 / 6);
+    // Hold back clustered arrivals above about −28 dB. A slower
+    // recovery keeps the following echo from swelling up suddenly.
+    this.target = (1 + (this.held / .00165) ** 2) ** (-.19);
   }
 
   sample(mid: number, side: number) {
@@ -301,7 +302,7 @@ export class ThunderVoice {
       this.resting = !reply && !this.first;
       this.first = false;
     }
-    this.valley.tune(3.4 + 3.6 * distance, 850 - 540 * distance);
+    this.valley.tune(3.8 + 3.7 * distance, 850 - 540 * distance);
     this.wet = .14 + .22 * distance;
     for (const strike of this.strikes) if (strike.active) strike.advance();
     this.ease.advance();
