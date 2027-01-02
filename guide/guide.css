@@ -64,11 +64,17 @@ li + li { margin-top: .7rem; }
 li::marker { color: var(--mint); }
 .pairs { display: grid; grid-template-columns: 1fr 2.6fr; gap: .9rem 1.5rem; }
 kbd { color: white; background: #1b2a3f; border: 1px solid #cedfff4d; padding: .1em .35em; border-radius: .3rem; }
-.read-next, .scenes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .85rem 1.3rem; }
+/* The text column narrows when the guide outline docks beside it.
+   Let enlarged labels take a whole row before they run into the artwork. */
+.read-next, .scenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: .85rem 1.3rem;
+}
 .read-next { margin-top: 1.6rem; }
 .read-next a, .scenes a { display: flex; align-items: center; gap: .9rem; text-decoration: none; font-weight: 700; color: #f5f7ff; line-height: 1.42; }
 .read-next img, .scenes img { object-fit: cover; flex: none; border-radius: .8rem; }
-.read-next img { width: 5.25rem; height: 5.25rem; }
+.read-next img { width: min(5.25rem, 32%); height: auto; aspect-ratio: 1; }
 .scenes, .scenes li { list-style: none; padding: 0; }
 .scenes li { margin: 0; }
 small { display: block; margin-top: .3em; font-size: .88rem; font-weight: 500; color: #bccbdf; }
@@ -148,7 +154,7 @@ footer::before { content: ''; width: 100%; height: 1px; background: var(--line);
 .example { display: grid; align-items: center; gap: 1.4rem; margin: 1.75rem 0; padding: 1.5rem; border-block: 1px solid var(--line); }
 .example img { display: block; margin-inline: auto; width: min(100%, 18rem); height: auto; border-radius: 1rem; border: 1px solid var(--line); }
 .example figcaption { line-height: 1.65; max-width: 32ch; margin-inline: auto; }
-@media (min-width: 43rem) { .example { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 43rem) { .example { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); } }
 @media (max-width: 26rem) { .example { padding-inline: 0; } }
 @media (max-width: 43rem) {
   .ocean .hero::before {

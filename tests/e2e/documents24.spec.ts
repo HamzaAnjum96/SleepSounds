@@ -3,6 +3,23 @@ import { expect, test } from '@playwright/test';
 test.describe('static documents without JavaScript', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 640 } });
 
+  test('guide cards reflow at double text size when the side navigation appears', async ({ page }) => {
+    await page.goto('/guide/');
+    await page.evaluate(async () => {
+      document.documentElement.style.fontSize = '200%';
+      await document.fonts.ready;
+    });
+    const cards = page.locator('.read-next a, .scenes a');
+    await expect(cards.first()).toBeVisible();
+    for (const width of [320, 688, 864, 865, 1024, 1366]) {
+      await page.setViewportSize({ width, height: 844 });
+      const clipped = await cards.evaluateAll(links => links
+        .filter(el => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > innerWidth + 1)
+        .map(el => el.textContent));
+      expect(clipped, `guide at ${width}px`).toEqual([]);
+    }
+  });
+
   for (const [path, name] of [
     ['/privacy.html', 'Privacy policy'],
     ['/terms.html', 'Terms of use'],

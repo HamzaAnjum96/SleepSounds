@@ -12,6 +12,14 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.28.1
+
+- Starting a drag while a sound editor opens now stops the reveal scroll
+  and keeps the card under the original grab point as the editor closes.
+- Guide cards now use the available space beside the contents list to
+  decide when to move to one column. Large text stays clear of the images
+  on tablets. Added a browser check at six widths with text set to 200%.
+
 ### 0.28.0
 
 - Saved brings mixes and hearted scenes together in one row above Explore.

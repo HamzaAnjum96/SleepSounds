@@ -78,7 +78,7 @@ export function useGridReorder({
 }: GridReorderArgs): void {
   const drag = useRef<DragState | null>(null);
   const pressTimer = useRef<number | undefined>(undefined);
-  const press = useRef<{ x: number; y: number; el: HTMLElement; id: string; pointerId: number } | null>(null);
+  const press = useRef<{ x: number; y: number; grabY: number; el: HTMLElement; id: string; pointerId: number } | null>(null);
 
   const clearTransforms = useCallback(() => {
     const grid = gridRef.current;
@@ -269,9 +269,12 @@ export function useGridReorder({
       const rowYs = cluster(rects.map((r) => r.y + r.h / 2), rects[0].h * 0.5);
       const colXs = cluster(rects.map((r) => r.x + r.w / 2), rects[0].w * 0.5);
       const rtl = getComputedStyle(gridRef.current).direction === 'rtl';
+      // Closing an editor above a card can move the row. Keep the original
+      // grab point under the pointer, even when the row has changed height.
+      const from = rects[fromIndex];
       const d: DragState = {
         id: p.id, el: p.el, pointerId: p.pointerId,
-        startX: p.x, startY: p.y, startScroll: scrollTop,
+        startX: p.x, startY: from.y - scrollTop + from.h * p.grabY, startScroll: scrollTop,
         ids, rects, rowYs, colXs, rtl, fromIndex, slot: fromIndex, lifted: true,
         raf: 0, lastClientX: p.x, lastClientY: p.y, scrollAcc: 0,
       };
@@ -343,7 +346,15 @@ export function useGridReorder({
       if (target.closest('input, .card-grip')) return; // sliders keep their gesture
       const el = target.closest<HTMLElement>('[data-sound-id]');
       if (!el || !grid.contains(el)) return;
-      press.current = { x: e.clientX, y: e.clientY, el, id: el.dataset.soundId!, pointerId: e.pointerId };
+      // Stop the editor’s reveal scroll before it moves the pressed card
+      // during the long-press delay. A normal touch scroll can still cancel it.
+      const scroller = scrollRef.current;
+      if (scroller && grid.querySelector('.sb-panel')) {
+        scroller.scrollTo({ top: scroller.scrollTop, behavior: 'instant' });
+      }
+      const rect = el.getBoundingClientRect();
+      const grabY = (e.clientY - rect.top) / rect.height;
+      press.current = { x: e.clientX, y: e.clientY, grabY, el, id: el.dataset.soundId!, pointerId: e.pointerId };
       window.clearTimeout(pressTimer.current);
       pressTimer.current = window.setTimeout(lift, LIFT_MS);
     };
