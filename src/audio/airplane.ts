@@ -119,6 +119,9 @@ export class AirplaneVoice {
     const engine = (.16 + 1.25 * high ** 1.8) * (1.1 - .35 * cabin);
     targets[4] = engine;
     targets[5] = .55 * engine;
+    // Near the top of the climb, step back a little to keep clear of the limiter.
+    const ease = 1 - .22 * high ** 5;
+    for (let j = 0; j < targets.length; j++) targets[j] *= ease;
     const hz = 64 + 26 * high;
     this.nearStep = (hz + .1 * (this.near.advance(dt) - .5)) / rate;
     this.farStep = (hz + .31 + .1 * (this.far.advance(dt) - .5)) / rate;

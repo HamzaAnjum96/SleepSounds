@@ -107,6 +107,12 @@ it('moves more air with Airflow, and more of the low notes with Fan size', () =>
   expect(brightness(render(10, [.08, .5, .38, 0]))).toBeGreaterThan(1.3 * brightness(render(10, [.08, .5, .38, .5])));
 });
 
+// Real household fans have little above 4 kHz. 0.0539 here sounded of hiss.
+it('keeps the rush soft, like a fan across the room', () => {
+  expect(brightness(render(10, bedside))).toBeLessThan(.04);
+  expect(brightness(render(10, workshop))).toBeLessThan(.052);
+});
+
 it.each([['bedside', bedside], ['workshop', workshop]] as const)('holds a steady hush: %s', (_, sliders) => {
   const signal = render(40, sliders);
   const levels = Array.from({ length: 80 }, (_, i) =>

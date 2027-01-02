@@ -76,11 +76,18 @@ it('falls completely silent between beats', () => {
   }
 });
 
-it('beats as evenly as a real clock, tick after tick and tock after tock', () => {
-  const signal = render(42, .5, .5, .5);
-  const energy = beats(signal).slice(0, 40).map(start => 10 * Math.log10(describeBeat(signal, start).energy));
+// Over a minute the recorded clock's ticks spread by 1.1 dB and its tocks by .5.
+it('beats about as evenly as a real clock, without a jump or a copy', () => {
+  const signal = render(82, .5, .5, .5);
+  const energy = beats(signal).slice(0, 80).map(start => 10 * Math.log10(describeBeat(signal, start).energy));
   const sides = [0, 1].map(side => energy.filter((_, i) => i % 2 === side));
-  for (const side of sides) expect(Math.max(...side) - Math.min(...side)).toBeLessThan(2);
+  for (const side of sides) {
+    const mean = side.reduce((sum, x) => sum + x, 0) / side.length;
+    const spread = Math.sqrt(side.reduce((sum, x) => sum + (x - mean) ** 2, 0) / side.length);
+    expect(spread).toBeGreaterThan(.3);
+    expect(spread).toBeLessThan(.9);
+    expect(Math.max(...side) - Math.min(...side)).toBeLessThan(3);
+  }
   const [tick, tock] = sides.map(side => side.reduce((sum, x) => sum + x, 0) / side.length);
   expect(tick - tock).toBeGreaterThan(1);
   expect(tick - tock).toBeLessThan(3);

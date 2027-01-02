@@ -157,6 +157,13 @@ export class TrainVoice {
     this.humLevel = .12 * (1.1 - .8 * fast);
     this.force = 2.5 * clatter ** .88 * (.8 + .4 * fast);
     this.loose = .3 + .9 * clatter;
+    // With everything up at once, step back a little to keep clear of the limiter.
+    const ease = 1 - .28 * (fast * rumble) ** 2 * clatter;
+    for (let b = 0; b < targets.length; b++) targets[b] *= ease;
+    this.humLevel *= ease;
+    this.force *= ease;
+    this.loose *= ease;
+    this.deep *= ease;
   }
 
   /** An axle has reached a joint. Strike it, then find whichever comes next. */

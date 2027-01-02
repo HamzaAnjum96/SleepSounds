@@ -51,7 +51,7 @@ class Strike {
     this.pulse = 1 - Math.exp(-2 * Math.PI * (300 - 130 * rumble - 70 * distance) / rate);
 
     // Begin where the channel comes closest and wander away through the cloud.
-    const length = METRES_PER_SECOND * (3.4 + 3.4 * random()) * (1 + 1.5 * distance) * (.85 + .3 * rumble);
+    const length = METRES_PER_SECOND * (3.7 + 3.5 * random()) * (1 + 1.5 * distance) * (.85 + .3 * rumble);
     const size = 1.9 * length / SEGMENTS;
     let x = this.range * (random() - .5), y = Math.sqrt(this.range ** 2 - x * x), z = 1500 + 1500 * random();
     let course = Math.atan2(y, x) + 1.5 * (random() - .5), climb = .5 * (random() - .5);
@@ -226,8 +226,8 @@ class Ease {
 
   advance() {
     this.held = Math.max(this.power, this.held * this.release);
-    // Above about -23 dB, each extra 3 dB from the storm comes out as 1.
-    this.target = (1 + (this.held / .0045) ** 2) ** (-1 / 6);
+    // Above about -27 dB, each extra 3 dB from the storm comes out as 1.
+    this.target = (1 + (this.held / .0021) ** 2) ** (-1 / 6);
   }
 
   sample(mid: number, side: number) {
@@ -258,6 +258,7 @@ export class ThunderVoice {
   private wait: number;
   private activity = .3;
   private first = true;
+  private resting = false;
   private next = 0;
   private bass = 0;
   private wet = 0;
@@ -278,7 +279,9 @@ export class ThunderVoice {
   private advance(storm: number, rumble: number, distance: number) {
     const { random } = this;
     const dt = STEP / this.rate;
-    this.wait -= dt;
+    // A long rest runs at the pace of the storm as it stands now, so turning up
+    // Activity wakes the sky within seconds.
+    this.wait -= this.resting ? dt / (1.2 - .85 * storm) : dt;
     this.tail -= dt;
     if (this.wait <= 0) {
       // The first roll comes from far off, whatever the storm is set to.
@@ -292,13 +295,14 @@ export class ThunderVoice {
       this.activity = Math.min(1, Math.max(0, this.activity + .56 * (random() - .5)));
       const active = storm * (.35 + .9 * this.activity);
       const reply = random() < .3 + .45 * active;
-      this.wait = reply ? 2.5 + 6 * random() : (12 + 46 * random()) * (1.2 - .85 * storm);
+      this.wait = reply ? 2.5 + 6 * random() : 12 + 46 * random();
       // A nearer roll soon follows the first, so the storm is plainly there.
       if (this.first) this.wait = 6 + 8 * random();
+      this.resting = !reply && !this.first;
       this.first = false;
     }
-    this.valley.tune(3.2 + 3.6 * distance, 900 - 560 * distance);
-    this.wet = .09 + .14 * distance;
+    this.valley.tune(3.4 + 3.6 * distance, 850 - 540 * distance);
+    this.wet = .14 + .22 * distance;
     for (const strike of this.strikes) if (strike.active) strike.advance();
     this.ease.advance();
   }
@@ -328,7 +332,7 @@ export class ThunderVoice {
       // Spread the scattered sound, but keep its lowest notes in the centre.
       const wide = spread + .7 * this.wet * valley.side;
       this.bass += this.highPass * (wide - this.bass);
-      ease.sample(.155 * (middle + this.wet * valley.mid), .155 * (wide - this.bass));
+      ease.sample(.123 * (middle + this.wet * valley.mid), .123 * (wide - this.bass));
       left[i] = limit(ease.mid + ease.side);
       right[i] = limit(ease.mid - ease.side);
     }

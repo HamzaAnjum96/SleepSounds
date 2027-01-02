@@ -74,6 +74,35 @@ it.each([1, 2, 3, 4, 5, 6])('opens in silence, then a distant roll that never la
   }
 });
 
+// Whole rolls from a recorded storm stay within 8 dB of their loudest moment
+// for about 5 seconds. Ours once let go after 3.
+it('lets a roll linger before it fades', () => {
+  const lingers: number[] = [];
+  for (let seed = 1; seed <= 5; seed++) {
+    const storm = levels(render(100, [.18, .6, .72], seed), .25);
+    for (let roll = 0; roll < 2; roll++) {
+      const loudest = Math.max(...storm), at = storm.indexOf(loudest), from = Math.max(0, at - 48);
+      lingers.push(storm.slice(from, at + 48).filter(db => db > loudest - 8).length / 4);
+      storm.fill(-200, from, at + 48);
+    }
+  }
+  expect(lingers.sort((a, b) => a - b)[4]).toBeGreaterThan(4);
+});
+
+// A long rest used to run its full course, up to a minute, whatever you did.
+it.each([1, 4, 5])('wakes within seconds when Activity is turned up during a long rest (seed %i)', seed => {
+  const voice = createVoice(rate, seed), left = new Float32Array(rate * 90), right = left.slice();
+  const turned = 19 * rate;
+  voice.render(left.subarray(0, turned), right.subarray(0, turned), 0, .6, .72);
+  voice.render(left.subarray(turned), right.subarray(turned), 1, .6, .72);
+  let quiet = 0, longest = 0;
+  for (const db of levels(left.subarray(turned), .5)) {
+    quiet = db < -70 ? quiet + .5 : 0;
+    longest = Math.max(longest, quiet);
+  }
+  expect(longest).toBeLessThan(20);
+});
+
 it('leaves true silence between strikes, and less of it as the storm builds', () => {
   const quiet = (storm: number) => levels(render(240, [storm, .6, .72]), 1).filter(db => db < -120).length / 240;
   const calm = quiet(.12), heavy = quiet(.9);
@@ -92,6 +121,6 @@ it.each([
   ['a heavy storm close by', [1, 1, 0]],
 ] as [string, [number, number, number]][])('never lets one surge tower over the storm: %s', (_, sliders) => {
   for (let seed = 1; seed <= 3; seed++) {
-    expect(Math.max(...levels(render(120, sliders, seed), .5))).toBeLessThan(-18);
+    expect(Math.max(...levels(render(120, sliders, seed), .5))).toBeLessThan(-20);
   }
 });

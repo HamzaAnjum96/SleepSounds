@@ -97,6 +97,12 @@ it('swells as two engines slide in and out of step, without ever cutting out', (
   expect(high).toBeLessThan(8 * low);
 });
 
+// The highest, roughest flight used to push one sample in twelve into the soft limiter.
+it('keeps clear of its limiter at the top of the climb', () => {
+  const { left } = render(40, [1, 0, 1]);
+  expect(left.filter(x => Math.abs(x) > .5).length / left.length).toBeLessThan(.045);
+});
+
 it('climbs with Altitude, hushes with Cabin hush, and lurches with Turbulence', () => {
   const engine = (sliders: Sliders, hz: number) => swell(render(20, sliders).mono, hz).reduce((sum, x) => sum + x, 0);
   expect(engine([1, .6, 0], 90)).toBeGreaterThan(2 * engine([0, .6, 0], 64));

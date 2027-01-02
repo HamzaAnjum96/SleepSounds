@@ -92,8 +92,8 @@ export class ClockVoice {
       power += heard * heard * ring;
       // Contacts a fraction of a cycle apart reinforce or cancel each other,
       // and the measured peaks already include that. Follow this mode through
-      // the beat to find its energy, and undo the difference. Every beat is
-      // then as strong as the last, whatever its fine grain.
+      // the beat to find its energy, and undo the difference. No beat then
+      // jumps out, whatever its fine grain.
       let re = 0, im = 0, energy = 0, alone = 0;
       for (let i = 0; i < drop.length; i++) {
         re += drop[i].force;
@@ -108,7 +108,10 @@ export class ClockVoice {
       this.pallet[m] = level * (.94 + .12 * random()) * Math.min(2, Math.sqrt(alone / energy));
       this.crutch[m] = level * (.9 + .4 * random()) * (hz < 2000 ? 1.5 : .6);
     });
-    const gain = (side ? 1 - .4 * contrast : 1) / Math.sqrt(power);
+    // What's left is how hard the clock really beats, which drifts by about a
+    // decibel from one swing to the next.
+    const weight = 10 ** (.05 * (random() + random() - 1));
+    const gain = weight * (side ? 1 - .4 * contrast : 1) / Math.sqrt(power);
     for (let m = 0; m < MODES.length; m++) {
       this.pallet[m] *= gain;
       this.crutch[m] *= gain;

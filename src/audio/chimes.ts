@@ -5,8 +5,12 @@ const STEP = 96;
 // Five deep porch tubes, A3 to F#4, in the order they hang around the ring.
 const NOTES = [277.18, 220, 329.63, 246.94, 369.99];
 // The bending modes of a free tube: pitch over the lowest, how fast the shape
-// turns along the tube, and how long each rings beside the lowest.
-const BENDS = [[1, 4.73, 1], [2.756, 7.853, .42], [5.404, 10.996, .17], [8.933, 14.137, .075]] as const;
+// turns along the tube, how long each rings beside the lowest, and how much
+// better it carries through the air. A real tube has some width, which makes
+// the upper modes a little flatter than a thin rod's.
+const BENDS = [
+  [1, 4.73, 1, 1], [2.7, 7.853, .34, 1.3], [5.14, 10.996, .12, 1], [8.1, 14.137, .055, 1.4], [11.4, 17.279, .03, 1.8],
+] as const;
 
 // Metres. The clapper hangs in the middle, a finger's width from every tube.
 const RING = .055;
@@ -38,7 +42,8 @@ class Tube {
     this.y = this.homeY = RING * Math.sin(angle);
     // A drawn tube is never quite round, so each note is two notes a hair apart
     // and the ring shimmers as they slide past each other.
-    this.splits = BENDS.map((_, i) => (.0007 + .0011 * random()) * (1 + .5 * i));
+    // In recorded chimes the two sit .1 to 1.1% apart.
+    this.splits = BENDS.map((_, i) => (.0012 + .0036 * random()) * (1 + .2 * i));
     this.grain = Math.PI * random();
     // Long and short tubes hang from one plate, so each is struck somewhere else.
     this.height = .03 + .07 * random();
@@ -61,10 +66,10 @@ class Tube {
   strike(force: number, angle: number, contact: number, wobble: number) {
     const at = this.height + wobble;
     const lean = angle - this.grain;
-    BENDS.forEach(([, turn], i) => {
-      const reach = force * (i & 1 ? Math.sin(turn * at) : Math.cos(turn * at));
+    BENDS.forEach(([, turn, , carry], i) => {
+      const reach = force * carry * (i & 1 ? Math.sin(turn * at) : Math.cos(turn * at));
       // One of the pair always leads, so the ring never beats itself silent.
-      const other = .1 + .2 * Math.sin(lean) ** 2;
+      const other = .13 + .24 * Math.sin(lean) ** 2;
       this.push[2 * i] = reach * (1 - other);
       this.push[2 * i + 1] = reach * other;
     });
@@ -136,10 +141,11 @@ export class ChimesVoice {
       this.sustain = sustain;
       for (const tube of tubes) tube.tune(sustain);
     }
-    this.contact = .0018 * .2 ** tone;
+    // About half a millisecond. Any longer and the knock loses its edge.
+    this.contact = .001 * .2 ** tone;
     // A soft touch on a still evening would otherwise be lost in the mix. This
     // is set blow by blow, so moving a slider never jolts a tube in mid-ring.
-    this.level = .42 * (1.3 - .72 * activity) * (1.27 - .6 * tone);
+    this.level = .46 * (1.45 - .93 * activity) * (1.04 - .28 * tone * tone);
     const gust = this.gust.advance(dt), heading = 4 * Math.PI * this.heading.advance(dt);
     const pushX = this.flurryX.advance(dt) - .5, pushY = this.flurryY.advance(dt) - .5;
     // Calm air is truly calm. The wind only carries the clapper across in a gust.
@@ -189,7 +195,7 @@ export class ChimesVoice {
     tube.vy += blow * ny / 4;
     if (closing < .012) return; // leaning, not striking
     // The ear hears a light touch and a good knock as closer than they are.
-    const force = (closing / .3) ** .6;
+    const force = (closing / .3) ** .8;
     tube.strike(this.level * force, Math.atan2(ny, nx), this.contact * Math.max(.3, force) ** -.25, .02 * (this.random() - .5));
     this.rest(activity);
   }

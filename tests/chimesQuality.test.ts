@@ -21,17 +21,43 @@ function render(seconds: number, sliders: Sliders, seed = 32) {
 const firstSound = (signal: Float32Array) => signal.findIndex(x => Math.abs(x) > 1e-4) / rate;
 const power = (signal: Float32Array) => signal.reduce((sum, x) => sum + x * x, 0) / signal.length;
 
-/** Times at which the level leaps up within a hundredth of a second. */
+/** Brightness as the power of the slope over the power itself. */
+const slope = (signal: Float32Array) => power(signal.map((x, i) => i ? x - signal[i - 1] : 0)) / power(signal);
+const middle = (values: number[]) => [...values].sort((a, b) => a - b)[values.length >> 1];
+
+/** Times at which a fresh knock stands out. Ringing tubes waver, so this
+ *  listens to the very top of the sound, which fades almost at once. */
 function strikes(signal: Float32Array) {
-  const size = rate / 100, out: number[] = [];
+  const size = rate / 50;
+  const edge = signal.map((x, i) => i > 1 ? x - 2 * signal[i - 1] + signal[i - 2] : 0);
   const level = Array.from({ length: signal.length / size }, (_, i) =>
-    Math.sqrt(power(signal.subarray(i * size, (i + 1) * size))));
-  for (let i = 3; i < level.length; i++) {
-    if (level[i] > 1e-3 && level[i] > 1.35 * Math.max(level[i - 2], level[i - 3]) && i / 100 - (out.at(-1) ?? -1) > .04) {
-      out.push(i / 100);
+    Math.sqrt(power(edge.subarray(i * size, (i + 1) * size))));
+  const loudest = level.reduce((max, x) => Math.max(max, x), 0);
+  return level.flatMap((x, i) =>
+    i > 3 && x > .004 * loudest && x > 1.6 * Math.max(...level.slice(i - 4, i)) ? [i / 50] : []);
+}
+
+/** How far the lowest note of the opening strike strays from a straight fade, in dB. */
+function shimmer(ring: Float32Array) {
+  const size = Math.round(.08 * rate);
+  const follow = (hz: number) => {
+    const out: number[] = [], step = 2 * Math.PI * hz / rate;
+    for (let at = 0; at + size <= ring.length; at += size / 2) {
+      let re = 0, im = 0;
+      for (let i = 0; i < size; i++) {
+        const w = 1 - Math.cos(2 * Math.PI * i / size);
+        re += w * ring[at + i] * Math.cos(step * i);
+        im += w * ring[at + i] * Math.sin(step * i);
+      }
+      out.push(20 * Math.log10(Math.hypot(re, im)));
     }
-  }
-  return out;
+    return out;
+  };
+  const sum = (values: number[]) => values.reduce((total, x) => total + x, 0);
+  const [levels] = [220, 246.94, 277.18, 329.63, 369.99].map(follow).sort((a, b) => sum(b) - sum(a));
+  const n = levels.length, mean = sum(levels) / n, centre = (n - 1) / 2;
+  const fade = sum(levels.map((y, i) => (i - centre) * (y - mean))) / sum(levels.map((_, i) => (i - centre) ** 2));
+  return Math.sqrt(sum(levels.map((y, i) => (y - mean - fade * (i - centre)) ** 2)) / n);
 }
 
 it.each([32000, 44100, 48000, 96000])('swings the same way across buffer sizes and sharp edits at %i Hz', hz => {
@@ -80,6 +106,20 @@ it('rings in tune on one of its five tubes', () => {
   }
 });
 
+// Recorded tubes start 3 to 6 times brighter than they are half a second later,
+// and a recorded porch set strays 2.5 dB from a straight fade.
+it('strikes bright, settles to a pure note and shimmers as it fades', () => {
+  const openings = Array.from({ length: 11 }, (_, seed) => {
+    const signal = render(5, [0, .45, .5], seed + 1);
+    return signal.subarray(Math.round(firstSound(signal) * rate));
+  });
+  expect(middle(openings.map(ring =>
+    slope(ring.subarray(0, .05 * rate)) / slope(ring.subarray(.4 * rate, .6 * rate))))).toBeGreaterThan(2);
+  const stray = middle(openings.map(ring => shimmer(ring.subarray(.05 * rate, 2.05 * rate))));
+  expect(stray).toBeGreaterThan(1.6);
+  expect(stray).toBeLessThan(4);
+});
+
 it('keeps real silence between the notes, with nothing hissing underneath', () => {
   const signal = render(90, [0, .35, 0]);
   const levels = Array.from({ length: 180 }, (_, i) => power(signal.subarray(i * rate / 2, (i + 1) * rate / 2))).slice(5);
@@ -95,7 +135,6 @@ it('dances in a stronger breeze, in flurries rather than an even beat', () => {
 });
 
 it('brightens with Brightness and lingers with Ring', () => {
-  const slope = (signal: Float32Array) => power(signal.map((x, i) => x - (signal[i - 1] ?? 0))) / power(signal);
   expect(slope(render(30, [.5, 1, .5]))).toBeGreaterThan(2 * slope(render(30, [.5, 0, .5])));
   const tail = (ring: number) => {
     const signal = render(6, [0, .45, ring]), start = Math.round(firstSound(signal) * rate);

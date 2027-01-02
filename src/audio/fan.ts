@@ -95,7 +95,8 @@ export class FanVoice {
     // Small machines can't move the low notes, and big ones roar lower.
     const small = Math.exp(-size / .07), built = Math.min(1, size / .18);
     this.cut = pole(((165 + 560 * fast + 170 * airflow) * (1.12 - .45 * size) + 330 * small) * (1 + .09 * eddy + .07 * breath));
-    this.soft = pole(3000 + 2200 * fast + 1300 * airflow);
+    // Across a room the top of the rush is soft. Any brighter and it hisses.
+    this.soft = pole(1500 + 1700 * fast + 1000 * airflow);
     this.floor = pole(45 + 330 * small);
     this.lift = Math.sqrt(3 * (2 - this.cut) / this.cut);
     // Turn up a big machine and you would stand further back from it.
@@ -126,10 +127,10 @@ export class FanVoice {
       const gust = (2 * random() - 1) * (1 + levels[1] * read(this.wake, this.shaft));
       this.low += this.cut * (this.lift * gust - this.low);
       this.bass += this.floor * (this.low - this.bass);
-      this.air += this.soft * (this.low - this.bass - this.air);
       const casing = levels[3] * (this.cage.sample(gust) + .5 * this.grille.sample(gust));
+      this.air += this.soft * (levels[0] * (this.low - this.bass) + casing - this.air);
       // A fan is a small thing in one place. Spreading it out thinned its hush.
-      left[i] = right[i] = limit(.185 * (levels[0] * this.air + casing + levels[2] * this.weight.sample(gust)
+      left[i] = right[i] = limit(.195 * (this.air + levels[2] * this.weight.sample(gust)
         + levels[4] * read(this.drone, this.shaft) + levels[5] * read(this.motor, this.mains)));
     }
   }

@@ -88,6 +88,13 @@ it('lands each blow as a thunk, with no click or hiss', () => {
   for (const [power, i] of loudest) expect(hiss[i] / power).toBeLessThan(.01);
 });
 
+// With everything up, one sample in nine used to push into the soft limiter.
+it('keeps clear of its limiter with every slider up', () => {
+  const left = new Float32Array(rate * 30), right = left.slice();
+  createVoice(rate).render(left, right, 1, 1, 1);
+  expect(left.filter(x => Math.abs(x) > .5).length / left.length).toBeLessThan(.05);
+});
+
 it('deepens with Rumble, opens up with Speed, and lifts the joints with Rail clatter', () => {
   expect(describeTrain(render(20, [.5, 1, .35])).brightness).toBeLessThan(.6 * describeTrain(render(20, [.5, 0, .35])).brightness);
   const slow = describeTrain(render(20, [0, .5, 0])), quick = describeTrain(render(20, [1, .5, 0]));
