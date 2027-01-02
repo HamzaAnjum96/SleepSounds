@@ -260,7 +260,7 @@ export const BUILTIN_PRESETS: Preset[] = [
   { id: 'builtin-curled-up', name: 'Window Seat', createdAt: '', masterVolume: 0.75, state: builtinState([['clock', 0.20], ['rain', 0.78, character('rain', 'Drizzle')]]) },
   { id: 'builtin-deep-rest', name: 'Deep Rest', createdAt: '', masterVolume: 0.7, state: builtinState([['brown-noise', 0.50], ['wind', 0.15]]) },
   // A low fan about 4 dB in front of an even shower. Single drops stay
-  // under the wash, because a tap on one side is what wakes a light sleeper.
+  // under the wash, because isolated taps pull the ear back to the sound.
   { id: 'builtin-fan-rain', name: 'Fan & Rain', createdAt: '', masterVolume: 0.8,
     state: builtinState([
       ['fan', 0.25, { speed: 0.06, hum: 0.62, airflow: 0.12, size: 0.32 }],
