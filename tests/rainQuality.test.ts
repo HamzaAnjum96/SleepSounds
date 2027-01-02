@@ -252,9 +252,9 @@ it('Puddles plays with comparable level and width in fallback', async () => {
 
 // Compare the wooden tap and the splash in the same render. Two passes
 // of a Q=2.5 bandpass keep broadband rain out of the neighbouring band.
-function bandPower(samples: Float32Array, hz: number) {
+function bandPower(samples: Float32Array, hz: number, q = 2.5) {
   const angle = 2 * Math.PI * hz / 48000;
-  const alpha = Math.sin(angle) / 5;
+  const alpha = Math.sin(angle) / (2 * q);
   const a = 2 * Math.cos(angle) / (1 + alpha);
   const b = (1 - alpha) / (1 + alpha);
   const gain = alpha / (1 + alpha);
@@ -328,4 +328,64 @@ it('eases abrupt changes of surface and width without cutting the current drops'
   expect(after.first[1]).toBeCloseTo(before.first[1], 4);
   expect(before.width).toBeGreaterThan(.0001);
   expect(after.width).toBeLessThan(.000001);
+});
+
+it.each(['Drizzle', 'On a Roof', 'At a Window'])(
+  '%s changes position without changing the rain level or the arrival pattern', name => {
+    const preset = SOUND_EDITOR_MODELS.rain.variants!.find(v => v.name === name)!;
+    function render(space: number) {
+      seedRandom(85412);
+      const voice = new RainVoice(48000, random);
+      const settings = { ...tuning, ...preset.values, space };
+      const l = new Float32Array(128), r = new Float32Array(128);
+      let power = 0, cross = 0;
+      for (let n = 0; n < 1500; n++) {
+        voice.render(l, r, settings);
+        if (n < 375) continue;
+        for (let i = 0; i < l.length; i++) {
+          power += l[i] ** 2 + r[i] ** 2;
+          cross += 2 * l[i] * r[i];
+        }
+      }
+      // Same seed and arrival clocks consume the same random stream.
+      return { power, correlation: cross / power, next: random() };
+    }
+    const mono = render(0), normal = render(.18), wide = render(1);
+    expect(mono.next).toBe(wide.next);
+    expect(normal.next).toBe(wide.next);
+    for (const take of [normal, wide]) {
+      expect(Math.abs(10 * Math.log10(take.power / mono.power))).toBeLessThan(.35);
+    }
+    expect(mono.correlation).toBeCloseTo(1, 6);
+    expect(normal.correlation).toBeGreaterThan(wide.correlation);
+    expect(wide.correlation).toBeGreaterThan(-.05);
+  },
+);
+
+it('Through glass carries the two pane resonances above a softer outdoor wash', () => {
+  const preset = SOUND_EDITOR_MODELS.rain.variants!.find(v => v.name === 'At a Window')!;
+  const pane = liveRain({ ...tuning, ...preset.values });
+  const open = liveRain({ ...tuning, ...preset.values, glass: 0 });
+  const change = (hz: number) => 10 * Math.log10(
+    bandPower(pane, hz, 22) / bandPower(open, hz, 22),
+  );
+  // Moving the layer fader alone cannot change either contrast.
+  expect(change(1180) - change(1370)).toBeGreaterThan(2);
+  expect(change(1670) - change(1950)).toBeGreaterThan(2);
+  expect(change(270) - change(4800)).toBeGreaterThan(4);
+  expect(change(4800)).toBeLessThan(-1);
+  expect(Math.abs(measure(open).db - measure(pane).db)).toBeLessThan(2);
+});
+
+it('closing the window does not redraw the shower or shift the next drop', () => {
+  const render = (glass: number) => {
+    seedRandom(78921);
+    const voice = new RainVoice(48000, random);
+    const l = new Float32Array(128), r = l.slice();
+    const edited = { ...tuning, glass };
+    // Let all the changed tails die out after opening the pane again.
+    for (let n = 0; n < 900; n++) voice.render(l, r, n < 300 ? edited : tuning);
+    return [l, r];
+  };
+  expect(render(1)).toEqual(render(0));
 });

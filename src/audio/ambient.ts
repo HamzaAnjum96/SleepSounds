@@ -35,7 +35,7 @@ export const ambient = {
   vinyl: { Voice: VinylVoice, keys: ['crackle', 'hiss', 'rumble'], defaults: [.48, .4, .52] },
   drive: { Voice: DriveVoice, keys: ['engine', 'road', 'wind'], defaults: [.45, .5, .4] },
   typing: { Voice: TypingVoice, keys: ['speed', 'taps', 'thud'], defaults: [.46, .42, .5] },
-  boat: { Voice: BoatVoice, keys: ['water', 'wood', 'rope'], defaults: [.48, .4, .34] },
+  boat: { Voice: BoatVoice, keys: ['water', 'wood', 'rope'], defaults: [.58, .2, .12] },
   pencil: { Voice: PencilVoice, keys: ['pace', 'grain', 'pressure'], defaults: [.45, .5, .4] },
   forest: { Voice: ForestVoice, keys: ['leaves', 'twigs', 'breeze'], defaults: [.52, .12, .34] },
   thunder: { Voice: ThunderVoice, keys: ['stormIntensity', 'rumble', 'distance'], defaults: [.18, .6, .72] },

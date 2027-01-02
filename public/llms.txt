@@ -6,17 +6,20 @@
 
 - [Starlight player](https://starlight.rest/): Mix sounds, save mixes with a cover or start with Northern Lights. The Saved row below the player holds personal mixes and favourite scenes. The web player requires JavaScript and Web Audio.
 - [Sleep sounds and scenes](https://starlight.rest/guide/): All 26 sounds, 16 scenes and their layers. Includes keyboard controls, personal mixes and offline listening.
-- [Rain sounds](https://starlight.rest/guide/rain/): Compare the nine rain presets and adjust close drops, background, softness and movement. Rainfall uses On a Roof. Window Seat uses Drizzle and a ticking clock.
+- [Rain sounds](https://starlight.rest/guide/rain/): Compare the nine rain presets and adjust close drops, softness and movement. Through glass softens the outdoor wash behind the taps on At a Window. Rainfall uses On a Roof. Window Seat uses Drizzle and a ticking clock.
 - [In a Tent](https://starlight.rest/guide/rain/#tent): Choose this Rain preset to balance outside rain, fabric rumble and roof patter.
 - [White, pink and brown noise](https://starlight.rest/guide/noise/): Compare brightness and bass, choose a starting preset and adjust it on headphones or a phone speaker.
 - [Ocean waves](https://starlight.rest/guide/ocean/): Change wave size, foam and undertow. Ocean Night includes coastal wind.
 - [Fireplace sounds](https://starlight.rest/guide/fire/): Control the soft rush of the fire, crackle rate and the level of individual pops.
 - [Waterfall](https://starlight.rest/guide/waterfall/): Balance the falling water, fine spray and the low roar of the plunge pool.
+- [Stream](https://starlight.rest/guide/stream/) covers water from a trickle to a rushing creek.
+- [Shower](https://starlight.rest/guide/shower/) covers soft spray and tiled room echoes.
+- [Underwater](https://starlight.rest/guide/underwater/) covers low currents and rising bubbles.
 - [Distant Traffic](https://starlight.rest/guide/traffic/): Adjust passing vehicles, distance and tyre noise.
 - [Rustling Leaves](https://starlight.rest/guide/leaves/): Balance the breeze with the flutter of nearby leaves and the crisp sound of dry edges.
 - [Tumble Dryer](https://starlight.rest/guide/dryer/): Adjust the drum speed, the soft fall of laundry and the fan.
 - [Vinyl Crackle](https://starlight.rest/guide/vinyl/): Shape the crackle, hiss and low rumble of a turntable without music.
-- [Wooden Boat](https://starlight.rest/guide/boat/): Hear water against the hull, timber creaks and mooring ropes.
+- [Wooden Boat](https://starlight.rest/guide/boat/): Choose Sheltered Cove for water alone or adjust quiet creaks and mooring ropes separately.
 - [Pencil Writing](https://starlight.rest/guide/pencil/): Set the writing pace, paper grain and pencil pressure.
 - [Night Drive](https://starlight.rest/guide/drive/): Mix an engine hum, tyres on the road and air passing a closed window.
 - [Soft Typing](https://starlight.rest/guide/typing/): Set the typing pace and balance the key taps with the softer knock of the desk.
@@ -33,6 +36,7 @@
 ## Installation and privacy
 
 - [Download and installation](https://starlight.rest/download/): Use Safari's Add to Home Screen on iPhone or iPad. On Android choose Install web app or download the signed APK for Android 8 and later. The web app needs an initial online visit to cache its files. The APK works offline on first launch.
+- [Support us](https://starlight.rest/support-us/): Starlight is a free app with nothing behind a paywall. This page lists affiliates for people who would like to support it. They may pay Starlight for a sign-up or purchase.
 - [Privacy policy](https://starlight.rest/privacy.html): Mixes, favourite scenes and settings stay on the device. Browser and APK storage are separate. Clearing site or app data removes those saved choices.
 - [Terms of use](https://starlight.rest/terms.html): Safe listening, playback and software notices.
 

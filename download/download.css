@@ -187,7 +187,7 @@ nav a { display: inline-flex; align-items: center; }
   .options { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; padding-block: .25rem 1.8rem; }
   section + section::before { inset: -1.8rem 0 auto; height: 1px; width: auto; }
   section > p:first-of-type { margin-bottom: 1rem; }
-  footer { justify-content: center; text-align: center; }
+  footer, nav { justify-content: center; text-align: center; }
   footer p { text-wrap: balance; }
 }
 @media (max-width: 22rem) {

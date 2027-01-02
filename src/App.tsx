@@ -1208,6 +1208,10 @@ export default function App() {
               rel="noopener noreferrer"
             >Terms</a>
             <span className="footer-sep" aria-hidden="true">·</span>
+            {/* The APK opens the website, so its list of affiliates stays current. */}
+            <a className="footer-support" href={platform.isNative ? 'https://starlight.rest/support-us/' : '/support-us/'}
+              target="_blank" rel="noopener noreferrer">Support us</a>
+            <span className="footer-sep" aria-hidden="true">·</span>
             <span className="footer-version">v{version}</span>
           </div>
         </footer>

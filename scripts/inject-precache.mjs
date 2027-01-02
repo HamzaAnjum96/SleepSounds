@@ -32,7 +32,7 @@ const icons = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon.svg',
 const guides = JSON.parse(readFileSync('guide/paths.json', 'utf8')).map(path => './' + path);
 const assets = [
   './', './privacy.html', './terms.html', './legal.css', './fonts-v4.css',
-  ...guides, './guide/tent/',
+  './support-us/', ...guides, './guide/tent/',
   './favicon-32.png', './lucide-LICENSE.txt', './react-LICENSE.txt',
   ...icons.flatMap(name => [`./${name}`, `./${name}?v=10`]),
   ...listDir('assets'),
@@ -46,7 +46,7 @@ if (process.env.SITE_ORIGIN) {
   const { origin, protocol } = new URL(process.env.SITE_ORIGIN);
   if (protocol !== 'https:') throw new Error('SITE_ORIGIN must use HTTPS');
   for (const name of ['index.html', 'privacy.html', 'terms.html', 'download/index.html',
-    ...guides.map(path => path + 'index.html'), 'sitemap.xml', 'llms.txt', 'robots.txt']) {
+    'support-us/index.html', ...guides.map(path => path + 'index.html'), 'sitemap.xml', 'llms.txt', 'robots.txt']) {
     const file = join(DIST, name);
     const html = readFileSync(file, 'utf8').replaceAll('https://starlight.rest/', origin + '/');
     writeFileSync(file, html);

@@ -198,6 +198,7 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
       params: [
         { key: 'movement', label: 'movement', min: 0, max: 1, step: 0.01, def: 0.22 },
         { key: 'space', label: 'stereo width', min: 0, max: 1, step: 0.01, def: 0.18 },
+        { key: 'glass', label: 'through glass', min: 0, max: 1, step: 0.01, def: 0 },
         { key: 'metallic', label: 'metal ring', min: 0, max: 1, step: 0.01, def: 0 },
       ],
     },
@@ -224,8 +225,8 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
     ['Downpour',    { softness: 0.62, intensity: 0.87, heaviness: 0.86, surface: 0.42, drops: 0.18, movement: 0.55, space: 0.44 }, 'drop3'],
     // Wooden roof — muffled, body-heavy taps, almost no metal ring.
     ['On a Roof',   { softness: 0.70, surface: 0.30, heaviness: 0.74, intensity: 0.62, drops: 0.55, bed: 0.73, space: 0.48, movement: 0.25, metallic: 0.05 }, 'roof'],
-    // Glass — brighter taps, roomy, a touch of ring (you're indoors looking out).
-    ['At a Window', { softness: 0.73, surface: 0.40, heaviness: 0.50, intensity: 0.48, drops: 0.55, bed: 0.67, space: 0.62, movement: 0.28, metallic: 0.30 }, 'window'],
+    // A pane carries a short knock above the muffled outdoor wash.
+    ['At a Window', { softness: 0.73, surface: 0.40, heaviness: 0.50, intensity: 0.48, drops: 0.55, bed: 0.67, space: 0.62, movement: 0.28, glass: 0.76, metallic: 0.30 }, 'window'],
     // Corrugated tin — a short muted ring behind the spray.
     ['Tin Roof',    { softness: 0.82, surface: 0.15, heaviness: 0.47, intensity: 0.59, drops: 0.62, bed: 0.59, space: 0.40, movement: 0.30, metallic: 0.79 }, 'tin'],
     // Open water, with a second layer of spray after each splash.
@@ -340,14 +341,14 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
     ['Newsroom',      { speed: 0.88, taps: 0.74, thud: 0.44 }],
   )},
   boat: { label: 'Wooden Boat', mode: 'simple', groups: simpleGroup(
-    { key: 'water', label: 'hull wash',     def: 0.48 },
-    { key: 'wood',  label: 'timber creaks', def: 0.40 },
-    { key: 'rope',  label: 'mooring ropes', def: 0.34 },
+    { key: 'water', label: 'hull wash',     def: 0.58 },
+    { key: 'wood',  label: 'timber creaks', def: 0.20 },
+    { key: 'rope',  label: 'mooring ropes', def: 0.12 },
   ), variants: vlist(
-    ['Sheltered Cove', { water: 0.36, wood: 0.18, rope: 0.11 }],
+    ['Sheltered Cove', { water: 0.39, wood: 0, rope: 0 }],
     ['At Anchor',      {}],
-    ['Old Timber',     { water: 0.27, wood: 0.82, rope: 0.25 }],
-    ['Harbour Swell',  { water: 0.73, wood: 0.53, rope: 0.77 }],
+    ['Old Timber',     { water: 0.46, wood: 0.72, rope: 0.12 }],
+    ['Harbour Swell',  { water: 0.78, wood: 0.24, rope: 0.54 }],
   )},
   pencil: { label: 'Pencil Writing', mode: 'simple', groups: simpleGroup(
     { key: 'pace',     label: 'writing pace',    def: 0.45 },

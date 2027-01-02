@@ -1,7 +1,6 @@
 // Local feature flags — ship incomplete work safely and keep the web build
-// stable while larger pieces (supporter screen) are in progress.
+// stable while larger pieces are in progress.
 export const features = {
-  supporterScreen: false,
   experimentalSounds: false,
   nativeAndroidBridge: true,
   // Per-layer mute (M) / solo (S) toggles in the now-playing controls. Hidden

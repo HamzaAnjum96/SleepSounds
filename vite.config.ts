@@ -15,7 +15,8 @@ export default defineConfig({
     },
   }],
   build: { rollupOptions: { input: [
-    'index.html', 'download/index.html', ...guides.map(path => path + 'index.html'),
+    'index.html', 'download/index.html', 'support-us/index.html',
+    ...guides.map(path => path + 'index.html'),
   ] } },
   base: '/',
 });

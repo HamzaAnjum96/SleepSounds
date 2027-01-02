@@ -98,8 +98,12 @@ and their metadata in sync with changes to the library and features.
   include `start=paused`. Add each guide to `guide/paths.json` for Vite and offline
   caching, then link it in the guide, sitemap, player introduction and plain-text index. Check the guide against the sound library with
   `npx vitest run tests/discovery.test.ts`.
+- **`support-us/index.html`** gives each affiliate its own section with a name,
+  a type, a short summary and one link. To add an affiliate, copy the ZedX Apps
+  section and add the new name to “On this page”. Keep `rel="sponsored"` on the
+  link. Don’t load an affiliate’s images, scripts or widgets.
 - **`public/robots.txt` and `public/sitemap.xml`** allow public crawling
-  and list the canonical player, guides, download and legal pages.
+  and list the canonical player, guides, download, support and legal pages.
 - **`public/llms.txt`** — a plain-text summary for AI agents (per the llms.txt
   convention): what the app is, the feature list, key facts, doc links.
 - **`README.md`** — the feature list and the sound count.

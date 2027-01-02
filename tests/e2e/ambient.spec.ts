@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 test.use({ reducedMotion: 'reduce' });
 type Traced = Window & {
   nodes: Record<string, AudioWorkletNode[]>;
+  initial: Record<string, Record<string, number>>;
   __driftMasterPeak?: () => number;
   jobs: string[];
 };
@@ -14,10 +15,12 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem('drift-cookie-ack', '1');
     const trace = window as Traced;
     trace.nodes = {};
+    trace.initial = {};
     trace.jobs = [];
     window.AudioWorkletNode = class extends AudioWorkletNode {
       constructor(ctx: BaseAudioContext, id: string, options?: AudioWorkletNodeOptions) {
         super(ctx, id, options);
+        trace.initial[id] = options?.parameterData ?? {};
         (trace.nodes[id] ??= []).push(this);
       }
     };
@@ -73,12 +76,15 @@ test('one live ocean voice follows edits, resumes with them and returns to scene
 });
 
 for (const { id, preset, keys, values } of [
+  { id: 'stream', preset: 'Rushing Creek', keys: ['flow', 'sparkle', 'depth'], values: [85, 60, 65] },
+  { id: 'shower', preset: 'Gentle', keys: ['pressure', 'steam', 'room'], values: [35, 40, 45] },
+  { id: 'underwater', preset: 'Deep Sea', keys: ['depth', 'bubbles', 'current'], values: [90, 55, 70] },
   { id: 'waterfall', preset: 'In the Mist', keys: ['flow', 'spray', 'depth'], values: [38, 82, 27] },
   { id: 'traffic', preset: 'Wet Asphalt', keys: ['density', 'distance', 'tyres'], values: [36, 45, 74] },
   { id: 'leaves', preset: 'Aspen Path', keys: ['breeze', 'flutter', 'crispness'], values: [25, 65, 68] },
   { id: 'dryer', preset: 'Bath Towels', keys: ['speed', 'tumble', 'air'], values: [51, 84, 32] },
   { id: 'vinyl', preset: 'Vintage Console', keys: ['crackle', 'hiss', 'rumble'], values: [62, 18, 90] },
-  { id: 'boat', preset: 'Old Timber', keys: ['water', 'wood', 'rope'], values: [27, 82, 25] },
+  { id: 'boat', preset: 'Old Timber', keys: ['water', 'wood', 'rope'], values: [46, 72, 12] },
   { id: 'pencil', preset: 'Sketchbook', keys: ['pace', 'grain', 'pressure'], values: [37, 84, 65] },
   { id: 'drive', preset: 'Coast Road', keys: ['engine', 'road', 'wind'], values: [27, 41, 88] },
   { id: 'typing', preset: 'Home Office', keys: ['speed', 'taps', 'thud'], values: [62, 32, 86] },
@@ -97,6 +103,12 @@ for (const { id, preset, keys, values } of [
     await expect.poll(() => signal(page)).toBeGreaterThan(.002);
     await card.locator('.card-editor-icon').click();
     const panel = page.locator('#sound-editor-' + id);
+    if (id === 'boat') {
+      await expect.poll(live).toEqual([58, 20, 12]);
+      await panel.getByRole('button', { name: 'Sheltered Cove' }).click();
+      await expect.poll(live).toEqual([39, 0, 0]);
+      await expect.poll(() => signal(page)).toBeGreaterThan(.002);
+    }
     await panel.getByRole('button', { name: preset }).click();
     await expect.poll(live).toEqual(values);
     await panel.locator('.sb-finetune').click();
@@ -115,6 +127,8 @@ for (const { id, preset, keys, values } of [
     await page.reload();
     await page.locator('.mp-play').click();
     await expect.poll(live).toEqual(adjusted);
+    const initial = await page.evaluate(id => (window as Traced).initial[id], id);
+    expect(keys.map(key => Math.round(initial[key] * 100))).toEqual(adjusted);
     expect(await page.evaluate(() => (window as Traced).jobs)).toEqual([]);
   });
 

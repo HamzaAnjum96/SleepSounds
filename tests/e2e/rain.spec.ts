@@ -5,6 +5,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 type Traced = typeof window & {
   __driftMasterPeak?: () => number;
+  initialRain: Record<string, number>;
   rainNodes: AudioWorkletNode[];
   rainMeter: AnalyserNode;
   rainRenders: number;
@@ -42,6 +43,7 @@ test('one live rain generator follows roof and window scenes and fine-tuning off
       constructor(ctx: BaseAudioContext, id: string, options?: AudioWorkletNodeOptions) {
         super(ctx, id, options);
         if (id !== 'rain-gen') return;
+        trace.initialRain = options!.parameterData!;
         trace.rainNodes.push(this);
         // Isolate the rain signal even while Night Train's other layers play.
         trace.rainMeter = ctx.createAnalyser();
@@ -70,6 +72,9 @@ test('one live rain generator follows roof and window scenes and fine-tuning off
   await openOffline(page);
   await page.getByRole('button', { name: 'Play scene Rainfall' }).click();
   await expect.poll(live).toEqual(preset('On a Roof'));
+  // The first drops should hit the roof, even on a cold start.
+  expect(await page.evaluate(() => (window as Traced).initialRain))
+    .toEqual({ ...preset('On a Roof'), running: 0 });
   await page.getByRole('button', { name: 'Play scene Night Train' }).click();
   await expect.poll(live).toEqual(preset('At a Window'));
   await page.locator('[data-sound-id="rain"] .card-editor-icon').click();
@@ -93,7 +98,15 @@ test('one live rain generator follows roof and window scenes and fine-tuning off
   await expect.poll(live).toEqual({ ...preset('In a Tent'), fabric: .49 });
   await editor.getByRole('button', { name: 'Steady', exact: true }).click();
   await expect.poll(live).toEqual(preset('Steady'));
-  await expect(editor.getByRole('slider')).toHaveCount(9);
+  await expect(editor.getByRole('slider')).toHaveCount(10);
+  const glass = editor.getByRole('slider', { name: 'through glass' });
+  await expect(glass).toHaveValue('0');
+  await editor.getByRole('button', { name: 'At a Window' }).click();
+  await expect(glass).toHaveValue('0.76');
+  await glass.press('ArrowRight');
+  await expect.poll(live).toEqual({ ...preset('At a Window'), glass: .77 });
+  await editor.getByRole('button', { name: 'On a Roof' }).click();
+  await expect.poll(live).toEqual(preset('On a Roof'));
   expect(await page.evaluate(() => (window as Traced).rainStops)).toBe(0);
   expect(await page.evaluate(() => (window as Traced).rainRenders)).toBe(0);
 });

@@ -567,7 +567,7 @@ nav button[aria-current]::after {
 .footer-meta a { color: var(--text-primary); }
 .footer-meta a:hover { text-decoration: underline; }
 .footer-sep { opacity: .6; }
-@media (max-width: 600px) {
+@media (max-width: 680px) {
   .app-footer { flex-direction: column; align-items: center; }
   .footer-meta { justify-content: center; column-gap: clamp(5px, 2vw, 10px); }
 }
@@ -584,11 +584,13 @@ nav button[aria-current]::after {
 .footer-rest { font-size: 1.45rem; gap: 6px; }
 .footer-rest svg { width: 22px; margin-top: -4px; }
 .footer-meta .footer-download { color: var(--accent); font-weight: 700; }
-@container (max-width: 27rem) {
+/* Two rows: four links, then Support us centred between the status and version. */
+@container (max-width: 31rem) {
   .footer-meta { display: grid; grid-template-columns: repeat(7, auto); justify-items: center; column-gap: .5em; }
-  .footer-meta .net-badge { grid-row: 2; grid-column: 1 / 4; }
-  .footer-meta .footer-version { grid-row: 2; grid-column: 5 / 8; }
-  .net-badge + .footer-sep, .footer-terms + .footer-sep { display: none; }
+  .footer-meta :is(.net-badge, .footer-support, .footer-version) { grid-area: 2 / 1 / auto / -1; }
+  .footer-meta .net-badge { justify-self: start; }
+  .footer-meta .footer-version { justify-self: end; }
+  :is(.net-badge, .footer-terms, .footer-support) + .footer-sep { display: none; }
 }
 /* The install offer takes the place of the footer wordmark. */
 .install-row + .footer-rest { display: none; }
@@ -657,7 +659,8 @@ nav button[aria-current]::after {
 @container (max-width: 16.5rem) {
   .footer-meta { grid-template-columns: auto auto; column-gap: 1.6em; }
   .footer-meta .footer-sep { display: none; }
-  .footer-meta .net-badge, .footer-meta .footer-version { grid-area: 3 / auto; }
+  .footer-meta .footer-support { grid-row: 3; }
+  .footer-meta :is(.net-badge, .footer-version) { grid-area: 4 / auto; justify-self: center; }
 }
 @container (max-width: 13rem) {
   .footer-meta { display: flex; flex-direction: column; }

@@ -27,8 +27,8 @@ class Impact {
 
 // Round off coincident peaks, keeping the small taps unchanged.
 function cushion(x: number) {
-  const excess = Math.abs(x) - .155;
-  return excess <= 0 ? x : Math.sign(x) * (.155 + excess / (1 + 4 * excess));
+  const excess = Math.abs(x) - .122;
+  return excess <= 0 ? x : Math.sign(x) * (.122 + excess / (1 + 6 * excess));
 }
 
 // A plastic keycap rings at a slightly different pitch on every stroke.
@@ -83,6 +83,7 @@ export class TypingVoice {
   private head = 0;
   private smooth = 0;
   private readonly damp: number;
+  private readonly contactGain: number;
   private gap = 0;
   private release = 0;
   private lift = 0;
@@ -95,18 +96,23 @@ export class TypingVoice {
     this.reflections = new Float32Array(Math.ceil(.0179 * rate));
     this.early = Math.ceil(.0083 * rate);
     this.damp = 1 - Math.exp(-2 * Math.PI * 4100 / rate);
+    // At 32 kHz the narrower top octave costs about half a decibel.
+    // Match the key levels across sample rates without raising the room noise.
+    this.contactGain = 1 + .075 * Math.min(1, Math.max(0, (44100 - rate) / 12100));
     this.desk = new Impact(rate, .002, .021);
-    this.cap = new Impact(rate, .0009, .007);
-    this.tip = new Impact(rate, .00035, .0041);
-    this.edge = new Impact(rate, .00035, .0041);
+    // A fingertip settles on a cushioned switch. The bright edge builds
+    // over several milliseconds and disperses before the key springs back.
+    this.cap = new Impact(rate, .0026, .012);
+    this.tip = new Impact(rate, .0037, .0155);
+    this.edge = new Impact(rate, .0037, .0155);
     this.floor = new NoiseBand(rate, 138, 1.6);
     this.room = new NoiseBand(rate, 540, .55);
     this.frame = new NoiseBand(rate, 198, 5);
     this.shell = new NoiseBand(rate, 461, 11);
     this.plastic = new NoiseBand(rate, 1040, 1.7);
     this.stop = new NoiseBand(rate, 2590, 3.3);
-    this.spring = new NoiseBand(rate, 6110, 1.63);
-    this.brush = new NoiseBand(rate, 8950, 1.66);
+    this.spring = new NoiseBand(rate, 5230, 1.47);
+    this.brush = new NoiseBand(rate, 7980, 1.57);
   }
 
   private contact(force: number, taps: number, thud: number, up: boolean) {
@@ -115,7 +121,9 @@ export class TypingVoice {
     // A brighter strike excites less of the hollow cap. The release
     // mostly excites the switch and barely disturbs the desk.
     const edge = random();
-    const tick = tap * (up ? .8 + .32 * edge : .28 + .91 * edge);
+    // Let the top end recede first at the quiet end of Key taps.
+    const brightness = 1 - .25 * (1 - taps) ** 3;
+    const tick = tap * brightness * (up ? .8 + .32 * edge : .54 + .38 * edge);
     this.tip.strike(tick);
     this.edge.strike(tick * pan);
     this.cap.strike(tap * (.73 + .7 * random() - .51 * edge));
@@ -138,9 +146,11 @@ export class TypingVoice {
     const pause = space ? .084 + .37 * random() ** 2 : 0;
     this.gap = rate * (span + pause);
     this.release = rate * Math.min(span * .82, .033 + .047 * random());
-    this.pan = (random() - .5) * (space ? .55 : 1.23);
+    this.pan = (random() - .5) * (space ? .55 : .98);
     this.pitch = (space ? .65 : .73) + .58 * random();
-    const force = (.31 + 1.13 * random() ** 1.36) * (space ? 1.16 : 1);
+    // Keep the space bar only slightly heavier than neighbouring letters.
+    // Narrow the range of forces at the source, leaving the room floor alone.
+    const force = this.contactGain * (.49 + .54 * random() ** 1.22) * (space ? 1.05 : 1);
     this.lift = force * (.075 + .117 * random());
     this.contact(force, taps, thud, false);
   }
@@ -157,10 +167,10 @@ export class TypingVoice {
       const frame = this.frame.sample(2 * random() - 1);
       const shell = this.shell.sample(2 * random() - 1);
       const cap = this.cap.sample() * this.plastic.sample(2 * random() - 1);
-      const tip = .112 * this.stop.sample(2 * random() - 1)
-        + .185 * this.spring.sample(2 * random() - 1) + .215 * this.brush.sample(2 * random() - 1);
+      const tip = .07 * this.stop.sample(2 * random() - 1)
+        + .089 * this.spring.sample(2 * random() - 1) + .086 * this.brush.sample(2 * random() - 1);
       const mid = .0056 * this.floor.sample(2 * random() - 1) + desk * (.026 * frame + .03 * shell)
-        + down + up + .094 * cap + this.tip.sample() * tip;
+        + down + up + .083 * cap + this.tip.sample() * tip;
       const side = .0031 * this.room.sample(2 * random() - 1) + .012 * desk * (.7 * shell - frame)
         + down * this.down.pan + up * this.up.pan + this.edge.sample() * tip;
       // Two soft reflections give the switch a short, diffuse tail.

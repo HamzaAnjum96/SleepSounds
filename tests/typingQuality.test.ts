@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { TypingVoice } from '../src/audio/typing';
+import { SOUND_EDITOR_MODELS } from '../src/components/soundEditorDefs';
 
 const rate = 48000;
 const defaults = [.46, .42, .5] as const;
@@ -97,5 +98,27 @@ it.each([32000, 44100, 48000, 96000])('keeps stereo width and headroom at every 
     expect(mono).toBeGreaterThan(.81);
     expect(mono).toBeLessThan(.98);
     expect(cross / Math.sqrt(l * r)).toBeLessThan(.985);
+  }
+});
+
+it('rounds the loudest taps in every preset without filling the pauses with noise', () => {
+  for (const preset of SOUND_EDITOR_MODELS.typing.variants!) {
+    const values = { speed: defaults[0], taps: defaults[1], thud: defaults[2], ...preset.values };
+    const { left, right } = render([values.speed, values.taps, values.thud]);
+    // Five milliseconds catches the front of a key press. Compare with
+    // the middle of the same take so lowering the fader alone cannot pass.
+    const size = rate / 200;
+    const power: number[] = [];
+    for (let i = 0; i < left.length; i += size) {
+      let energy = 0;
+      for (let j = i; j < i + size; j++) energy += left[j] ** 2 + right[j] ** 2;
+      power.push(energy / (2 * size));
+    }
+    power.sort((a, b) => a - b);
+    const crest = 10 * Math.log10(power[power.length - 1] / power[power.length / 2]);
+    const quiet = 10 * Math.log10(power[Math.floor(.05 * power.length)]);
+    expect(crest, preset.name).toBeLessThan(20);
+    expect(crest, preset.name).toBeGreaterThan(10);
+    expect(quiet, preset.name).toBeLessThan(-39);
   }
 });

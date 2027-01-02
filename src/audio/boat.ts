@@ -1,7 +1,6 @@
 import { Filter, NoiseBand } from './voiceFilters';
 
-// A slip excites a short, damped vibration. The impulse response starts
-// on a sine zero crossing, so even a hard pull has a rounded onset.
+// A little air caught under the hull rings briefly as the water recedes.
 class Mode {
   private a = 0;
   private b = 0;
@@ -25,114 +24,138 @@ class Mode {
   }
 }
 
-// Timber joints and the line wrapped over a cleat both stick, slip and
-// catch again. A pull speeds up as the hull rolls, then settles back.
-class Creak {
-  private readonly low = new Mode();
-  private readonly high = new Mode();
-  private readonly grain: NoiseBand;
-  private readonly scrape: NoiseBand;
-  private readonly cut: Filter;
-  private readonly attack: number;
-  private readonly decay: number;
-  private fast = 0;
-  private slow = 0;
-  private remaining: number;
-  private duration = 0;
-  private age = 0;
-  private interval = 0;
-  private load = 0;
-  pan = 0;
-
-  constructor(private readonly rate: number, private readonly random: () => number,
-    private readonly rope: boolean) {
-    this.grain = new NoiseBand(rate, rope ? 1110 : 751, 2.7);
-    this.scrape = new NoiseBand(rate, rope ? 2140 : 1830, 2.38);
-    this.cut = new Filter(rate, 'low', 3160, .7);
-    this.attack = Math.exp(-1 / (.001 * rate));
-    this.decay = Math.exp(-1 / ((rope ? .013 : .009) * rate));
-    this.remaining = rate * (rope ? .96 : .12);
-  }
-
-  private slip() {
-    const { random, rate, rope } = this;
-    if (this.age >= this.duration) {
-      const pitch = .8 + .38 * random();
-      this.low.tune(rate, (rope ? 817 : 396) * pitch, rope ? .004 : .006);
-      this.high.tune(rate, (rope ? 1460 : 716) * pitch, rope ? .003 : .0048);
-      this.duration = (rope ? .42 : .78) + random() * (rope ? .85 : 1.1);
-      this.interval = (rope ? .023 : .028) + .019 * random();
-      this.load = .68 + .64 * random();
-      this.pan = (random() < .5 ? -1 : 1) * (.22 + .13 * random());
-      this.age = 0;
-    }
-    const strain = Math.sin(Math.PI * this.age / this.duration);
-    const gap = this.interval * (1.85 - strain) * (.71 + .61 * random());
-    this.age += gap;
-    this.remaining += rate * gap;
-    if (this.age >= this.duration) {
-      this.remaining += rate * (.52 + (rope ? 2.7 : 1.8) * random());
-    }
-    const force = this.load * (.15 + .95 * strain) * (.43 + 1.13 * random());
-    this.fast += force;
-    this.slow += force;
-    return force;
-  }
-
-  sample() {
-    const force = --this.remaining <= 0 ? this.slip() : 0;
-    this.fast *= this.attack;
-    this.slow *= this.decay;
-    const tone = .76 * this.low.sample(force) + .87 * this.high.sample(force);
-    const rub = 1.04 * this.grain.sample(2 * this.random() - 1)
-      + 1.13 * this.scrape.sample(2 * this.random() - 1);
-    return tone + this.cut.sample((this.slow - this.fast) * rub);
-  }
-}
-
-// Short, unequal laps against each side of the boat.
+// Each side of the boat has its own little surges. The hull carries a
+// low wash even in the gaps. The higher splash rises with each lap.
 class Lap {
   private readonly hollow = new Mode();
-  private next = 0;
-  private readonly wash: NoiseBand;
-  private readonly splash: NoiseBand;
+  private readonly deep: NoiseBand;
+  private readonly body: NoiseBand;
+  private readonly ripple: NoiseBand;
+  private readonly foam: NoiseBand;
   private readonly cut: Filter;
   private readonly rise: number;
   private readonly fall: number;
+  private readonly scatter: number;
+  private readonly settle: number;
+  private froth = 0;
+  private spray = 0;
   private remaining = 0;
+  private next = 0;
   private fast = 0;
   private slow = 0;
 
   constructor(private readonly rate: number, private readonly random: () => number) {
-    this.wash = new NoiseBand(rate, 420, 1.76);
-    this.splash = new NoiseBand(rate, 1480, 1.28);
-    this.cut = new Filter(rate, 'low', 3500, .72);
-    this.rise = Math.exp(-1 / (.045 * rate));
-    this.fall = Math.exp(-1 / (.23 * rate));
+    this.deep = new NoiseBand(rate, 135, 1.2);
+    this.body = new NoiseBand(rate, 338, 1.78);
+    this.ripple = new NoiseBand(rate, 1290, 1.45);
+    this.foam = new NoiseBand(rate, 2860, 1.15);
+    this.cut = new Filter(rate, 'low', 4900, .74);
+    this.rise = Math.exp(-1 / (.09 * rate));
+    this.fall = Math.exp(-1 / (.48 * rate));
+    this.scatter = Math.exp(-1 / (.007 * rate));
+    this.settle = Math.exp(-1 / (.042 * rate));
+    this.remaining = rate * .55 * random();
   }
 
-  sample() {
+  sample(swell: number) {
     if (--this.remaining <= 0) {
-      this.remaining += this.rate * (.16 + .81 * this.random());
-      const strength = .38 + .84 * this.random();
+      this.remaining += this.rate * (.33 + 1.08 * this.random());
+      const strength = .53 + .84 * this.random();
       this.fast += strength;
       this.slow += strength;
     }
     this.fast *= this.rise;
     this.slow *= this.fall;
-    const lift = this.slow - this.fast;
-    // Pockets of air caught under the hull ring for a few milliseconds.
+    const lift = (this.slow - this.fast) * swell;
+    // As a lap breaks, some air pockets leave a small burst of spray.
+    // Let that detail subside much sooner than the weight of the wave.
+    this.froth *= this.scatter;
+    this.spray *= this.settle;
     let bubble = 0;
     if (--this.next <= 0) {
-      const hz = 286 + 1530 * this.random() ** 2;
-      this.hollow.tune(this.rate, hz, 2.84 / hz);
-      this.next += this.rate * (.008 + .026 * this.random());
-      bubble = (.27 + 1.93 * lift) * (.53 + this.random());
+      const hz = 366 + 1270 * this.random() ** 2;
+      this.hollow.tune(this.rate, hz, 2.18 / hz);
+      this.next += this.rate * (.009 + .036 * this.random());
+      const size = this.random();
+      bubble = (.07 + .89 * lift) * (.28 + 1.19 * size);
+      if (size > .7) {
+        const burst = lift * (size - .7) * 4;
+        this.froth += burst;
+        this.spray += burst;
+      }
     }
-    const water = this.hollow.sample(bubble)
-      + this.wash.sample(2 * this.random() - 1) * (.16 + .22 * lift)
-      + this.splash.sample(2 * this.random() - 1) * (.11 + .38 * lift);
+    const spray = this.spray - this.froth;
+    const water = this.deep.sample(2 * this.random() - 1) * (.183 + .06 * lift)
+      + this.body.sample(2 * this.random() - 1) * (.164 + .115 * lift)
+      + this.ripple.sample(2 * this.random() - 1) * (.107 + .131 * lift + .116 * spray)
+      + this.foam.sample(2 * this.random() - 1) * (.113 + .245 * lift + .249 * spray)
+      + this.hollow.sample(bubble);
     return this.cut.sample(water);
+  }
+}
+
+// A board flexing and a line tightening never compete. The slider levels
+// divide one irregular clock between them, with long quiet gaps at anchor.
+// The random stream is separate so editing either detail leaves the water
+// unchanged, even after all of the active pulls have died away.
+class Rigging {
+  private readonly board: NoiseBand;
+  private readonly line: NoiseBand;
+  private readonly grain: NoiseBand;
+  private readonly cut: Filter;
+  private readonly release: number;
+  private state: number;
+  private wait: number;
+  private rope = false;
+  private length = 0;
+  private left = 0;
+  private slip = 0;
+  private rub = 0;
+  pan = 0;
+
+  constructor(private readonly rate: number, seed: number) {
+    this.state = Math.floor(seed * 4294967296);
+    this.wait = .44 + .38 * this.random();
+    this.board = new NoiseBand(rate, 326, 6.7);
+    this.line = new NoiseBand(rate, 694, 4.6);
+    this.grain = new NoiseBand(rate, 990, 1.7);
+    this.cut = new Filter(rate, 'low', 1720, .69);
+    this.release = Math.exp(-1 / (.028 * rate));
+  }
+
+  private random() {
+    this.state = (Math.imul(this.state, 1664525) + 1013904223) >>> 0;
+    return this.state / 4294967296;
+  }
+
+  sample(wood: number, rope: number) {
+    if (!this.left) {
+      const pace = .14 * wood + .10 * rope;
+      this.wait -= Math.min(.16, pace) / this.rate;
+      if (this.wait > 0) return 0;
+      this.rope = this.random() * pace < .10 * rope;
+      this.wait = .65 + .8 * this.random();
+      this.length = this.left = Math.ceil(this.rate *
+        (this.rope ? .36 + .41 * this.random() : .66 + .70 * this.random()));
+      this.pan = .48 * this.random() - .24;
+      this.rub = this.slip = 0;
+    }
+
+    // A pull gathers and releases gradually. Short, overlapping catches
+    // excite the material with friction rather than a train of hard taps.
+    const t = this.left-- / this.length;
+    const tension = 4 * t * (1 - t);
+    if (--this.slip <= 0) {
+      this.slip += this.rate * (.032 + .049 * this.random()) * (1.3 - .58 * tension);
+      this.rub = .35 + .58 * this.random();
+    }
+    this.rub *= this.release;
+    const material = this.rope ? this.line : this.board;
+    const tone = material.sample(2 * this.random() - 1);
+    const friction = this.grain.sample(2 * this.random() - 1);
+    const texture = this.cut.sample(tone + friction * (this.rope ? .83 : .42));
+    const level = this.rope ? .53 * rope : .73 * wood;
+    return level * tension * tension * (.35 + this.rub) * texture;
   }
 }
 
@@ -144,8 +167,7 @@ function limit(x: number) {
 export class BoatVoice {
   private readonly port: Lap;
   private readonly starboard: Lap;
-  private readonly timber: Creak;
-  private readonly line: Creak;
+  private readonly rigging: Rigging;
   private readonly ease: number;
   private wash = 0;
   private wood = 0;
@@ -154,24 +176,25 @@ export class BoatVoice {
   constructor(rate: number, random: () => number) {
     this.port = new Lap(rate, random);
     this.starboard = new Lap(rate, random);
-    this.timber = new Creak(rate, random, false);
-    this.line = new Creak(rate, random, true);
+    this.rigging = new Rigging(rate, random());
     this.ease = 1 - Math.exp(-1 / (.047 * rate));
   }
 
   render(left: Float32Array, right: Float32Array, water: number, wood: number, rope: number) {
-    const washGain = .42 + .53 * water;
-    const woodGain = 1.22 + 2.91 * wood;
-    const ropeGain = .72 + 2.37 * rope;
+    // Hull wash changes the strength of the laps as well as their level.
+    // The underlying water keeps moving at the lowest setting.
+    const washGain = .64 + .73 * water;
     for (let i = 0; i < left.length; i++) {
       this.wash += this.ease * (washGain - this.wash);
-      this.wood += this.ease * (woodGain - this.wood);
-      this.rope += this.ease * (ropeGain - this.rope);
-      const a = this.port.sample(), b = this.starboard.sample();
-      const hull = this.wood * this.timber.sample();
-      const line = this.rope * this.line.sample();
-      const mid = this.wash * (a + b) + hull + line;
-      const side = .39 * this.wash * (a - b) + this.timber.pan * hull + this.line.pan * line;
+      this.wood += this.ease * (wood - this.wood);
+      this.rope += this.ease * (rope - this.rope);
+      if (!wood && this.wood < 1e-7) this.wood = 0;
+      if (!rope && this.rope < 1e-7) this.rope = 0;
+      const swell = .24 + .716 * this.wash;
+      const a = this.port.sample(swell), b = this.starboard.sample(swell);
+      const flex = this.rigging.sample(this.wood, this.rope);
+      const mid = this.wash * (a + b) + flex;
+      const side = .39 * this.wash * (a - b) + this.rigging.pan * flex;
       left[i] = limit(.064 * (mid + side));
       right[i] = limit(.064 * (mid - side));
     }
