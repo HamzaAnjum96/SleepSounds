@@ -54,10 +54,12 @@ export class AirplaneVoice {
   private readonly smooth: number;
   private readonly seat: number;
   private readonly head: number;
+  private readonly deep: number;
   private remaining = 0;
   private altitude = -1;
   private bassMid = 0;
   private bassSide = 0;
+  private deepMid = 0;
   private lowMid = 0;
   private lowSide = 0;
   private nearTurn = 0;
@@ -85,7 +87,8 @@ export class AirplaneVoice {
     this.far = new Drift(6, 12, random);
     this.smooth = 1 - Math.exp(-1 / (.025 * rate));
     this.seat = 1 - Math.exp(-2 * Math.PI * 140 / rate);
-    this.head = 1 - Math.exp(-2 * Math.PI * 800 / rate);
+    this.head = 1 - Math.exp(-2 * Math.PI * 450 / rate);
+    this.deep = 1 - Math.exp(-2 * Math.PI * 75 / rate);
     this.nearTurn = random();
     this.farTurn = random();
   }
@@ -102,27 +105,27 @@ export class AirplaneVoice {
     const lurch = this.lurch.advance(dt), jolt = this.jolt.advance(dt);
     const force = turbulence * patch * lurch * (.35 + 1.3 * lurch * jolt);
     const rough = force / (1 + .7 * force);
-    const top = 360 * (.72 + .56 * high) * (1 + .08 * flow);
+    const top = 255 * (.72 + .56 * high) * (1 + .08 * flow);
     this.roarMid.tune(top);
     this.roarSide.tune(top);
-    this.hushMid.tune(2300 + 1100 * high);
-    this.hushSide.tune(2500 + 1200 * high);
+    this.hushMid.tune(1050 + 650 * high);
+    this.hushSide.tune(1150 + 750 * high);
     targets[0] = (.86 + .28 * high) * (1 + .1 * sky + .08 * flow + .6 * rough);
     targets[1] = .1 + .52 * cabin ** 1.6;
-    targets[2] = .2 * (1 + .3 * sky + 5.5 * rough);
+    targets[2] = .1 * (1 + .3 * sky + 10 * rough);
     targets[3] = .5 * rough * rough * this.rattle.advance(dt);
     // Two engines never hold quite the same speed. They slide in and out of
     // step every few seconds, and the drone swells and eases with them.
-    const engine = (.16 + 1.4 * high ** 1.8) * (1.1 - .35 * cabin);
+    const engine = (.16 + 1.25 * high ** 1.8) * (1.1 - .35 * cabin);
     targets[4] = engine;
     targets[5] = .55 * engine;
-    const hz = 70 + 24 * high;
+    const hz = 64 + 26 * high;
     this.nearStep = (hz + .1 * (this.near.advance(dt) - .5)) / rate;
     this.farStep = (hz + .31 + .1 * (this.far.advance(dt) - .5)) / rate;
   }
 
   render(left: Float32Array, right: Float32Array, altitude: number, cabin: number, turbulence: number) {
-    const { levels, targets, smooth, seat, head, random } = this;
+    const { levels, targets, smooth, seat, head, deep, random } = this;
     for (let i = 0; i < left.length; i++) {
       if (!this.remaining) {
         this.advance(altitude, cabin, turbulence);
@@ -142,20 +145,22 @@ export class AirplaneVoice {
       if (this.farTurn >= 1) this.farTurn -= 1;
 
       // The roar comes from everywhere. Both ears share its lows, and above
-      // those each hears more and more of its own.
+      // those each hears more and more of its own. Its very lowest notes are
+      // held back, because a cabin is too small for them to build up.
       const roarMid = this.roarMid.sample(x), roarSide = this.roarSide.sample(w);
+      this.deepMid += deep * (roarMid - this.deepMid);
       this.lowMid += head * (roarMid - this.lowMid);
       this.lowSide += head * (roarSide - this.lowSide);
       const hushMid = this.hushMid.sample(y), hushSide = this.hushSide.sample(z);
       this.bassMid += seat * (hushMid - this.bassMid);
       this.bassSide += seat * (hushSide - this.bassSide);
       const shiver = levels[3] * this.panel.sample(y);
-      const middle = levels[0] * (roarMid - .24 * (roarMid - this.lowMid)) + .7 * shiver + levels[1] * .76 * (hushMid - this.bassMid)
+      const middle = levels[0] * (roarMid - .5 * this.deepMid - .24 * (roarMid - this.lowMid)) + .7 * shiver + levels[1] * .76 * (hushMid - this.bassMid)
         + levels[2] * this.floor.sample(x) + levels[4] * drone(this.nearTurn) + levels[5] * drone(this.farTurn);
       // A loose panel shivers somewhere to the left.
       const sides = .65 * (levels[0] * (roarSide - this.lowSide) + levels[1] * (hushSide - this.bassSide)) + .5 * shiver;
-      left[i] = limit(.115 * (middle + sides));
-      right[i] = limit(.115 * (middle - sides));
+      left[i] = limit(.137 * (middle + sides));
+      right[i] = limit(.137 * (middle - sides));
     }
   }
 }

@@ -71,8 +71,8 @@ it.each([32000, 44100, 48000, 96000])('holds its course across buffer sizes and 
 it('is a low roar with quiet air on top, not a hiss', () => {
   const { mono } = render(20, [.5, .6, .3]);
   const total = power(mono);
-  expect(power(filtered(mono, 'low', 500)) / total).toBeGreaterThan(.7);
-  expect(power(filtered(mono, 'high', 4000)) / total).toBeLessThan(.02);
+  expect(power(filtered(mono, 'low', 500)) / total).toBeGreaterThan(.8);
+  expect(power(filtered(mono, 'high', 4000)) / total).toBeLessThan(.008);
 });
 
 // The ears share low notes in a cabin and hear separate things higher up. Two
@@ -85,13 +85,13 @@ it('shares the lows between the ears and opens out above them', () => {
     return band(sides) / band(mono);
   };
   expect(share(30, 120)).toBeLessThan(.03);
-  expect(share(500, 1000)).toBeGreaterThan(.12);
-  expect(share(500, 1000)).toBeLessThan(.5);
+  expect(share(500, 1000)).toBeGreaterThan(.25);
+  expect(share(500, 1000)).toBeLessThan(.8);
   expect(share(2000, 8000)).toBeGreaterThan(.5);
 });
 
 it('swells as two engines slide in and out of step, without ever cutting out', () => {
-  const engine = swell(render(40, [1, 0, 0]).mono, 94).sort((a, b) => a - b);
+  const engine = swell(render(40, [1, 0, 0]).mono, 90).sort((a, b) => a - b);
   const low = engine[Math.floor(.1 * engine.length)], high = engine[Math.floor(.9 * engine.length)];
   expect(high).toBeGreaterThan(1.7 * low);
   expect(high).toBeLessThan(8 * low);
@@ -99,7 +99,7 @@ it('swells as two engines slide in and out of step, without ever cutting out', (
 
 it('climbs with Altitude, hushes with Cabin hush, and lurches with Turbulence', () => {
   const engine = (sliders: Sliders, hz: number) => swell(render(20, sliders).mono, hz).reduce((sum, x) => sum + x, 0);
-  expect(engine([1, .6, 0], 94)).toBeGreaterThan(2 * engine([0, .6, 0], 70));
+  expect(engine([1, .6, 0], 90)).toBeGreaterThan(2 * engine([0, .6, 0], 64));
 
   const quiet = render(20, [.5, 0, 0]).mono, hushed = render(20, [.5, 1, 0]).mono;
   expect(power(filtered(hushed, 'high', 1500))).toBeGreaterThan(6 * power(filtered(quiet, 'high', 1500)));
