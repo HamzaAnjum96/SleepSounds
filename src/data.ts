@@ -153,7 +153,7 @@ export const SOUND_LIBRARY: Sound[] = [
   workletSound('white-noise', 'White Noise', 'Noise', noiseModule, 'white-noise'),
   workletSound('pink-noise', 'Pink Noise', 'Noise', noiseModule, 'pink-noise'),
   workletSound('brown-noise', 'Brown Noise', 'Noise', noiseModule, 'brown-noise'),
-  wavSound('train',         'Train',         'Urban'),
+  workletSound('train',     'Train',         'Urban',    ambientModule,            'train'),
   wavSound('airplane',      'Airplane',      'Urban'),
   wavSound('heartbeat',     'Heartbeat',     'Cozy'),
   wavSound('purr',          'Cat Purr',      'Wildlife'),

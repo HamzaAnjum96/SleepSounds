@@ -10,6 +10,7 @@ import { ShowerVoice } from './shower';
 import { StreamVoice } from './stream';
 import { ThunderVoice } from './thunder';
 import { TrafficVoice } from './traffic';
+import { TrainVoice } from './train';
 import { TypingVoice } from './typing';
 import { UnderwaterVoice } from './underwater';
 import { VinylVoice } from './vinyl';
@@ -35,6 +36,7 @@ export const ambient = {
   pencil: { Voice: PencilVoice, keys: ['pace', 'grain', 'pressure'], defaults: [.45, .5, .4] },
   forest: { Voice: ForestVoice, keys: ['leaves', 'twigs', 'breeze'], defaults: [.52, .12, .34] },
   thunder: { Voice: ThunderVoice, keys: ['stormIntensity', 'rumble', 'distance'], defaults: [.18, .6, .72] },
+  train: { Voice: TrainVoice, keys: ['speed', 'rumble', 'clatter'], defaults: [.5, .5, .35] },
   clock: { Voice: ClockVoice, keys: ['pace', 'contrast', 'brightness'], defaults: [.5, .5, .5] },
 } as const;
 export type AmbientId = keyof typeof ambient;

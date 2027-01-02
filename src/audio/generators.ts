@@ -257,134 +257,6 @@ function genBirdsong(params?: Record<string, number>): string {
   return gen(mix, 0.93);  // +1.5x headroom (default volume lowered to match)
 }
 
-function genTrain(params?: Record<string, number>): string {
-  const { speed = 0.5, rumble: rumbleParam = 0.5, clatter = 0.35 } = params ?? {};
-  // A train carriage carries two time structures at once: a continuous,
-  // speed-dependent floor (body boom, rolling band, rail mid, wheel top,
-  // traction at low speed, aero hiss at high), and an event layer of joint
-  // clacks that arrive in axle pairs at rail-length intervals — never as a
-  // metronome of single clicks.
-
-  // ── Continuous floor ──────────────────────────────────────────────
-  // Body / bogie boom: the deep underfloor weight (sub-220 Hz).
-  const body = brownNoise();
-  hp1(body, 26);
-  lp1(body, 90 + rumbleParam * 130);
-  const sway = smoothRandomLfo(0.8, 1.15, 1.2, 4.5);
-
-  // Rolling noise: the broadband wheel-on-rail band, with roughness
-  // micro-flutter so it never reads as static hiss.
-  const rolling = pinkNoise();
-  hp1(rolling, 240);
-  lp1(rolling, 620 + speed * 780);
-  lp1(rolling, 2000); // second pole: the band must never read as open hiss
-  const roughness = smoothRandomLfo(0.72, 1.28, 0.08, 0.3);
-
-  // Rail-dominant middle band (~1 kHz). (The old wheel-top and aero hiss
-  // sources are deliberately gone — see the floor mix below.)
-  const railMid = whiteNoise();
-  bp2(railMid, 850 + speed * 350, 1.6);
-
-  // Traction / auxiliaries: motors, compressors, fans. Dominant at low
-  // speed, receding as rolling noise takes over.
-  const traction = pinkNoise();
-  hp1(traction, 85);
-  lp1(traction, 520);
-  const humF = lockFreq(46 + speed * 28);
-
-  // ── Event layer: joints under both bogies ─────────────────────────
-  // [0.0.39] A coach rides on TWO bogies (two axles each, ~2.6 m apart) whose
-  // centres sit ~15.7 m apart under a ~20 m body, on ~19 m rails. Each joint
-  // therefore fires four clacks — leading pair, then the trailing pair — and
-  // because the bogie spacing is close to the rail length, the trailing pair
-  // of one joint lands just before the leading pair of the next: the classic
-  // "da-da … da-da ……" gallop. The old render fired a single pair per joint,
-  // which is the rhythm of a two-axle freight wagon, not a passenger coach.
-  // Per-clack strength is scaled ×0.72 so doubling the events keeps the
-  // clack-band energy at its old level (see docs/research/tail-sounds-…md).
-  const mps = (40 + speed * 180) / 3.6;     // 40–220 km/h
-  const jointGapS = 19 / mps;               // ~19 m rail lengths
-  const axleGapS = 2.6 / mps;               // bogie axle spacing
-  const bogieGapS = 15.7 / mps;             // bogie-centre spacing
-  const clacks = new Float32Array(N);
-  const thumps = new Float32Array(N);
-  let jPos = SR * rand(0.2, 1.0);
-  while (jPos < N) {
-    // Some joints are welded out, so the rhythm breathes instead of ticking.
-    if (chance(0.85)) {
-      const strength = rand(0.5, 1.0) * (0.45 + clatter * 0.9) * 0.72;
-      for (const bogie of [0, 1] as const) {
-        const bPos = jPos + bogie * bogieGapS * SR * rand(0.99, 1.01);
-        const bogieW = bogie === 0 ? 1 : rand(0.7, 0.95); // trailing bogie a touch softer
-        for (const axle of [0, 1] as const) {
-          const aPos = Math.floor(bPos + axle * axleGapS * SR * rand(0.92, 1.08));
-          const len = Math.floor(SR * rand(0.003, 0.009));
-          const amp = strength * bogieW * rand(0.6, 1.0) * (axle === 0 ? 1 : rand(0.55, 0.85));
-          // [0.0.45] Raised-cosine attack (~1.2 ms): the burst used to start at
-          // full amplitude on its first sample — an instant broadband edge that
-          // reads as a keyboard key, not a wheel. This was the one discrete
-          // event in the library violating the no-clicks rule (an eased onset
-          // on every event); the splatter above the clack's own lowpass is
-          // what made it cut through as "not a train".
-          const atk = Math.max(2, Math.min(Math.floor(SR * 0.0012), Math.floor(len / 3)));
-          for (let i = 0; i < len && aPos + i < N; i++) {
-            const on = i < atk ? 0.5 - 0.5 * Math.cos(Math.PI * (i / atk)) : 1;
-            clacks[aPos + i] += (random() * 2 - 1) * amp * on * Math.exp(-9 * (i / len));
-          }
-          // The heavier hits put a soft thump into the floor as well. (Chance
-          // halved from the pair-per-joint days: twice the clacks, same thumps.)
-          if (chance(0.28)) {
-            const thLen = Math.floor(SR * rand(0.05, 0.09));
-            const f0 = rand(46, 64);
-            let ph = 0;
-            for (let i = 0; i < thLen && aPos + i < N; i++) {
-              ph += (2 * Math.PI * f0) / SR;
-              thumps[aPos + i] += Math.sin(ph) * Math.exp(-5.5 * (i / thLen)) * amp * 0.5;
-            }
-          }
-        }
-      }
-    }
-    jPos += jointGapS * SR * rand(0.85, 1.15);
-  }
-  hp1(clacks, 1100);
-  lp1(clacks, 2400 + clatter * 3800);
-  lp1(thumps, 160);
-
-  // The floor is rumble-led: the broadband bands sit *under* the body, or the
-  // whole carriage reads as static instead of a rolling machine.
-  const tractionW = 0.12 * (1 - speed * 0.75);
-  // The wheel-top (2.3–5.2 kHz) and aero (1.5–6.4 kHz) hiss layers are GONE:
-  // at sleep volumes they only ever read as static (feedback said so twice —
-  // 9.1.6 halved them, which wasn't enough). A sleeping carriage is rumble,
-  // sway and joint clacks; any residual brightness belongs to the clatter.
-  // What remains of the mid floor rides the sway/roughness so nothing holds
-  // one frozen level.
-  const floor = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    const humPh = (2 * Math.PI * humF * i) / SR;
-    const hum = Math.sin(humPh) * 0.6 + Math.sin(2 * humPh + 0.8) * 0.3;
-    floor[i] =
-      body[i] * (0.38 + rumbleParam * 0.32) * sway[i] +
-      rolling[i] * (0.04 + speed * 0.06) * roughness[i] * (0.55 + 0.45 * sway[i]) +
-      railMid[i] * (0.010 + speed * 0.016) * roughness[i] +
-      (traction[i] * 0.8 + hum * 0.18) * tractionW;
-  }
-  const floorSt = decorrelateMono(floor, 13);
-  const clackSt = decorrelateMono(clacks, 9);
-  const left = new Float32Array(N);
-  const right = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    const thump = thumps[i] * (0.30 + rumbleParam * 0.25);
-    left[i]  = floorSt.left[i]  + clackSt.left[i]  * 0.30 + thump;
-    right[i] = floorSt.right[i] + clackSt.right[i] * 0.30 + thump;
-  }
-  // Encode gain 0.68 → 0.60: the four-clack rhythm lowered the crest factor
-  // (softer stacks, lower raw peak), so peak-normalisation ran up to +2 dB
-  // hot; 0.60 puts every variant back within ~1 dB of its 0.0.38 loudness.
-  return genStereo(left, right, 0.60);
-}
-
 // ── Sound regeneration ────────────────────────────────────────────────────
 
 const generatorMap: Record<string, (params?: Record<string, number>) => string> = {
@@ -398,7 +270,7 @@ const generatorMap: Record<string, (params?: Record<string, number>) => string> 
   'white-noise': params => genNoise('white', params),
   'pink-noise': params => genNoise('pink', params),
   'brown-noise': params => genNoise('brown', params),
-  train: genTrain,
+  train: params => genAmbient('train', params),
   fan: genFan,
   night: genSpace,
   underwater: params => genAmbient('underwater', params),
