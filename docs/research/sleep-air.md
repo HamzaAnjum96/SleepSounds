@@ -24,6 +24,13 @@ more hiss. The exposed air and quieter return change independently.
 | Around the Eaves | 614 Hz | 731 Hz | 6.30 dB | 4.05 dB |
 | Winter Gale | 872 Hz | 894 Hz | 7.21 dB | 4.37 dB |
 
+For Around the Eaves we also checked whether one narrow whistle
+dominates the mix. In 40 seconds at the same seed, the strongest
+band accounted for 24.6% of the signal at the 95th percentile,
+down to 12.3% after the change. With the whistle slider at zero it
+measures 6.7%. This uses 250 ms windows and the loudest of eight
+Q 14 filters from 260 to 400 Hz in 20 Hz steps.
+
 ## White, pink and brown
 
 The targets here are noise spectra. The [independent Tone.js renders](starlight-08-audio.md)

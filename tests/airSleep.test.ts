@@ -92,3 +92,30 @@ it.each(kinds)('%s eases sudden slider changes without restarting the sound', ki
   }
   expect(relativeChange()).toBeGreaterThan(.15);
 });
+
+// Track the strongest narrow resonance at the eaves. A broadband
+// volume reduction alone cannot change its share of the total power.
+it('lets a faint whistle through without a sustained piercing note', () => {
+  const resonance = (whistle: number) => {
+    const voice = create('wind');
+    const bands = [260, 280, 300, 320, 340, 360, 380, 400].map(hz => new Filter(rate, 'band', hz, 14));
+    const l = new Float32Array(rate / 4), r = l.slice();
+    const shares = [];
+    for (let block = 0; block < 160; block++) {
+      voice.render(l, r, .55, whistle, .42);
+      const energy = bands.map(() => 0);
+      let total = 0;
+      for (let i = 0; i < l.length; i++) {
+        const mid = (l[i] + r[i]) * .5;
+        total += mid * mid;
+        for (let j = 0; j < bands.length; j++) energy[j] += bands[j].sample(mid) ** 2;
+      }
+      shares.push(Math.max(...energy) / total);
+    }
+    return shares.sort((a, b) => a - b)[Math.ceil(.95 * shares.length) - 1];
+  };
+  const eaves = resonance(.62);
+  expect(eaves).toBeGreaterThan(1.4 * resonance(0));
+  expect(eaves).toBeLessThan(.16);
+  expect(resonance(1)).toBeLessThan(.29);
+});
