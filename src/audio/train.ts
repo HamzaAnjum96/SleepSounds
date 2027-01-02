@@ -11,7 +11,7 @@ const WHEEL = 2.9; // metres around the rim
 
 // What a wheel sets ringing as it drops into a joint, from the floor up to the
 // fittings: pitch in Hz, seconds to fade, and level.
-const BLOW = [[62, .075, 4], [128, .04, 3.8], [245, .026, 4.8], [470, .015, 5.5], [880, .008, 3.5]] as const;
+const BLOW = [[62, .055, 6], [128, .03, 5.4], [245, .022, 4.8], [470, .015, 4.4], [880, .008, 2.4]] as const;
 // The steady roar beneath it: pitch in Hz, filter Q, and level.
 const ROAR = [[58, .9, 1], [118, .8, .66], [205, .8, .7]] as const;
 
@@ -31,6 +31,8 @@ class Wall {
   private readonly swell: number;
   private readonly settle: number;
   private readonly soak: number;
+  private readonly level: number;
+  private rest = 0;
   private near = 0;
   private far = 0;
   private push = 0;
@@ -46,12 +48,13 @@ class Wall {
     });
     this.panels = new NoiseBand(rate, 290 * shift, .9);
     this.fittings = new NoiseBand(rate, 1050 * shift, .8);
-    // Ease every blow in. A bare impulse would click like a key.
-    this.soften = 1 - Math.exp(-1 / (.00045 * rate));
-    this.muffle = 1 - Math.exp(-1 / (.0016 * rate));
-    this.swell = Math.exp(-1 / (.006 * rate));
+    // Worn rail ends ease the wheel over. A bare impulse would click like a key.
+    this.soften = 1 - Math.exp(-1 / (.0012 * rate));
+    this.muffle = 1 - Math.exp(-1 / (.003 * rate));
+    this.swell = Math.exp(-1 / (.014 * rate));
     this.settle = Math.exp(-1 / (.042 * rate));
     this.soak = 1 - Math.exp(-2 * Math.PI * 1300 / rate);
+    this.level = 1 - Math.exp(-2 * Math.PI * 16 / rate);
   }
 
   strike(near: number, far: number) {
@@ -77,7 +80,9 @@ class Wall {
     for (let i = 0; i < BLOW.length; i++) {
       sum += (BLOW[i][0] < 200 ? deep : 1) * BLOW[i][2] * this.modes[i].sample(this.push);
     }
-    return sum;
+    // Every blow pushes the floor the same way. Let it spring back to level.
+    this.rest += this.level * (sum - this.rest);
+    return sum - this.rest;
   }
 }
 
@@ -86,8 +91,9 @@ export class TrainVoice {
   private readonly right: Wall;
   private readonly roar: NoiseBand[];
   private readonly air: NoiseBand;
-  private readonly levels = new Float64Array(ROAR.length + 1);
-  private readonly targets = new Float64Array(ROAR.length + 1);
+  // The roar, its width, the depth of the floor and the looseness of the fittings.
+  private readonly levels = new Float64Array(ROAR.length + 3);
+  private readonly targets = new Float64Array(ROAR.length + 3);
   private readonly sway: Drift;
   private readonly track: Drift;
   private readonly grit: Drift;
@@ -102,8 +108,6 @@ export class TrainVoice {
   private remaining = 0;
   private speed = -1;
   private force = 0;
-  private loose = 0;
-  private deep = 1;
   private cut = 0;
   private centre = 0;
   private wide = 0;
@@ -130,7 +134,7 @@ export class TrainVoice {
     while (joints.length < 4) {
       after = (joints.length ? joints[joints.length - 1][0] : after) + RAIL * (.96 + .08 * random());
       // About one joint in seven has been welded smooth.
-      joints.push([after, random() < .15 ? 0 : .6 + .4 * random(), random() - .5]);
+      joints.push([after, random() < .15 ? 0 : .8 + .12 * random(), random() - .5]);
     }
   }
 
@@ -147,23 +151,23 @@ export class TrainVoice {
     // No wheel is perfectly round. Two of them drift in and out of step.
     const turn = 2 * Math.PI * this.travelled / WHEEL;
     const round = 1 + .09 * (Math.sin(turn) + Math.sin(1.013 * turn));
-    this.deep = .25 + 1.5 * rumble;
-    targets[0] = ROAR[0][2] * this.deep * sway;
-    targets[1] = ROAR[1][2] * (.4 + .6 * this.deep) * sway * round;
-    targets[2] = ROAR[2][2] * (.65 + .7 * fast) * track * round;
+    const deep = .25 + 1.5 * rumble;
+    targets[0] = ROAR[0][2] * deep * sway;
+    targets[1] = ROAR[1][2] * (.4 + .6 * deep) * sway * round;
+    targets[2] = ROAR[2][2] * (.6 + .88 * fast) * track * round;
     targets[3] = .5 * targets[2];
+    targets[4] = deep;
+    targets[5] = .28 + .7 * clatter;
     this.cut = 1 - Math.exp(-2 * Math.PI * (350 + 1250 * fast + 1300 * clatter) / rate);
     this.humStep = 2 * Math.PI * (46 + 28 * fast) / rate;
     this.humLevel = .12 * (1.1 - .8 * fast);
-    this.force = 2.5 * clatter ** .88 * (.8 + .4 * fast);
-    this.loose = .3 + .9 * clatter;
+    // A loose joint can only drop a wheel so far, so the blows level off.
+    this.force = 2.5 * clatter / (.75 + clatter);
     // With everything up at once, step back a little to keep clear of the limiter.
     const ease = 1 - .28 * (fast * rumble) ** 2 * clatter;
     for (let b = 0; b < targets.length; b++) targets[b] *= ease;
     this.humLevel *= ease;
     this.force *= ease;
-    this.loose *= ease;
-    this.deep *= ease;
   }
 
   /** An axle has reached a joint. Strike it, then find whichever comes next. */
@@ -173,13 +177,14 @@ export class TrainVoice {
       const [at, strength, side] = joints[passed[axle]];
       if (at + AXLES[axle] > travelled) continue;
       passed[axle]++;
-      const force = this.force * strength * (.75 + .4 * random()) * (axle & 1 ? .75 : 1);
+      const force = this.force * strength * (.92 + .1 * random()) * (axle & 1 ? .9 : 1);
       if (axle < 2) {
         this.left.strike(force * (1 - .5 * side), 0);
         this.right.strike(force * (1 + .5 * side), 0);
       } else {
-        this.left.strike(0, .5 * force * (1 + .3 * side));
-        this.right.strike(0, .5 * force * (1 - .3 * side));
+        // These lead into the next pair beneath you, so the swell comes in two steps.
+        this.left.strike(0, .68 * force * (1 + .3 * side));
+        this.right.strike(0, .68 * force * (1 - .3 * side));
       }
     }
     // Forget any joint the whole coach has cleared, and lay another ahead.
@@ -211,15 +216,15 @@ export class TrainVoice {
         levels[b] += smooth * (targets[b] - levels[b]);
         sum += levels[b] * roar[b].sample(noise);
       }
-      levels[3] += smooth * (targets[3] - levels[3]);
+      for (let b = roar.length; b < levels.length; b++) levels[b] += smooth * (targets[b] - levels[b]);
       // Low notes stay in the centre. Higher ones fill the carriage.
       this.centre += this.cut * (sum - this.centre);
       this.wide += this.cut * (levels[3] * air.sample(other) - this.wide);
       this.hum += this.humStep;
       if (this.hum > 2 * Math.PI) this.hum -= 2 * Math.PI;
       const middle = this.centre + this.humLevel * (Math.sin(this.hum) + .5 * Math.sin(2 * this.hum + .8));
-      left[i] = limit(.046 * (middle + this.wide + this.left.sample(noise, this.loose, this.deep)));
-      right[i] = limit(.046 * (middle - this.wide + this.right.sample(other, this.loose, this.deep)));
+      left[i] = limit(.0488 * (middle + this.wide + this.left.sample(noise, levels[5], levels[4])));
+      right[i] = limit(.0488 * (middle - this.wide + this.right.sample(other, levels[5], levels[4])));
     }
   }
 }

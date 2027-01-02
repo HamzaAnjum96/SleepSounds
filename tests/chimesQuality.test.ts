@@ -127,11 +127,36 @@ it('keeps real silence between the notes, with nothing hissing underneath', () =
 });
 
 it('dances in a stronger breeze, in flurries rather than an even beat', () => {
-  const calm = strikes(render(120, [.2, .35, .55])), lively = strikes(render(120, [.75, .62, .42]));
-  expect(lively.length).toBeGreaterThan(2.5 * calm.length);
+  const calm = strikes(render(120, [.2, .35, .55]));
+  const lively = [1, 2, 3, 4].map(seed => strikes(render(90, [.75, .62, .42], seed)));
+  expect(middle(lively.map(times => times.length)) / 90).toBeGreaterThan(2.5 * calm.length / 120);
   expect(calm.length).toBeGreaterThan(8);
-  const gaps = lively.slice(1).map((t, i) => t - lively[i]).sort((a, b) => a - b);
-  expect(gaps[Math.floor(.9 * gaps.length)]).toBeGreaterThan(5 * gaps[Math.floor(.2 * gaps.length)]);
+  // One long gust can fill a minute, so judge the unevenness over several breezes.
+  expect(middle(lively.map(times => {
+    const gaps = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b);
+    return gaps[Math.floor(.9 * gaps.length)] / gaps[Math.floor(.2 * gaps.length)];
+  }))).toBeGreaterThan(5);
+});
+
+// In 0.29 the hardest of these stood 9 dB above the average, louder than any gust.
+it('breaks a silence with a light note', () => {
+  for (const seed of [3, 5]) {
+    const signal = render(160, [.42, .45, .5], seed), at = strikes(signal);
+    const loud = at.map(t => power(signal.subarray(Math.round(t * rate), Math.round((t + .05) * rate))));
+    const first = loud.filter((_, i) => i && at[i] - at[i - 1] > 3);
+    expect(first.length).toBeGreaterThan(5);
+    expect(10 * Math.log10(Math.max(...first) / power(signal))).toBeLessThan(7);
+  }
+});
+
+// In 0.29 the calmest preset hit 1 dB harder than the default.
+it('lands its notes more softly on a still evening than on a breeze', () => {
+  const loudest = (sliders: Sliders) => [1, 2, 3, 4, 5].reduce((sum, seed) => {
+    const signal = render(50, sliders, seed * 7919), size = rate / 50;
+    const level = Array.from({ length: signal.length / size }, (_, i) => power(signal.subarray(i * size, (i + 1) * size)));
+    return sum + 2 * Math.log10(level.reduce((max, x) => Math.max(max, x), 0));
+  }, 0);
+  expect(loudest([.2, .35, .55])).toBeLessThan(loudest([.42, .45, .5]) - 1);
 });
 
 it('brightens with Brightness and lingers with Ring', () => {

@@ -4,8 +4,8 @@ import { Filter } from '../src/audio/voiceFilters';
 
 type Sliders = [altitude: number, cabin: number, turbulence: number];
 
-function createVoice(rate: number) {
-  let state = 32;
+function createVoice(rate: number, seed = 32) {
+  let state = seed;
   return new AirplaneVoice(rate, () => {
     state = (Math.imul(1664525, state) + 1013904223) >>> 0;
     return state / 4294967296;
@@ -13,9 +13,9 @@ function createVoice(rate: number) {
 }
 
 const rate = 32000;
-function render(seconds: number, sliders: Sliders) {
+function render(seconds: number, sliders: Sliders, seed?: number) {
   const left = new Float32Array(rate * seconds), right = left.slice();
-  createVoice(rate).render(left, right, ...sliders);
+  createVoice(rate, seed).render(left, right, ...sliders);
   return { left, right, mono: left.map((x, i) => (x + right[i]) / 2) };
 }
 
@@ -114,4 +114,9 @@ it('climbs with Altitude, hushes with Cabin hush, and lurches with Turbulence', 
   const smooth = render(60, [.5, .6, 0]).mono, rough = render(60, [.5, .6, 1]).mono;
   expect(spread(smooth, .5)).toBeLessThan(2.5);
   expect(spread(rough, .5)).toBeGreaterThan(1.8 * spread(smooth, .5));
+});
+
+// In 0.29 the level in a stretch of chop wandered by more than 4 dB, in short gusts.
+it.each([32, 7, 83261])('rides over rough air without a jolt (seed %i)', seed => {
+  expect(spread(render(60, [.5, .55, .75], seed).mono, .2)).toBeLessThan(3.6);
 });

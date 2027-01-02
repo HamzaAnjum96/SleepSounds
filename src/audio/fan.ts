@@ -52,6 +52,8 @@ export class FanVoice {
   private bass = 0;
   private soft = 0;
   private air = 0;
+  private mellow = 0;
+  private tone = 0;
   // Air, flutter, weight, casing, blade drone and motor hum.
   private readonly levels = new Float64Array(6);
   private readonly targets = new Float64Array(6);
@@ -97,6 +99,8 @@ export class FanVoice {
     this.cut = pole(((165 + 560 * fast + 170 * airflow) * (1.12 - .45 * size) + 330 * small) * (1 + .09 * eddy + .07 * breath));
     // Across a room the top of the rush is soft. Any brighter and it hisses.
     this.soft = pole(1500 + 1700 * fast + 1000 * airflow);
+    // Loud and fast, the blades' overtones would rub against the motor's.
+    this.mellow = pole(1200 - 920 * hum * fast);
     this.floor = pole(45 + 330 * small);
     this.lift = Math.sqrt(3 * (2 - this.cut) / this.cut);
     // Turn up a big machine and you would stand further back from it.
@@ -129,9 +133,10 @@ export class FanVoice {
       this.bass += this.floor * (this.low - this.bass);
       const casing = levels[3] * (this.cage.sample(gust) + .5 * this.grille.sample(gust));
       this.air += this.soft * (levels[0] * (this.low - this.bass) + casing - this.air);
+      const tone = levels[4] * read(this.drone, this.shaft) + levels[5] * read(this.motor, this.mains);
+      this.tone += this.mellow * (tone - this.tone);
       // A fan is a small thing in one place. Spreading it out thinned its hush.
-      left[i] = right[i] = limit(.195 * (this.air + levels[2] * this.weight.sample(gust)
-        + levels[4] * read(this.drone, this.shaft) + levels[5] * read(this.motor, this.mains)));
+      left[i] = right[i] = limit(.195 * (this.air + levels[2] * this.weight.sample(gust) + this.tone));
     }
   }
 }

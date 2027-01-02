@@ -199,20 +199,33 @@ class Valley {
   }
 }
 
-// Now and then many stretches land together and a surge towers over the rest.
-// Real storms do that, but here it could wake someone. Listen a quarter of a
-// second ahead and ease the strongest ones back before they are heard.
+// Power below which a roll is too faint to startle anyone.
+const FAINT = 1e-5;
+
+// Now and then many stretches land together and a surge towers over the rest,
+// or leaps out of a lull. Real storms do both, but here they could wake someone.
+// Listen a quarter of a second ahead, ease the strongest surges back before they
+// are heard, and let the storm climb no faster than 6 dB in a tenth of a second.
 class Ease {
   private readonly mids: Float32Array;
   private readonly sides: Float32Array;
   private readonly follow: number;
   private readonly glide: number;
   private readonly release: number;
+  private readonly soon: number;
+  private readonly quick: number;
+  private readonly climb: number;
+  private readonly fall: number;
   private at = 0;
   private power = 0;
   private held = 0;
   private target = 1;
   private gain = 1;
+  // The power due in a moment, the level allowed by then, and the gain between.
+  private coming = 0;
+  private allowed = FAINT;
+  private brake = 1;
+  private slowed = 1;
   mid = 0;
   side = 0;
 
@@ -222,20 +235,33 @@ class Ease {
     this.follow = 1 - Math.exp(-1 / (.08 * rate));
     this.glide = 1 - Math.exp(-1 / (.05 * rate));
     this.release = Math.exp(-STEP / (1.2 * rate));
+    this.soon = Math.round(.03 * rate);
+    this.quick = 1 - Math.exp(-1 / (.012 * rate));
+    this.climb = 10 ** (6 * STEP / rate);
+    this.fall = 10 ** (-2.5 * STEP / rate);
   }
 
   advance() {
     this.held = Math.max(this.power, this.held * this.release);
     // Above about -27 dB, each extra 3 dB from the storm comes out as 1.
     this.target = (1 + (this.held / .0021) ** 2) ** (-1 / 6);
+    const coming = Math.max(FAINT, this.coming);
+    this.allowed = coming > this.allowed
+      ? Math.min(coming, this.allowed * this.climb)
+      : Math.max(coming, this.allowed * this.fall);
+    this.brake = Math.sqrt(Math.min(1, this.allowed / coming));
   }
 
   sample(mid: number, side: number) {
     const { mids, sides, at } = this;
     this.power += this.follow * (mid * mid + side * side - this.power);
     this.gain += this.glide * (this.target - this.gain);
-    this.mid = this.gain * mids[at];
-    this.side = this.gain * sides[at];
+    const soon = (at + this.soon) % mids.length;
+    this.coming += this.quick * (mids[soon] ** 2 + sides[soon] ** 2 - this.coming);
+    this.slowed += this.quick * (this.brake - this.slowed);
+    const gain = this.gain * this.slowed;
+    this.mid = gain * mids[at];
+    this.side = gain * sides[at];
     mids[at] = mid;
     sides[at] = side;
     this.at = at + 1 === mids.length ? 0 : at + 1;
@@ -261,6 +287,7 @@ export class ThunderVoice {
   private resting = false;
   private next = 0;
   private bass = 0;
+  private away = -1;
   private wet = 0;
   // Seconds of sound left, so that the gaps between strikes cost nothing.
   private tail = 0;
@@ -301,8 +328,10 @@ export class ThunderVoice {
       this.resting = !reply && !this.first;
       this.first = false;
     }
-    this.valley.tune(3.4 + 3.6 * distance, 850 - 540 * distance);
-    this.wet = .14 + .22 * distance;
+    // Glide, because the hills may still be ringing when Distance moves.
+    this.away = this.away < 0 ? distance : this.away + (distance - this.away) * Math.min(1, dt / .4);
+    this.valley.tune(3.4 + 3.6 * this.away, 850 - 540 * this.away);
+    this.wet = .14 + .22 * this.away;
     for (const strike of this.strikes) if (strike.active) strike.advance();
     this.ease.advance();
   }
@@ -332,7 +361,7 @@ export class ThunderVoice {
       // Spread the scattered sound, but keep its lowest notes in the centre.
       const wide = spread + .7 * this.wet * valley.side;
       this.bass += this.highPass * (wide - this.bass);
-      ease.sample(.123 * (middle + this.wet * valley.mid), .123 * (wide - this.bass));
+      ease.sample(.134 * (middle + this.wet * valley.mid), .134 * (wide - this.bass));
       left[i] = limit(ease.mid + ease.side);
       right[i] = limit(ease.mid - ease.side);
     }

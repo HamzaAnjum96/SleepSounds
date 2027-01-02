@@ -87,7 +87,7 @@ class Tube {
         press = this.phaseStep * (1 - Math.cos(2 * Math.PI * this.phase));
         this.phase += this.phaseStep;
       }
-      let sum = .1 * this.tok.sample(press * this.knock);
+      let sum = .07 * this.tok.sample(press * this.knock);
       for (let m = 0; m < modes.length; m++) sum += modes[m].sample(press * push[m]);
       left[i] += this.left * sum;
       right[i] += this.right * sum;
@@ -113,6 +113,9 @@ export class ChimesVoice {
   private remaining = 0;
   private clock = 0;
   private stir: number;
+  private struck = 0;
+  private flurry = 0;
+  private crowd = 0;
   private opened = false;
   private x = 0;
   private y = 0;
@@ -142,10 +145,11 @@ export class ChimesVoice {
       for (const tube of tubes) tube.tune(sustain);
     }
     // About half a millisecond. Any longer and the knock loses its edge.
-    this.contact = .001 * .2 ** tone;
-    // A soft touch on a still evening would otherwise be lost in the mix. This
-    // is set blow by blow, so moving a slider never jolts a tube in mid-ring.
-    this.level = .46 * (1.45 - .93 * activity) * (1.04 - .28 * tone * tone);
+    this.contact = .00114 * .176 ** tone;
+    // On a still evening each note stands alone, so it lands more lightly. Set
+    // blow by blow, so moving a slider never jolts a tube in mid-ring.
+    const calm = Math.max(0, 1 - activity / .4);
+    this.level = (1 - .5 * calm) * (2 - 1.15 * activity) * (1.04 - .28 * tone * tone);
     const gust = this.gust.advance(dt), heading = 4 * Math.PI * this.heading.advance(dt);
     const pushX = this.flurryX.advance(dt) - .5, pushY = this.flurryY.advance(dt) - .5;
     // Calm air is truly calm. The wind only carries the clapper across in a gust.
@@ -194,9 +198,17 @@ export class ChimesVoice {
     tube.vx += blow * nx / 4;
     tube.vy += blow * ny / 4;
     if (closing < .012) return; // leaning, not striking
-    // The ear hears a light touch and a good knock as closer than they are.
-    const force = (closing / .3) ** .8;
-    tube.strike(this.level * force, Math.atan2(ny, nx), this.contact * Math.max(.3, force) ** -.25, .02 * (this.random() - .5));
+    // The wrapping gives under a harder blow, so no gust lands one note far above
+    // the others. A light note breaks the silence and a flurry gathers from there.
+    // Tubes already ringing leave less room for the next note, so none pile up.
+    const since = this.struck - this.clock;
+    const flurry = this.flurry * Math.exp(since / 3), crowd = this.crowd * Math.exp(since / 1.2);
+    const touch = (closing / .3) ** .8;
+    const force = touch / (1 + 1.6 * touch) * (.38 + .62 * flurry) / (1 + 4 * crowd);
+    this.flurry = flurry + .35 * (1 - flurry);
+    this.crowd = Math.hypot(crowd, force);
+    this.struck = this.clock;
+    tube.strike(this.level * force, Math.atan2(ny, nx), this.contact, .02 * (this.random() - .5));
     this.rest(activity);
   }
 
