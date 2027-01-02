@@ -43,13 +43,13 @@ class Bank {
   constructor(rate: number) {
     this.splash = new Filter(rate, 'band', 1880, 4.5);
     this.splashTail = new Filter(rate, 'band', 2800, 1.59);
-    this.high = new Filter(rate, 'high', 4100, 2.5);
-    this.low = new Filter(rate, 'low', 6720, 1.65);
-    this.air = new Filter(rate, 'low', 6720, 1.65);
-    this.rolloff = new Filter(rate, 'low', 6760, 2.8);
+    this.high = new Filter(rate, 'high', 4090, 2.3);
+    this.low = new Filter(rate, 'low', 5740, 1.42);
+    this.air = new Filter(rate, 'low', 6800, 2.6);
+    this.rolloff = new Filter(rate, 'low', 6890, 2.7);
     this.breakup = new Surge(rate * .027);
-    this.drift = new Surge(rate * .23);
-    this.lag = 1 - Math.exp(-1 / (rate * .052));
+    this.drift = new Surge(rate * .38);
+    this.lag = 1 - Math.exp(-1 / (rate * .08));
   }
 
   sample(random: () => number, sheet: number, flow: number) {
@@ -61,7 +61,10 @@ class Bank {
     const splash = this.splashTail.sample(this.splash.sample(2 * random() - 1));
     const air = this.air.sample(this.low.sample(this.high.sample(2 * random() - 1)));
     this.drops = splash * (1 + wash);
-    this.mist = this.rolloff.sample(air) * (1 + .32 * this.plume + .103 * this.drift.sample(random));
+    // The mist follows the impact, with less independent movement
+    // once the falling sheet is dense enough to fill in the gaps.
+    const drift = this.drift.sample(random) * (.114 - .042 * flow);
+    this.mist = this.rolloff.sample(air) * (1 + .48 * this.plume + drift);
   }
 }
 
@@ -85,14 +88,14 @@ export class WaterfallVoice {
     this.gain = Math.sqrt(rate / 48000);
     this.rumble = new Filter(rate, 'high', 52, .68);
     this.pool = new Filter(rate, 'low', 270, .9);
-    this.poolTail = new Filter(rate, 'low', 445, 2.51);
+    this.poolTail = new Filter(rate, 'low', 438, 2.45);
     this.sheet = new Filter(rate, 'band', 830, 3.02);
     this.sheetTail = new Filter(rate, 'band', 1115, 2.25);
     this.a = new Bank(rate);
     this.b = new Bank(rate);
     this.boil = new Surge(rate * .36);
     this.churn = new Surge(rate * .11);
-    this.smooth = 1 - Math.exp(-1 / (rate * .016));
+    this.smooth = 1 - Math.exp(-1 / (rate * .024));
   }
 
   render(left: Float32Array, right: Float32Array, flow: number, spray: number, depth: number) {
@@ -121,7 +124,7 @@ export class WaterfallVoice {
       // Crossfeed the two banks into the centred pool. Larger clouds
       // of spray reach farther out to either side, even in a thin fall.
       const body = .38 + .37 * f + .04 * s;
-      const mist = (.007 + .044 * s / (1 + 1.25 * s)) * (.68 + .58 * f);
+      const mist = (.0068 + .043 * s / (1 + 1.25 * s)) * (.68 + .58 * f);
       const width = .245 + .135 * s;
       const mid = water + .65 * body * (a.drops + b.drops) + .635 * mist * (a.mist + b.mist);
       const side = .28 * body * (a.drops - b.drops) + width * mist * (a.mist - b.mist);

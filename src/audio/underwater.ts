@@ -9,6 +9,7 @@ class Breaker {
   private cursor = 0;
   private gap: number;
   private pocket = 0;
+  private froth = 0;
   private seed: number;
   private count = 0;
   private pitch = 0;
@@ -18,13 +19,15 @@ class Breaker {
   private turbulence = 0;
   private readonly movement: number;
   private readonly dispersal: number;
+  private readonly breakup: number;
 
   constructor(private readonly rate: number, random: () => number) {
-    this.water = new NoiseBand(rate, 370, .78);
-    this.foam = new NoiseBand(rate, 1220, 1.05);
+    this.water = new NoiseBand(rate, 340, .71);
+    this.foam = new NoiseBand(rate, 1340, .95);
     this.air = new Float32Array(Math.ceil(.06 * rate));
     this.movement = 1 - Math.exp(-1 / (.32 * rate));
-    this.dispersal = Math.exp(-1 / (.094 * rate));
+    this.dispersal = Math.exp(-1 / (.11 * rate));
+    this.breakup = 1 - Math.exp(-1 / (.014 * rate));
     this.gap = rate * (.17 + .5 * random());
     this.seed = (random() * 4294967296 | 0) || 1;
   }
@@ -53,14 +56,14 @@ class Breaker {
     this.force *= .953;
     this.gap = --this.count > 0 ? rate * (.007 + .068 * random() ** 2)
       : rate * (.24 + 1.2 * random());
-    this.pocket = Math.min(1.3, this.pocket + .62 * strength);
+    this.pocket += .72 * strength * (1 - this.pocket / 1.65);
 
     // A rounded onset, a brief upward bend and a short noisy tail.
     // The larger, lower bubbles ring longer.
     const life = (.0008 + 2.65 / hz) * (.62 + .72 * random());
     const length = Math.min(air.length, Math.ceil(rate * 6 * life));
     const decay = Math.exp(-1 / (rate * life));
-    const attack = 1 - Math.exp(-1 / (rate * .00058));
+    const attack = 1 - Math.exp(-1 / (rate * .00093));
     const pitch = 2 * Math.sin(Math.PI * hz / rate);
     const rise = .045 + .135 * random();
     let a = 0, b = 1, env = 1, wet = 0, onset = 0, j = this.cursor;
@@ -88,13 +91,16 @@ class Breaker {
     this.air[this.cursor] = 0;
     if (++this.cursor === this.air.length) this.cursor = 0;
     this.pocket *= this.dispersal;
+    // The small air pockets take time to spread. Keep a little foam
+    // behind the initial ring instead of stepping the spray up at once.
+    this.froth += this.breakup * (this.pocket - this.froth);
     const flow = this.water.sample(random() * 2 - 1);
     const mist = this.foam.sample(random() * 2 - 1);
     const wash = flow * (.019 + .024 * current) * (1 + current * .80 * this.turbulence);
     // Keep a few close pockets audible at small settings without
     // letting a dense cluster mask the water at the top of the slider.
     const amount = bubbles * (1.6 - .8 * bubbles);
-    const spray = mist * (.0038 + .092 * this.pocket * amount) + .29 * ring * amount;
+    const spray = mist * (.0038 + .092 * this.froth * amount) + .23 * ring * amount;
     return wash * (1.16 - .70 * depth) + spray * (1.37 - depth);
   }
 }
@@ -122,10 +128,10 @@ export class UnderwaterVoice {
   constructor(private readonly rate: number, private readonly random: () => number) {
     this.left = new Breaker(rate, random);
     this.right = new Breaker(rate, random);
-    this.pressure = new NoiseBand(rate, 42, .86);
+    this.pressure = new NoiseBand(rate, 39, .86);
     this.low = new Filter(rate, 'low', 97, .72);
-    this.body = new NoiseBand(rate, 138, .74);
-    this.bodyCut = new Filter(rate, 'low', 365, .69);
+    this.body = new NoiseBand(rate, 132, .74);
+    this.bodyCut = new Filter(rate, 'low', 335, .68);
     this.topL = new Filter(rate, 'low', 2600, .82);
     this.topR = new Filter(rate, 'low', 2600, .82);
     this.cutL = new Filter(rate, 'low', 2420, .74);
@@ -154,7 +160,7 @@ export class UnderwaterVoice {
       // underlying current steady as the surface moves.
       const surge = this.low.sample(this.pressure.sample(random() * 2 - 1));
       const water = this.bodyCut.sample(this.body.sample(random() * 2 - 1));
-      const low = surge * (.052 + .015 * this.depth) * (1 + .46 * this.current * this.drift)
+      const low = surge * (.052 + .015 * this.depth) * (1 + .33 * this.current * this.drift)
         + water * (.067 - .042 * this.depth);
       const a = this.left.sample(random, this.depth, this.bubbles, this.current);
       const b = this.right.sample(random, this.depth, this.bubbles, this.current);

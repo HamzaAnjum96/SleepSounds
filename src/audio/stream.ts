@@ -36,7 +36,7 @@ class Bubbles {
 
   constructor(private readonly rate: number, private readonly random: () => number) {
     const size = Math.ceil(rate * .040);
-    this.attack = 1 - Math.exp(-1 / (.00026 * rate));
+    this.attack = 1 - Math.exp(-1 / (.00036 * rate));
     this.left = new Float32Array(size);
     this.right = new Float32Array(size);
   }
@@ -94,7 +94,10 @@ class Bubbles {
         ? 1350 + (.34 * this.stone + .66 * random()) * span
         : 330 + (1 - depth) * 535 + (.42 * this.stone + .58 * random() ** 2) * 1020;
       const strength = .65 + .93 * shallow + .095 * sparkle;
-      const level = strength * activity * (.52 + .86 * random() ** 2)
+      // Faster eddies already produce more bubbles. Share the extra
+      // energy across a group so its smallest bubbles don't spit.
+      const force = 1 + (activity - 1) * (fine ? .28 + .2 * shallow : .58);
+      const level = strength * force * (.62 + .58 * random() ** 2)
         * (fine ? .138 + .125 * sparkle : .14);
       this.add(frequency, level, pan);
       // Shorter gaps within a group. Preserve the overall arrival rate.
@@ -143,7 +146,7 @@ class Bank {
     const water = this.body.sample(this.wash.sample(2 * random() - 1));
     const ripple = this.low.sample(this.spray.sample(this.high.sample(2 * random() - 1)));
     this.water = (.92 + .08 * activity) * (water + .5 * depth * this.pool.sample(water));
-    this.ripple = ripple * (.57 + .43 * activity);
+    this.ripple = ripple * (.71 + .29 * activity);
     return activity;
   }
 }
@@ -186,7 +189,7 @@ export class StreamVoice {
       // Higher flow fills the gaps and covers those little splashes.
       const shallow = Math.max(0, Math.min(1, (.555 - f - .215 * d) / .24));
       const bed = this.rateGain * (.119 + .9 * f + .34 * d) * (1 - (.88 - .13 * d) * shallow);
-      const detail = this.rateGain * (.08 + .158 * s + .125 * f + .121 * shallow);
+      const detail = this.rateGain * (.092 + .17 * s + .125 * f + .154 * shallow);
       const near = a.sample(random, d), far = b.sample(random, d);
       // Crossfeed the banks more in the lower wash than in the spray.
       left[i] = bed * (.88 * a.water + .48 * b.water) + detail * (.95 * a.ripple + .313 * b.ripple);

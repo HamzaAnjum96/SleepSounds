@@ -66,14 +66,14 @@ class Jets {
   basin = 0;
 
   constructor(private readonly sr: number) {
-    this.spray = new NoiseBand(sr, 4380, .73);
+    this.spray = new NoiseBand(sr, 4500, .56);
     this.edge = new Filter(sr, 'high', 1850, .73);
-    this.rolloff = new Filter(sr, 'low', 12000, .82);
+    this.rolloff = new Filter(sr, 'low', 11900, .80);
     this.scatterAir = new NoiseBand(sr, 3430, .62);
     this.sprayMotion = 1 - Math.exp(-1 / (.040 * sr));
     this.tray = new NoiseBand(sr, 1740, 1.07);
-    this.base = new NoiseBand(sr, 451, 1.3);
-    this.attack = 1 - Math.exp(-1 / (.00032 * sr));
+    this.base = new NoiseBand(sr, 426, 1.55);
+    this.attack = 1 - Math.exp(-1 / (.00048 * sr));
     this.scatter = Math.exp(-1 / (.0014 * sr));
     this.drain = 1 - Math.exp(-1 / (.004 * sr));
   }
@@ -93,7 +93,9 @@ class Jets {
       this.target = .16 * (random() - .5);
     }
     this.patch += this.sprayMotion * (this.target - this.patch);
-    const spray = .8 + .25 * this.mist + this.patch;
+    // Overlapping jets share the same patch of water. A dense burst
+    // adds less fresh spray than the first drops on a quiet patch.
+    const spray = .8 + .29 * this.mist / (1 + .22 * this.mist) + this.patch;
     const fresh = this.spray.sample(2 * random() - 1);
     this.high = this.rolloff.sample(this.edge.sample(fresh)) * spray;
     this.diffuse = this.scatterAir.sample(2 * random() - 1) * spray;
@@ -136,10 +138,10 @@ export class ShowerVoice {
 
       // Fine mist spreads around the listener. The tray sounds closer
       // to the middle and the deeper basin is shared by both ears.
-      const mist = (1.06 + .53 * p) * (1 - .66 * s);
+      const mist = (1.04 + .51 * p) * (1 - .7 * s);
       const wet = .075 + .79 * size;
       const tray = .335 + .21 * s;
-      const low = (.113 + .093 * s) * (a.basin + b.basin);
+      const low = (.113 + .11 * s) * (a.basin + b.basin);
       const l = low + mist * (.91 * a.high + .44 * b.high) + tray * (.83 * a.low + .56 * b.low);
       const r = low + mist * (.91 * b.high + .44 * a.high) + tray * (.83 * b.low + .56 * a.low);
       // The many reflected jets follow the direct spray’s envelopes
