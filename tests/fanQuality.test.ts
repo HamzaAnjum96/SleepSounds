@@ -120,3 +120,12 @@ it.each([['bedside', bedside], ['workshop', workshop]] as const)('holds a steady
   ).sort((a, b) => a - b);
   expect(levels[75] - levels[4]).toBeLessThan(2);
 });
+
+// With Speed and Hum both up, the blades' overtones used to rub against the motor's.
+it('keeps its hum mellow when it runs fast', () => {
+  const edge = (speed: number) => {
+    const signal = render(20, [speed, 1, .38, .18]);
+    return pitch(signal, rate, 360) / pitch(signal, rate, 120);
+  };
+  expect(edge(1)).toBeLessThan(.65 * edge(0));
+});
