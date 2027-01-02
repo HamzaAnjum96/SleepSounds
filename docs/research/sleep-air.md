@@ -29,6 +29,11 @@ adjusted all bands together before limiting peaks. Over 30 seconds
 at 48 kHz with the same seed, the change in K-weighted stereo level
 from 0.29.1 was −0.03 dB for Night Breeze, −0.04 dB for Open Hillside,
 −0.36 dB for Around the Eaves and −0.86 dB for Winter Gale.
+Different gusts change those figures. A second run lasting four minutes
+with seed 7322 gave +0.39, +0.46, +0.28 and −0.17 dB respectively.
+In the same run, the loudest 20 ms above 3 kHz dropped by 1.47 to
+3.62 dB across the four presets. That check uses a third-order
+Butterworth high-pass on both channels.
 
 For Around the Eaves we also checked whether one narrow whistle
 dominates the mix. In 40 seconds at the same seed, the strongest
