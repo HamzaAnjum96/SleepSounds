@@ -4,13 +4,13 @@
 
 import type { Sound } from '../types';
 import { generateSoundWav } from '../data';
+import { LOOP_OVERLAP_S } from './dsp';
 import { getAudioContext, resumeAudio, createLayerBus, applyLayerShaping, type LayerBus } from './graph';
 
 /** Per-layer spectral shaping target (set by the mixer's masking logic). */
 export interface Shaping { gainDb: number; lpHz: number; shelfDb: number; }
 const TRANSPARENT: Shaping = { gainDb: 0, lpHz: 20000, shelfDb: 0 };
 
-const LOOP_OVERLAP_S = 1.4;
 const RETUNE_OVERLAP_S = 0.4;
 const RAMP_SEGMENTS = 32;
 

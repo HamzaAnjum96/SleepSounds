@@ -4,7 +4,7 @@
 
 import {
   SR, N, encodeCalibrated, gen, genStereo, decorrelateMono, lp1, hp1, bp2, smoothRandomLfo, rand, lockFreq, chance,
-  whiteNoise, brownNoise, pinkNoise, random, seedRandom, hashSeed,
+  whiteNoise, brownNoise, pinkNoise, random, seedRandom, hashSeed, LOOP_OVERLAP_S,
 } from './dsp';
 
 import { RainLayer, rainLayerDefaults } from './rainLayer';
@@ -26,51 +26,21 @@ function genAmbient(id: AmbientId, params: Record<string, number> = {}) {
   return encodeCalibrated(left, right);
 }
 
+// Two players overlap while the loop hands over. Fit a whole number of
+// tick-tocks between handovers so both keep the same beat.
+function genClock(params: Record<string, number> = {}) {
+  const loop = N / SR - LOOP_OVERLAP_S;
+  const pair = 4 * 4 ** -(params.pace ?? .5);
+  const fitted = loop / Math.round(loop / pair);
+  return genAmbient('clock', { ...params, pace: 1 - Math.log2(fitted) / 2 });
+}
+
 function genNoise(colour: Colour, params: Record<string, number> = {}) {
   const [a, b, c] = controls[colour].map((key, i) => params[key] ?? defaults[colour][i]);
   const left = new Float32Array(N);
   const right = colour === 'brown' ? left : new Float32Array(N);
   new NoiseVoice(colour, SR, random).render(left, right, a, b, c);
   return encodeCalibrated(left, left === right ? undefined : right);
-}
-
-function genForest(params?: Record<string, number>): string {
-  const { leaves = 0.7, twigs: twigsParam = 0.35, breeze = 0.5 } = params ?? {};
-  const leavesMix = 0.5 + leaves * 0.5;
-  const twigAmpScale = twigsParam * 2.0;
-  const twigGapScale = 1.5 - twigsParam;
-  // Forest canopy: leafy broadband bed + twig flicks. The canopy breathes on
-  // a loop-closed random gust walk (the old fixed-frequency |sin| repeated
-  // its swell every ~15–30 s), and the twigs ride the same gusts — branch
-  // noise happens when the wind moves, not on a metronome.
-  const buf = pinkNoise();
-  hp1(buf, 120);
-  lp1(buf, 1800);
-  const gustHold = 2.0 + (1 - breeze) * 2.5;
-  const gust = smoothRandomLfo(0.55, 1.15, gustHold, gustHold * 2.4);
-  for (let i = 0; i < N; i++) buf[i] *= gust[i];
-
-  const twigsBuf = new Float32Array(N);
-  let twigPos = Math.floor(SR * 0.2);
-  while (twigPos < N) {
-    // Twigs mostly crack when the canopy is actually moving.
-    const g = (gust[twigPos] - 0.55) / 0.6;
-    if (chance(0.25 + 0.75 * Math.max(0, g))) {
-      const len = Math.floor(SR * rand(0.004, 0.018));
-      const gustAmp = 0.5 + 0.7 * Math.max(0, g);
-      for (let i = 0; i < len && twigPos + i < N; i++) {
-        const env = Math.exp(-7.5 * (i / len));
-        twigsBuf[twigPos + i] += (random() * 2 - 1) * env * rand(0.04, 0.14) * twigAmpScale * gustAmp;
-      }
-    }
-    twigPos += Math.floor(SR * rand(0.11 * twigGapScale, 0.55 * twigGapScale));
-  }
-  hp1(twigsBuf, 1000);
-  lp1(twigsBuf, 3200); // matches the worklet's darker leaf voice
-
-  const canopy = new Float32Array(N);
-  for (let i = 0; i < N; i++) canopy[i] = buf[i] * leavesMix + twigsBuf[i] * (1 - leavesMix);
-  return gen(canopy, 0.58);
 }
 
 function genFan(params?: Record<string, number>): string {
@@ -287,68 +257,6 @@ function genBirdsong(params?: Record<string, number>): string {
   return gen(mix, 0.93);  // +1.5x headroom (default volume lowered to match)
 }
 
-function genThunder(params?: Record<string, number>): string {
-  const { stormIntensity = 0.5, rumble = 0.6, distance = 0.4 } = params ?? {};
-  const boomGapMin = 2 + (1 - stormIntensity) * 4;
-  const boomGapMax = 6 + (1 - stormIntensity) * 8;
-  const rollMix = 0.5 + rumble * 0.48;
-  const masterLp = 1200 + (1 - distance) * 6000;
-  // Distant thunder roll with occasional low booms. Critically, the roll is
-  // NOT a constant bed: the live worklet falls to true silence between strikes
-  // (7.21 — "no constant noise floor"), and the fallback used to run a
-  // continuous brown-noise rumble that read as a static wash. Now the roll is
-  // gated by a per-strike bloom envelope, so between strikes it decays to near
-  // silence, matching the worklet.
-  const rollSrc = brownNoise();
-  hp1(rollSrc, 24);
-  lp1(rollSrc, 420);
-  const rollEnv = new Float32Array(N); // 0 between strikes, blooms around each
-
-  const booms = new Float32Array(N);
-  // The live worklet holds its first strike back 9–21 s so starting the
-  // sound never startles; the fallback opens with the same lull (loop-safe:
-  // on repeat it reads as a natural pause between strikes) and its first
-  // boom lands softened.
-  let pos = Math.floor(SR * rand(8, 15));
-  let firstBoom = true;
-  while (pos < N) {
-    const len = Math.floor(SR * rand(0.7, 2.2));
-    const amp = rand(0.12, 0.34) * (firstBoom ? 0.6 : 1);
-    const f0 = rand(36, 95);
-    let ph = 0;
-    for (let i = 0; i < len && pos + i < N; i++) {
-      const p = i / Math.max(1, len - 1);
-      const env = Math.exp(-4.6 * p);
-      const f = f0 * (1 - p * 0.35);
-      ph += (2 * Math.PI * f) / SR;
-      booms[pos + i] += Math.sin(ph) * env * amp;
-    }
-    // The rolling rumble that blooms with this strike and rolls away over
-    // several seconds (longer when the storm is far), fading to silence before
-    // the next one — the "rolls, then quiet" shape, not a constant hum.
-    const rise = Math.floor(SR * rand(0.4, 1.2));
-    const fall = Math.floor(SR * (2.5 + distance * 4) * rand(0.7, 1.3));
-    const bloom = (firstBoom ? 0.6 : 1) * (0.7 + rumble * 0.6);
-    for (let i = -rise; i < fall && pos + i < N; i++) {
-      if (pos + i < 0) continue;
-      const e = i < 0 ? 0.5 - 0.5 * Math.cos(Math.PI * (1 + i / rise)) : Math.exp(-3.0 * (i / fall));
-      if (e > rollEnv[pos + i]) rollEnv[pos + i] = e * bloom;
-    }
-    firstBoom = false;
-    pos += Math.floor(SR * rand(boomGapMin, boomGapMax));
-  }
-  hp1(booms, 24);
-  lp1(booms, 240);
-
-  const flutter = smoothRandomLfo(0.8, 1.15, 0.6, 2.2); // micro-variation inside a roll
-  const mix = new Float32Array(N);
-  for (let i = 0; i < N; i++) {
-    mix[i] = rollSrc[i] * rollMix * rollEnv[i] * flutter[i] + booms[i] * 0.16;
-  }
-  lp1(mix, masterLp);
-  return gen(mix, 0.7);
-}
-
 function genTrain(params?: Record<string, number>): string {
   const { speed = 0.5, rumble: rumbleParam = 0.5, clatter = 0.35 } = params ?? {};
   // A train carriage carries two time structures at once: a continuous,
@@ -484,8 +392,8 @@ const generatorMap: Record<string, (params?: Record<string, number>) => string> 
   stream: params => genAmbient('stream', params),
   ocean: params => genAmbient('ocean', params),
   wind: params => genAmbient('wind', params),
-  thunder: genThunder,
-  forest: genForest,
+  thunder: params => genAmbient('thunder', params),
+  forest: params => genAmbient('forest', params),
   fire: genFire,
   'white-noise': params => genNoise('white', params),
   'pink-noise': params => genNoise('pink', params),
@@ -998,87 +906,4 @@ function genChimes(params?: Record<string, number>): string {
   }
 
   return genStereo(left, right, 0.52);
-}
-
-function genClock(params?: Record<string, number>): string {
-  // Ticking Clock: the bare mechanism IS the sound. The base render is the
-  // naked escapement click — crisp ring + a breath of contact noise + the
-  // tiny secondary contact, true silence between beats — which is the
-  // character listeners actually pick when given the sliders. So the sliders
-  // don't bury it under case knocks and room tone any more; they vary real
-  // qualities of the mechanism instead:
-  //   pace       — the beat, a slow 2 s pendulum through the 1 s default to a
-  //                quick ½ s pocket-watch tick (snapped to an even count per
-  //                loop so the tick/tock alternation survives the seam)
-  //   contrast   — how differently the two escapement faces are voiced
-  //                (0 = one even tick, 1 = strongly two-toned)
-  //   brightness — the click's tone, darker to glassier
-  const { pace = 0.5, contrast = 0.5, brightness = 0.5 } = params ?? {};
-
-  const interval = 2.0 * Math.pow(4, -pace);   // seconds per beat
-  const beats = Math.max(2, 2 * Math.round(N / SR / (2 * interval)));
-  const step = N / beats;                       // samples per beat (even count)
-
-  const tickF = 1400 + brightness * 1700;
-  const tockF = tickF * (1 - 0.42 * contrast);
-  const tockLevel = 1 - 0.30 * contrast;
-
-  const buf = new Float32Array(N);
-  for (let k = 0; k < beats; k++) {
-    const isTick = k % 2 === 0;
-    const at = Math.floor((k + 0.25) * step + rand(-0.002, 0.002) * SR);
-    const f = isTick ? tickF : tockF;
-    const level = (isTick ? 1 : tockLevel) * (0.92 + random() * 0.16);
-
-    // The click: the same sharp attack ring as always, plus a quiet ~11 ms
-    // resonant tail under it (the gear train ringing on after the contact).
-    // The tail is what lets the clock carry real energy — 12 ms clicks alone
-    // left the whole render ~20 dB under the rest of the library, inaudible
-    // in any mix (accents get no masking compensation by design).
-    // [0.0.47] Two faint INHARMONIC partials (1.63× and 2.47×, per-beat
-    // micro-detuned, faster-decaying) ring with the fundamental: a single
-    // decaying sine is literally the woodblock model — "too much like wood"
-    // was exactly right — where metal reads as inharmonic partials. The
-    // partials sit under the top-safety shelf; they raise the click's raw
-    // peak slightly, which peak-normalisation absorbs, so the fundamental
-    // stays untrimmed to hold the render at its old loudness.
-    const clickLen = Math.floor(SR * 0.030);
-    const d2 = 1.63 * (1 + (random() - 0.5) * 0.02);
-    const d3 = 2.47 * (1 + (random() - 0.5) * 0.02);
-    const p2ph = random() * 2 * Math.PI;
-    const p3ph = random() * 2 * Math.PI;
-    for (let i = 0; i < clickLen && at + i < N; i++) {
-      const ts = i / SR;
-      const ring =
-        Math.sin(2 * Math.PI * f * ts) *
-          (Math.exp(-ts / 0.0030) + 0.38 * Math.exp(-ts / 0.011)) +
-        Math.sin(2 * Math.PI * f * d2 * ts + p2ph) * Math.exp(-ts / 0.0022) * 0.42 +
-        Math.sin(2 * Math.PI * f * d3 * ts + p3ph) * Math.exp(-ts / 0.0015) * 0.22;
-      const noise = (random() * 2 - 1) * Math.exp(-ts / 0.0020) * 0.5;
-      buf[at + i] += (ring + noise) * level * 0.5;
-    }
-    // The escapement's tiny secondary contact right behind the beat.
-    // [0.0.44] It rings, too: a real second contact excites the same
-    // plate/gear resonance as the main one, only weaker and darker — the old
-    // pure-noise burst read "tk…sh" where a mechanism goes "tk…t". The echo
-    // is now a small damped ring at 0.85× the beat's own frequency under a
-    // reduced noise share (energy split so its total level is unchanged),
-    // and its delay wobbles ±1.5 ms per beat (mechanical variation).
-    const echoAt = at + Math.floor(SR * (0.011 + rand(-0.0015, 0.0015)));
-    const echoLen = Math.floor(SR * 0.008);
-    for (let i = 0; i < echoLen && echoAt + i < N; i++) {
-      const ts = i / SR;
-      const ring = Math.sin(2 * Math.PI * f * 0.85 * ts) * Math.exp(-ts / 0.0025) * 0.75;
-      const noise = (random() * 2 - 1) * Math.exp(-ts / 0.0016) * 0.65;
-      buf[echoAt + i] += (ring + noise) * level * 0.14;
-    }
-  }
-
-  // Only the gentle top-safety the bare voicing always had — no distance
-  // muffle, no room-tone floor. Peak 0.8: sparse transients read far quieter
-  // than continuous beds at equal peak, so the clock needs the headroom just
-  // to be heard beside them.
-  lp1(buf, 5200);
-  lp1(buf, 9000);
-  return gen(buf, 0.8);
 }

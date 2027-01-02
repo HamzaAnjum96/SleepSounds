@@ -62,3 +62,29 @@ export class NoiseBand {
     return y;
   }
 }
+
+// One natural frequency of something struck or slipping. The response starts
+// on a zero crossing, so even a hard knock begins rounded. An impulse of 1
+// rings at a peak close to 1 whatever the pitch, decay or sample rate.
+export class Mode {
+  private a = 0;
+  private b = 0;
+  private drive = 0;
+  private y1 = 0;
+  private y2 = 0;
+
+  tune(rate: number, hz: number, seconds: number) {
+    const angle = 2 * Math.PI * hz / rate;
+    const r = Math.exp(-1 / (seconds * rate));
+    this.a = 2 * r * Math.cos(angle);
+    this.b = -r * r;
+    this.drive = Math.sin(angle);
+  }
+
+  sample(force: number) {
+    const y = this.a * this.y1 + this.b * this.y2 + this.drive * force;
+    this.y2 = this.y1;
+    this.y1 = y;
+    return y;
+  }
+}

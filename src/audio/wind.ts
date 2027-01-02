@@ -1,6 +1,6 @@
 // Interpolate independent weather, gust, and turbulence targets in seconds.
 // Each new target is drawn once, so the future is independent of past cycles.
-class Drift {
+export class Drift {
   private from: number;
   private to: number;
   private phase = 1;
@@ -25,7 +25,7 @@ class Drift {
 
 // A gust excites bands of air around edges. A state-variable filter lets
 // each resonance migrate without restarting it or introducing a pure tone.
-class Edge {
+export class Edge {
   private state1 = 0;
   private state2 = 0;
   private a1 = 0;

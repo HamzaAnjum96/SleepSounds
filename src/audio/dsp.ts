@@ -8,6 +8,8 @@ const SR = 32000;
 const SECS = 32;
 const N = SR * SECS;
 const EDGE_FADE_S = 0.02;
+// Two players share each loop. The next one starts this long before the last ends.
+export const LOOP_OVERLAP_S = 1.4;
 
 // Seeded PRNG (mulberry32) so each generator render is deterministic: seed once
 // before a render and it reproduces exactly (consistent across reloads, and

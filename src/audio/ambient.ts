@@ -1,11 +1,14 @@
 import { BoatVoice } from './boat';
+import { ClockVoice } from './clock';
 import { DriveVoice } from './drive';
 import { DryerVoice } from './dryer';
+import { ForestVoice } from './forest';
 import { LeavesVoice } from './leaves';
 import { OceanVoice } from './ocean';
 import { PencilVoice } from './pencil';
 import { ShowerVoice } from './shower';
 import { StreamVoice } from './stream';
+import { ThunderVoice } from './thunder';
 import { TrafficVoice } from './traffic';
 import { TypingVoice } from './typing';
 import { UnderwaterVoice } from './underwater';
@@ -30,5 +33,8 @@ export const ambient = {
   typing: { Voice: TypingVoice, keys: ['speed', 'taps', 'thud'], defaults: [.46, .42, .5] },
   boat: { Voice: BoatVoice, keys: ['water', 'wood', 'rope'], defaults: [.48, .4, .34] },
   pencil: { Voice: PencilVoice, keys: ['pace', 'grain', 'pressure'], defaults: [.45, .5, .4] },
+  forest: { Voice: ForestVoice, keys: ['leaves', 'twigs', 'breeze'], defaults: [.52, .12, .34] },
+  thunder: { Voice: ThunderVoice, keys: ['stormIntensity', 'rumble', 'distance'], defaults: [.18, .6, .72] },
+  clock: { Voice: ClockVoice, keys: ['pace', 'contrast', 'brightness'], defaults: [.5, .5, .5] },
 } as const;
 export type AmbientId = keyof typeof ambient;

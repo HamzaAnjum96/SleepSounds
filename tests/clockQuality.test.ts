@@ -1,0 +1,90 @@
+import { expect, it } from 'vitest';
+import { ClockVoice } from '../src/audio/clock';
+
+function createVoice(rate: number) {
+  let state = 32;
+  return new ClockVoice(rate, () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+    return state / 4294967296;
+  });
+}
+
+const rate = 32000;
+function render(seconds: number, pace: number, contrast: number, brightness: number) {
+  const left = new Float32Array(rate * seconds), right = left.slice();
+  createVoice(rate).render(left, right, pace, contrast, brightness);
+  return left;
+}
+
+/** Sample positions where sound starts after at least 100 ms of silence. */
+function beats(signal: Float32Array) {
+  const starts: number[] = [];
+  let quiet = rate;
+  signal.forEach((x, i) => {
+    if (Math.abs(x) < 1e-4) quiet++;
+    else {
+      if (quiet > rate / 10) starts.push(i);
+      quiet = 0;
+    }
+  });
+  return starts;
+}
+
+/** Energy, plus brightness as the power of the slope over the power itself. */
+function describeBeat(signal: Float32Array, start: number) {
+  let energy = 0, slope = 0;
+  for (let i = start; i < start + rate / 5; i++) {
+    energy += signal[i] ** 2;
+    slope += (signal[i + 1] - signal[i]) ** 2;
+  }
+  return { energy, brightness: slope / energy };
+}
+
+it.each([32000, 44100, 48000, 96000])('keeps every beat the same across buffer sizes and sharp edits at %i Hz', hz => {
+  const full = createVoice(hz), split = createVoice(hz);
+  const left = new Float32Array(Math.floor(1.3 * hz) + 37), right = left.slice();
+  const l = left.slice(), r = right.slice();
+  let peak = 0;
+  for (let corner = 0; corner < 8; corner++) {
+    const sliders = [corner & 1, (corner >> 1) & 1, corner >> 2] as const;
+    full.render(left, right, ...sliders);
+    for (let i = 0; i < left.length; i += 173) {
+      split.render(l.subarray(i, i + 173), r.subarray(i, i + 173), ...sliders);
+    }
+    expect(left.every((x, i) => x === l[i] && right[i] === r[i])).toBe(true);
+    // The mechanism is one small object, so it stays in the centre.
+    expect(left.every((x, i) => x === right[i])).toBe(true);
+    peak = left.reduce((max, x) => Math.max(max, Math.abs(x)), peak);
+  }
+  expect(peak).toBeGreaterThan(.2);
+  expect(peak).toBeLessThan(.8);
+});
+
+it.each([[0, 2], [.5, 1], [1, .5]])('at pace %d it beats every %d seconds', (pace, interval) => {
+  const starts = beats(render(13, pace, 0, .5));
+  const gaps = starts.slice(1).map((start, i) => (start - starts[i]) / rate);
+  expect(starts.length).toBeGreaterThanOrEqual(6);
+  for (const gap of gaps) expect(Math.abs(gap - interval)).toBeLessThan(.01);
+});
+
+it('falls completely silent between beats', () => {
+  const signal = render(8, 0, .7, .35);
+  const starts = beats(signal);
+  for (const start of starts.slice(0, -1)) {
+    const gap = signal.subarray(start + .8 * rate, start + 1.8 * rate);
+    expect(gap.every(x => x === 0)).toBe(true);
+  }
+});
+
+it('separates tick from tock with Tick–tock, and lifts the pitch with Brightness', () => {
+  const pair = (contrast: number, brightness: number) => {
+    const signal = render(6, .5, contrast, brightness);
+    const [, tick, tock, tick2, tock2] = beats(signal).map(start => describeBeat(signal, start));
+    return { tick: (tick.brightness + tick2.brightness) / 2, tock: (tock.brightness + tock2.brightness) / 2 };
+  };
+  const difference = ({ tick, tock }: ReturnType<typeof pair>) => Math.abs(Math.log(tick / tock));
+  expect(difference(pair(1, .5))).toBeGreaterThan(2 * difference(pair(0, .5)));
+  const dark = pair(.5, 0), clear = pair(.5, 1);
+  expect(clear.tick).toBeGreaterThan(1.8 * dark.tick);
+  expect(clear.tock).toBeGreaterThan(1.8 * dark.tock);
+});
