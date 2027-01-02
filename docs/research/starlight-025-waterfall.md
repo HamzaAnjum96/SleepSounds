@@ -1,10 +1,5 @@
 # Waterfall in 0.25.0
 
-[Listen to the comparison](comparisons/waterfall.mp3). The first eight
-seconds are the field recording. High Falls begins at 8.5 seconds.
-The excerpt was trimmed, reduced in level by 6.916 dB to match the
-generated audio, faded over 50 ms at the edges and encoded as MP3.
-
 Antti Leppänen recorded [Rovijokkfossen in Storfjord, Norway](https://commons.wikimedia.org/wiki/File:Rovijokkfossen.opus)
 and released it under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The excerpt uses seconds 4.5–12.5 to avoid a brief low-frequency surge
@@ -51,6 +46,4 @@ one render per voice.
 
 For a separate headroom check I rendered each of the eight slider extremes
 for three seconds at 32, 44.1, 48 and 96 kHz. The highest absolute sample
-was 0.62, rounded to two decimals. The listening comparison uses the same
-excerpt reduced by 6.92 dB to match Waterfall's RMS, with 50 ms fades
-at both ends of each clip. Measurements precede those edits.
+was 0.62, rounded to two decimals.

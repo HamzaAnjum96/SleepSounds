@@ -1,18 +1,13 @@
 # Ocean in 0.28.0
 
-[Listen to the comparison](comparisons/ocean-028.mp3). The first 16 seconds
-are a recording from Estoril in Portugal. Starlight’s Rolling Waves starts
-at 16.5 seconds. Listen for the low crash and the finer spray following it
-up the beach.
-
 ## Field recording
 
 corkob recorded [Ambience EXT day beach medium waves splash (estoril portugal).flac](https://freesound.org/people/corkob/sounds/392647/)
 in May 2017 with the built-in microphones of a Zoom H4n. The FSD50K
 metadata lists Freesound 392647 under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 The comparison uses seconds 9–25 of the [mono WAV in FSD50K](https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/392647.wav),
-resampled from 44.1 to 32 kHz with FFmpeg. Only the comparison contains
-recorded sound. The app generates the waves on the device.
+resampled from 44.1 to 32 kHz with FFmpeg. The app generates the waves
+on the device.
 
 ## How the waves changed
 
@@ -51,7 +46,7 @@ Both versions started with a fresh `OceanVoice` at 32 kHz, 128-frame
 blocks and seed 83261 from `tests/oceanQuality.test.ts`. The controls
 were wave size 0.40, crash & foam 0.28 and undertow 0.58. The table uses
 the average of the left and right samples to compare with the mono
-recording before fades, gain changes, encoding or master processing.
+recording, before master processing.
 Frequency measurements use Welch power spectra with 4,096-sample Hann
 windows and 50% overlap. Level spread is the 95th minus the 5th percentile
 of RMS levels in dB across consecutive 200 ms windows.
@@ -62,10 +57,7 @@ field levels. The generator leaves these out. Over 64 seconds of the
 same render the share of power below 125 Hz was 21.31%.
 
 The updated stereo excerpt measured −24.20 dBFS RMS and retained 93.4%
-of its power in mono. For the MP3, the field recording was copied to
-both channels. Both excerpts have 60 ms raised-cosine fades and measure
-−26 dBFS RMS before encoding at 224 kb/s. The decoded levels match to
-within 0.01 dB. The source credit and edits are in the MP3 tags.
+of its power in mono.
 
 Eight-second renders at 32, 44.1, 48 and 96 kHz covered the defaults,
 all slider extremes and cycling between extremes every 128 samples.

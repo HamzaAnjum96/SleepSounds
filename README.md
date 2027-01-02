@@ -17,25 +17,12 @@ The repository is `SleepSounds`. Earlier releases were called *drift away*.
 > a few rules (saved-mix storage, sound icons, the discoverability
 > surfaces, the accessibility gate) catch people out.
 
-## Listen to the new sounds
+## How the sounds are made
 
-Soft Typing plays the previous version, a real laptop and the new version.
-The other comparisons start with a field recording followed by the matching
-preset. Half a second of silence separates excerpts. The recordings stay
-in the research folder. The app generates its sound locally.
-
-- [Soft Typing comparison](docs/research/comparisons/typing-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-typing.md)
-- [Rain comparison](docs/research/comparisons/rain-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-rain.md)
-- [In a Tent comparison](docs/research/comparisons/tent-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-rain.md)
-- [Wooden Boat comparison](docs/research/comparisons/boat.mp3) · [Recording credit and measurements](docs/research/starlight-028-boat.md)
-- [Pencil Writing comparison](docs/research/comparisons/pencil.mp3) · [Recording credit and measurements](docs/research/starlight-028-pencil.md)
-- [Ocean comparison](docs/research/comparisons/ocean-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-ocean.md)
-- [Rustling Leaves comparison](docs/research/comparisons/leaves-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-leaves.md)
-- [Tumble Dryer comparison](docs/research/comparisons/dryer-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-dryer.md)
-- [Night Drive comparison](docs/research/comparisons/drive-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-drive.md)
-- [Vinyl Crackle comparison](docs/research/comparisons/vinyl-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-vinyl.md)
-- [Waterfall comparison](docs/research/comparisons/waterfall.mp3) · [Recording credit and measurements](docs/research/starlight-025-waterfall.md)
-- [Distant Traffic comparison](docs/research/comparisons/traffic.mp3) · [Recording credit and measurements](docs/research/starlight-025-traffic.md)
+The app generates every sound on your device. Many were tuned against
+measurements of real recordings, and the [research notes](docs/research/) give
+the figures. The recordings themselves, and any clips made from them, stay out
+of this repository.
 
 See the [bedside clock guide](https://starlight.rest/guide/drift/) or
 [playback and installation help](https://starlight.rest/guide/troubleshooting/).

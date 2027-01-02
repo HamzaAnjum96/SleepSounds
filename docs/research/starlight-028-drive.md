@@ -1,10 +1,5 @@
 # Night Drive in 0.28.0
 
-[Listen to the comparison](comparisons/drive-028.mp3). The recording
-plays for 16 seconds. Passenger Seat starts at 16.5 seconds. Listen for
-a light double tap as the wheels cross a seam and for the air moving past
-the closed windows between seams.
-
 ## Field recording
 
 This uses the [same excerpt as the original comparison](starlight-027-drive.md).
@@ -12,8 +7,8 @@ This uses the [same excerpt as the original comparison](starlight-027-drive.md).
 by `deleted_user_7146007` appears in [Freesound’s catalogue](https://freesound.org/search/?q=driving+car)
 as sound 383460, 10 March 2017, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 FFmpeg resampled the [48 kHz Ogg preview](https://cdn.freesound.org/previews/383/383460_7146007-hq.ogg)
-to 44.1 kHz. The comparison uses seconds 110.5–126.5. The recording
-appears only in the comparison. The app synthesizes the ride locally.
+to 44.1 kHz. The comparison uses seconds 110.5–126.5. The app synthesizes
+the ride locally.
 
 ## What changed
 
@@ -53,11 +48,7 @@ using 16,384-sample Hann windows with 50% overlap. For the level changes,
 I applied SciPy’s order-4 Butterworth bandpass to each channel for each
 band and measured stereo RMS in consecutive 10 ms windows. Spread is
 the difference between the 95th and 5th percentiles in dB. The final row
-focuses on the short contacts. Measurements precede fades and encoding.
-
-Both clips have 60 ms raised-cosine fades and measure −26 dBFS RMS
-before MP3 encoding at 224 kb/s. The decoded levels match within 0.01 dB.
-The source, licence and edits are in the MP3 tags.
+focuses on the short contacts.
 
 Six-second renders at 32, 44.1, 48 and 96 kHz covered the defaults,
 all eight control extremes and cycling through them every 128 frames.

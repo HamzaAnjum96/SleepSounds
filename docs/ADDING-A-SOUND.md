@@ -11,12 +11,14 @@ keys and defaults to `src/audio/ambient.ts`. Register `genAmbient` in the
 fallback generator map and `workletSound` in the library. Use the same DSP
 for both paths. Check at 32, 44.1, 48 and 96 kHz with all slider extremes.
 
-Start with a real field recording whose provenance and usage terms are clear.
-Document the source, licence, time range and measurements. Compare the
-reference and generator at the same listening level and check both motion
-and spectral balance. Keep any comparison files and credits under
-`docs/research/`, outside the website and Android package. See the
+Start by measuring a real recording. Compare it with the generator at the same
+listening level, and check both motion and spectral balance. Write down where
+the recording came from and what you measured in `docs/research/`, like the
 [Waterfall example](research/starlight-025-waterfall.md).
+
+Never commit a recording, or a before-and-after clip made from one. They stay
+out of the repository and its history. `.gitignore` skips common audio files,
+so a clip you leave in the folder won't slip in by accident.
 
 ### Generated loops
 

@@ -1,24 +1,11 @@
 # Soft Typing in 0.28.0
 
-[Listen to the three versions](comparisons/typing-028.mp3).
-
-| Start | Sound |
-| --- | --- |
-| 0 s | First Draft in 0.27 |
-| 8.5 s | Real laptop keyboard |
-| 17 s | First Draft in 0.28 |
-
-Each excerpt lasts eight seconds. The gaps are half a second. Listen for
-the weight of the downstroke, how the keys sound as they return and
-where the typist hesitates.
-
 The new reference is [laptopkeyboard2.wav by guitarguy1985](https://freesound.org/people/guitarguy1985/sounds/52052/),
 seconds 7–15 of the [mono WAV archived in FSD50K](https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/52052.wav).
 The [metadata for clip 52052](https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/metadata/eval_clips_info_FSD50K.json)
 lists [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 [Eduardo Fonseca and colleagues](https://doi.org/10.5281/zenodo.4060432)
 compiled FSD50K under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The recording appears only in the comparison.
 
 ## What changed
 
@@ -64,12 +51,7 @@ at 48 kHz, the random generator seeded with 32 from
 duplicated the mono channel. I averaged the channels’ Welch spectra
 with 8,192-sample Hann windows at 50% overlap. Level spread is the
 95th minus the 5th percentile of non-overlapping stereo RMS levels in
-dB. Measurements precede master processing, fades and gain changes.
-
-To leave headroom for the laptop’s loudest key, I matched all clips
-at −34 dBFS RMS. Gain changes were −7.501, +0.837 and −5.600 dB.
-I added 50 ms raised-cosine fades to both ends of each clip. The
-decoded 224 kb/s MP3 measured −34.23, −34.18 and −34.19 dBFS RMS.
+dB. Measurements precede master processing.
 
 ## Release level and longer playback
 

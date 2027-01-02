@@ -1,17 +1,11 @@
 # Rustling Leaves in 0.28.0
 
-[Listen to the comparison](comparisons/leaves-028.mp3). The field
-recording plays for eight seconds. After half a second of silence,
-Under the Trees plays for eight seconds. Listen for the dry, quick
-rattle that follows the first brush between leaves.
-
 SamuelGremaud recorded [WIND AND LEAVES - 3](https://freesound.org/people/SamuelGremaud/sounds/546526/)
 in Monieux, France, and released it under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 I used seconds 46–54 of the [stereo preview](https://cdn.freesound.org/previews/546/546526_8031303-hq.mp3),
 the same excerpt used for [the original comparison](starlight-026-leaves.md).
-The app generates the sound on the device. Only the comparison uses
-the field recording.
+The app generates the sound on the device.
 
 ## What changed
 
@@ -46,16 +40,12 @@ The stereo image remains narrower to keep the leaf detail in mono.
 Both renders used 48 kHz stereo, 128-frame blocks and the random
 generator seeded with 32 from `tests/leavesQuality.test.ts`. The defaults
 remain 0.45 breeze, 0.50 leaf flutter and 0.32 dry leaves. Measurements
-precede master processing, gain changes and fades. I averaged the two
-channels’ Welch spectra with 8,192-sample Hann windows at 50% overlap.
+precede master processing. I averaged the two channels’ Welch spectra
+with 8,192-sample Hann windows at 50% overlap.
 Level spread is the 95th minus the 5th percentile of non-overlapping
 stereo RMS levels in dB. For each short peak, I applied a third-order
 Butterworth band-pass design in SciPy, measured 2 ms stereo RMS levels
 in dB and subtracted the average of those levels from the highest one.
-
-I raised the recording by 8.403 dB to match the generated −23.95 dBFS
-RMS, applied 50 ms linear fades to both ends of each clip and encoded
-at 224 kb/s. The decoded MP3 measured −24.12 and −24.14 dBFS RMS.
 
 ## Headroom
 

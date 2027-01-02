@@ -1,15 +1,11 @@
 # Vinyl Crackle in 0.26.0
 
-[Listen to the comparison](comparisons/vinyl.mp3). The empty groove plays
-for eight seconds. After half a second of silence, Starlight's Runout
-Groove plays for eight seconds.
-
 hardcore scm recorded [Vinyl Crackle Infinite Groove 03](https://freesound.org/people/hardcore%20scm/sounds/838458/)
 at the end of a record and released it under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 I used seconds 1–9 of the [high-quality Ogg preview](https://cdn.freesound.org/previews/838/838458_1882330-hq.ogg).
 This stretch captures the stylus riding the unmodulated groove before
-the loud pop at about 16 seconds. Only the comparison contains the
-recording. The app generates the entire sound locally.
+the loud pop at about 16 seconds. The app generates the entire sound
+locally.
 
 ## What shaped the sound
 
@@ -48,7 +44,7 @@ I decoded the stereo Vorbis preview at 48 kHz with FFmpeg. The render
 used 128-frame blocks at 48 kHz, the seed and generator from
 `tests/vinylQuality.test.ts` and the editor defaults of 0.48 crackle,
 0.40 surface hiss and 0.52 platter rumble. Measurements precede master
-processing, fades and level matching.
+processing.
 
 I averaged the channels' Welch power spectra using 8,192-sample Hann
 windows with 50% overlap and summed bins in each band. Level spread is the
@@ -58,11 +54,6 @@ channel. I counted a hit when either residual exceeded twice the full
 clip's stereo RMS in magnitude and required two milliseconds below that
 threshold before counting again. This detected 61 hits in the recording
 and 63 in the render.
-
-For the MP3, I raised the recording by 29.183 dB to match the generated
-−25.24 dBFS RMS, applied 50 ms raised-cosine fades to both ends of each
-clip and encoded at 224 kb/s. Decoding the comparison gave −25.45 and
-−25.43 dBFS RMS respectively.
 
 ## Longer playback and headroom
 

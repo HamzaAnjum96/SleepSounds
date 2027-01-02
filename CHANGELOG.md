@@ -54,8 +54,7 @@ version number on its own is ambiguous, so say which era you mean.
   [Soft Typing](docs/research/starlight-027-typing.md) varies the weight
   of each press and gives the key a lighter sound on the way back up.
 - Added three offline guides with preset descriptions and links to the
-  original recordings. The [listening comparisons](README.md#listen-to-the-new-sounds)
-  stay in the repository. The player generates all three sounds locally.
+  original recordings. The player generates all three sounds locally.
 
 ### 0.26.0
 
@@ -68,8 +67,7 @@ version number on its own is ambiguous, so say which era you mean.
   of the generated power on a mono speaker. The [dryer](docs/research/starlight-026-dryer.md)
   matches the recording’s 0.875 Hz laundry rhythm. In the [vinyl comparison](docs/research/starlight-026-vinyl.md),
   the generator produces 7.88 ticks per second against 7.63 on the record
-  and softens the strongest pops. The MP3 comparisons stay in the
-  research folder, outside the player and APK.
+  and softens the strongest pops.
 
 ### 0.25.0
 

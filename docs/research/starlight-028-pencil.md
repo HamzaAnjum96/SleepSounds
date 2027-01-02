@@ -1,9 +1,5 @@
 # Pencil Writing in 0.28.0
 
-[Listen to the comparison](comparisons/pencil.mp3). The first eight
-seconds are a pencil moving across paper. After half a second of
-silence you’ll hear eight seconds of Starlight’s Journal preset.
-
 rylandbrooks recorded [Pencil Drawing on Paper - Closer Aspect](https://freesound.org/people/rylandbrooks/sounds/387927/)
 from two inches away. The recording combines short shading strokes
 with longer lines. I used seconds 1–9 of the [mono WAV in FSD50K](https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/387927.wav).
@@ -11,8 +7,7 @@ The [metadata for clip 387927](https://huggingface.co/datasets/Fhrozen/FSD50k/re
 lists [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 [Eduardo Fonseca and colleagues](https://doi.org/10.5281/zenodo.4060432)
 compiled FSD50K under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-The recording appears only in the comparison. The app generates each
-stroke locally.
+The app generates each stroke locally.
 
 ## What shaped the sound
 
@@ -61,8 +56,8 @@ I resampled the 44.1 kHz recording to 48 kHz with FFmpeg and duplicated
 the mono channel for the stereo comparison. Journal used 128-frame
 blocks at 48 kHz, the generator seeded with 32 in
 `tests/pencilQuality.test.ts`, 0.45 writing pace, 0.50 paper grain
-and 0.40 pencil pressure. Measurements precede fades, level matching
-and master processing.
+and 0.40 pencil pressure. Measurements precede master
+processing.
 
 I averaged the channels’ Welch power spectra using 8,192-sample Hann
 windows with 50% overlap. Level spread is the 95th minus the 5th
@@ -70,10 +65,6 @@ percentile of non-overlapping stereo RMS levels in dB. To follow the
 strokes, I subtracted a one-pole 3 kHz low pass from each channel.
 A 10 ms window counted as active when its residual power exceeded half
 the clip’s mean residual power. Two inactive windows separate strokes.
-
-I raised the recording by 38.614 dB to match Journal at −26.39 dBFS RMS
-and added 50 ms raised-cosine fades at both ends of each excerpt.
-Decoding the 224 kb/s MP3 gave −26.64 and −26.57 dBFS RMS respectively.
 
 ## Longer playback and headroom
 

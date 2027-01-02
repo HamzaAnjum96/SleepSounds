@@ -1,10 +1,5 @@
 # Rain in 0.28.0
 
-[Listen to the comparison](comparisons/rain-028.mp3). The first eight
-seconds are rain in an Illinois forest. After half a second of silence,
-Starlight’s Steady preset plays from 8.5 to 16.5 seconds. Listen for the
-wash between drops and the softer sound as each splash dies away.
-
 ## Field recording
 
 kvgarlic recorded [Light Rain Distant Thunder July 5th 2016.wav](https://commons.wikimedia.org/wiki/File:Light_Rain_Distant_Thunder_July_5th_2016.wav)
@@ -15,9 +10,9 @@ I used seconds 55–63 of the stereo WAV from Wikimedia Commons. This
 passage avoids the bird and thunder elsewhere in the recording. A few
 drops striking the microphone windscreen stand out above the rain.
 
-Only the research comparison uses recorded audio. The app generates
-the rain on the device. For the separate field reference that informed
-the In a Tent preset, see [rain heard from inside a tent](starlight-027-tent.md).
+The app generates the rain on the device. For the separate field reference
+that informed the In a Tent preset, see
+[rain heard from inside a tent](starlight-027-tent.md).
 
 ## What changed
 
@@ -60,19 +55,13 @@ I rendered each version of `RainVoice` at the unchanged Steady defaults
 in 128-frame blocks. Both used a 32-bit linear congruential generator
 seeded at 85412 with multiplier 1664525 and increment 1013904223.
 The table compares seconds 1–9 with the field excerpt at 48 kHz stereo,
-before fades, gain changes, encoding or master processing.
+before master processing.
 
 I averaged the channels’ Welch power spectra using 8,192-sample Hann
 windows with 50% overlap, then summed bins in each band. Level spread
 is the difference between the 95th and 5th percentiles of stereo RMS
 in consecutive windows. Mono retention compares the power of the averaged
 channels with their mean power.
-
-For the MP3, I matched both excerpts to −27.5 dBFS RMS with fixed gains
-of +7.512 dB for the field recording and +11.207 dB for Steady. I applied
-50 ms linear fades at each end and encoded the pair at 224 kb/s. Decoded
-levels differ by less than 0.001 dB. The MP3 tags include the source,
-licence and edits.
 
 ## Longer listening checks
 
@@ -107,13 +96,11 @@ layer, including In a Tent.
 
 ## In a Tent
 
-[Compare the recording and the new preset](comparisons/tent-028.mp3).
-The first eight seconds are [kyles’ recording of rain inside a tent](https://freesound.org/people/kyles/sounds/452515/)
+The reference is [kyles’ recording of rain inside a tent](https://freesound.org/people/kyles/sounds/452515/)
 under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 We used seconds 128–136 of the [preview](https://cdn.freesound.org/previews/452/452515_612689-hq.mp3).
-In a Tent starts at 8.5 seconds. Both excerpts have 50 ms fades and match
-within 0.01 dB RMS after decoding. The generated excerpt uses 48 kHz,
-seed 32 and the three default controls from the editor.
+The generated excerpt uses 48 kHz, seed 32 and the three default controls
+from the editor.
 
 The [original fabric model](starlight-027-tent.md) now limits the buildup
 when several drops strike the same patch. A little vibration carries between

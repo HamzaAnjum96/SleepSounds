@@ -1,10 +1,5 @@
 # Wooden Boat in 0.28.0
 
-[Listen to the comparison](comparisons/boat.mp3). The archive recording
-plays for eight seconds. At Anchor starts at 8.5 seconds. Listen for
-the way a few separate knocks speed up into one creak, then spread out
-again as the pressure eases.
-
 ## Source
 
 Craig Smith preserved [Boat creaking](https://archive.org/download/SSE_Library_BOATS/MISC/BOATMisc-CREAKS_Boat%20creaking_CS_USC.wav)
@@ -17,8 +12,8 @@ The catalogue gives no original recording date or location.
 
 The comparison uses seconds 3.25–11.25 of the original 24-bit, 48 kHz
 mono WAV. The clip includes a long creak, several knocks and a quieter
-stretch where water is easier to hear. Only the comparison contains the
-recording. Starlight generates every sound locally.
+stretch where water is easier to hear. Starlight generates every sound
+locally.
 
 ## What shaped the sound
 
@@ -56,8 +51,7 @@ Changes to the three levels have a 47 ms smoothing time constant.
 At Anchor uses hull wash 0.48, timber creaks 0.40 and mooring ropes
 0.34. The render starts with a fresh `BoatVoice` at 48 kHz in 128-frame
 blocks and the seed-32 generator from `tests/boatQuality.test.ts`.
-Its level was −25.43 dBFS RMS. Measurements precede fades, gain changes,
-master processing and MP3 encoding.
+Its level was −25.43 dBFS RMS. Measurements precede master processing.
 
 Frequency measurements average the channels’ Welch power spectra with
 8,192-sample Hann windows and 50% overlap. Level spread is the difference
@@ -68,12 +62,6 @@ power. SciPy’s `find_peaks` used 4 dB minimum prominence, −4 dB minimum
 height and 10 ms minimum spacing. I measured gaps shorter than 130 ms.
 These peaks can include water sounds. The generated excerpt has more
 peaks overall (201 versus 161) and gentler changes in level.
-
-I copied the recording to both channels, applied 60 ms raised-cosine
-fades at both ends of each clip and matched them at −26 dBFS RMS before
-224 kb/s MP3 encoding. The decoded levels differ by less than 0.01 dB.
-FFmpeg’s EBU R128 meter measured −22.1 LUFS for both excerpts. The MP3
-tags include the archive credit, licence and edits.
 
 ## Playback checks
 

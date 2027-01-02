@@ -1,10 +1,5 @@
 # Rustling Leaves in 0.26.0
 
-[Listen to the comparison](comparisons/leaves.mp3). The field recording
-plays for eight seconds. After half a second of silence, Under the Trees
-plays from 8.5 to 16.5 seconds. Listen for the short, dry flutters that
-continue even as the breeze subsides.
-
 ## Field recording
 
 SamuelGremaud recorded [WIND AND LEAVES - 3](https://freesound.org/people/SamuelGremaud/sounds/546526/)
@@ -13,8 +8,7 @@ The recording captures wind moving dead leaves. The author released it
 under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 I used seconds 46–54 of the [high-quality stereo preview](https://cdn.freesound.org/previews/546/546526_8031303-hq.mp3).
 This stretch has a clear rise and fall with small, distinct leaf contacts.
-Only the research comparison contains recorded sound. The app generates
-the entire sound on the device.
+The app generates the entire sound on the device.
 
 ## What shaped the sound
 
@@ -50,7 +44,7 @@ I decoded the reference with FFmpeg and rendered a fresh `LeavesVoice`
 in 128-frame blocks with the seed-32 generator in
 `tests/leavesQuality.test.ts`. The editor defaults were breeze 0.45,
 leaf flutter 0.50 and dry leaves 0.32. Both sources were 48 kHz stereo.
-Measurements precede fades, gain changes, encoding and master processing.
+Measurements precede master processing.
 
 I averaged the channels’ Welch power spectra using 8,192-sample Hann
 windows with 50% overlap, then summed the bins in each band. Level spread
@@ -58,11 +52,6 @@ is the difference between the 95th and 5th percentiles of stereo RMS
 levels in consecutive, non-overlapping windows. Mono retention compares
 the power of the averaged channels with their mean power. These numbers
 describe one excerpt and one render.
-
-For the MP3 I raised the recording by 8.392 dB to match the render at
-−23.96 dBFS RMS, applied 50 ms linear fades at both ends of each excerpt
-and encoded the pair at 224 kb/s. The decoded levels differ by less than
-0.01 dB. The MP3 includes the source, credit, licence and edits in its tags.
 
 ## Playback checks
 

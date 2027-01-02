@@ -1,10 +1,5 @@
 # Distant Traffic · 0.25.0
 
-[Listen to the comparison](comparisons/traffic.mp3). The first 16 seconds
-are the field recording. Night Road starts at 16.5 seconds. Both excerpts
-are level matched to −26 dBFS RMS, faded at the edges over 60 ms and
-encoded as MP3.
-
 ## Field reference
 
 [Highway from Bridge, Center](https://commons.wikimedia.org/wiki/File:Highway_from_bridge_center.ogg)
@@ -25,9 +20,8 @@ noise slider controls how much hiss sits above the low rumble.
 
 ## Comparison
 
-Both inputs were 16 seconds of stereo audio at 44.1 kHz, before any listening
-fades or level matching. The generated sample starts with a fresh
-`TrafficVoice` at density 0.50, distance 0.65 and tyres 0.40, using the seed-32
+Both inputs were 16 seconds of stereo audio at 44.1 kHz. The generated sample
+starts with a fresh `TrafficVoice` at density 0.50, distance 0.65 and tyres 0.40, using the seed-32
 generator in `tests/trafficQuality.test.ts`. These measurements describe that
 pair of excerpts. The car timings vary between runs with different seeds.
 

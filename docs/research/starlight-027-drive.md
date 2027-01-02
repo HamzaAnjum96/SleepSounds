@@ -1,10 +1,5 @@
 # Night Drive in 0.27.0
 
-[Listen to the comparison](comparisons/drive.mp3). The first 16 seconds
-are a ride in a car with the windows up. Starlight’s Passenger Seat starts
-at 16.5 seconds. Listen for the low engine hum underneath the changing
-rumble of the tyres.
-
 ## Field recording
 
 [Driving in a Car Bumpy Road Windows Up Ambience](https://freesound.org/people/deleted_user_7146007/sounds/383460/)
@@ -13,8 +8,8 @@ as sound 383460, uploaded by `deleted_user_7146007` on 10 March 2017 under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The comparison
 uses 01:50.5 to 02:06.5 of the [high-quality Ogg preview](https://cdn.freesound.org/previews/383/383460_7146007-hq.ogg).
 This stretch catches the car moving steadily between the harder bumps.
-The preview has two identical channels here. Only the comparison contains
-recorded audio. The app generates Night Drive on the device.
+The preview has two identical channels here. The app generates Night Drive
+on the device.
 
 ## Inside the car
 
@@ -52,17 +47,12 @@ The controls were engine hum 0.45, road rumble 0.50 and window wind 0.40.
 The generated level was −25.37 dBFS RMS. FFmpeg resampled the 48 kHz
 field recording to the render rate of 44.1 kHz.
 
-Measurements precede fades, gain adjustment and encoding. The band
-levels and percentiles use the average of the channels’ Welch power
+The band levels and percentiles use the average of the channels’ Welch power
 spectra with 16,384-sample Hann windows and 50% overlap. The peak uses
 two-second windows for 0.5 Hz resolution. Level measurements use mean
 square across both channels in consecutive 250 ms windows, expressed in
 dB. The generated ride has gentler bumps and leaves out the brief ticks
 audible in the recording.
-
-Both excerpts have 60 ms raised-cosine fades at each end and measure
-−26 dBFS RMS before encoding at 224 kb/s. The decoded levels match
-within 0.01 dB. The MP3 tags include the recording credit and edits.
 
 ## Playback checks
 

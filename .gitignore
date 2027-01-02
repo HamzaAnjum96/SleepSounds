@@ -7,3 +7,14 @@ vite.config.js
 
 test-results
 playwright-report
+
+# Recordings and before-and-after clips never go in the repository.
+*.mp3
+*.wav
+*.ogg
+*.opus
+*.flac
+*.m4a
+*.aac
+*.aif
+*.aiff

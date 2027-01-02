@@ -20,6 +20,8 @@ rules apply to everyone — human or AI. For how the app works, read
    that fails without it. Most bugs in this app are silent — a sound that
    plays when it shouldn't, a save that didn't happen — so "it looks fine" is
    not evidence.
+7. **Never commit a recording**, or a before-and-after clip made from one.
+   They stay out of the repository and its history, on every branch.
 
 ## Before you push
 

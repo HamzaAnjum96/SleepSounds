@@ -1,18 +1,13 @@
 # Tent Rain in 0.27.0
 
-[Listen to the comparison](comparisons/tent.mp3). The first eight seconds
-are rain recorded from inside a tent. After half a second of silence,
-Under the Fly plays from 8.5 to 16.5 seconds. Listen for the soft, hollow
-sound of drops on the roof over a steadier wash of rain outside.
-
 ## Field recording
 
 kyles published [rain drops on tent recorded from inside +big great thunder clap and roll.flac](https://freesound.org/people/kyles/sounds/452515/)
 on Freesound. The [Freesound listing](https://freesound.org/search/?q=tent+rain)
 identifies sound 452515 as [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 I used seconds 128–136 of the [high-quality stereo preview](https://cdn.freesound.org/previews/452/452515_612689-hq.mp3).
-This passage captures steady rain clear of the thunder. Only the comparison
-includes the recording. The app synthesizes every drop on the device.
+This passage captures steady rain clear of the thunder. The app synthesizes
+every drop on the device.
 
 ## What shaped the sound
 
@@ -53,8 +48,7 @@ time constant.
 I decoded the preview with FFmpeg and rendered a fresh `TentVoice` in
 128-frame blocks using the seed-32 generator in `tests/tentQuality.test.ts`.
 The controls were outside rain 0.46, fabric rumble 0.48 and roof patter 0.38.
-Both sources were 48 kHz stereo. The measurements precede gain adjustments,
-fades, MP3 encoding and master processing.
+Both sources were 48 kHz stereo. The measurements precede master processing.
 
 I averaged the channels’ Welch power spectra using 8,192-sample Hann
 windows with 50% overlap, then summed bins in each band. Level spread
@@ -62,11 +56,6 @@ is the 95th minus the 5th percentile of stereo RMS levels in consecutive,
 non-overlapping windows. Peak is the highest absolute sample in either
 channel. Mono retention compares the power of the averaged channels with
 their mean power. The table describes one excerpt and one render.
-
-For the comparison I raised the recording by 10.615 dB to match the
-render at −24.98 dBFS RMS. I applied 50 ms linear fades at both ends
-of each excerpt and encoded the pair at 224 kb/s. The decoded levels
-differ by 0.006 dB. The MP3 tags credit the source and describe the edits.
 
 ## Playback checks
 

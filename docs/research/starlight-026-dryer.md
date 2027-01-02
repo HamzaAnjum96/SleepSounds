@@ -1,10 +1,5 @@
 # Tumble Dryer · 0.26.0
 
-[Listen to the comparison](comparisons/dryer.mp3). The first 16 seconds are
-the field recording. Cotton Sheets starts at 16.5 seconds. Each excerpt has
-60 ms raised-cosine fades at both ends and measures −26 dBFS RMS before
-MP3 encoding. The decoded excerpts match within 0.01 dB.
-
 ## Field reference
 
 [Tumble dryer](https://freesound.org/people/loudernoises/sounds/333928/) by
@@ -14,7 +9,7 @@ used a Zoom H4N in a small room and cleaned up the recording in Audacity.
 The comparison uses 00:03 to 00:19 of the
 [high-quality Ogg preview](https://cdn.freesound.org/previews/333/333928_5859881-hq.ogg),
 with the mono signal copied to both channels. Starlight generates its own
-sound on the device. The field recording appears only in the comparison.
+sound on the device.
 
 ## How the dryer moves
 
@@ -34,7 +29,7 @@ the vent. The cabinet stays centred and only the airflow spreads into stereo.
 The generated excerpt starts with a fresh `DryerVoice` at drum speed 0.50,
 clothes tumbling 0.45 and warm air 0.40, using the seed-32 generator from
 `tests/dryerQuality.test.ts`. Measurements use the two 16-second excerpts
-at 44.1 kHz before fades, gain changes or MP3 encoding.
+at 44.1 kHz.
 
 | Measure | Field recording | Generated |
 | --- | ---: | ---: |
