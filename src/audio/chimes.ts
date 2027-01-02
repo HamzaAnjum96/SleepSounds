@@ -141,11 +141,13 @@ export class ChimesVoice {
       this.sustain = sustain;
       for (const tube of tubes) tube.tune(sustain);
     }
-    // About half a millisecond. Any longer and the knock loses its edge.
-    this.contact = .001 * .2 ** tone;
+    // The clapper has a softer face on the still settings. The tube
+    // bends stay in tune, but less of the initial tap reaches the ear.
+    this.contact = .001 * .2 ** tone * (1.03 + .19 * (1 - activity));
     // A soft touch on a still evening would otherwise be lost in the mix. This
     // is set blow by blow, so moving a slider never jolts a tube in mid-ring.
-    this.level = .46 * (1.45 - .93 * activity) * (1.04 - .28 * tone * tone);
+    const breeze = Math.min(1, activity / .5);
+    this.level = .33 * (.8 + .42 * breeze) * (1 - .44 * activity) * (1.04 - .28 * tone * tone);
     const gust = this.gust.advance(dt), heading = 4 * Math.PI * this.heading.advance(dt);
     const pushX = this.flurryX.advance(dt) - .5, pushY = this.flurryY.advance(dt) - .5;
     // Calm air is truly calm. The wind only carries the clapper across in a gust.
@@ -195,7 +197,10 @@ export class ChimesVoice {
     tube.vy += blow * ny / 4;
     if (closing < .012) return; // leaning, not striking
     // The ear hears a light touch and a good knock as closer than they are.
-    const force = (closing / .3) ** .8;
+    const speed = closing / .3;
+    // The cord and soft face absorb part of a hard swing. Quiet taps
+    // carry almost unchanged and the free decay stays untouched.
+    const force = speed ** .8 / Math.sqrt(1 + .38 * speed * speed);
     tube.strike(this.level * force, Math.atan2(ny, nx), this.contact * Math.max(.3, force) ** -.25, .02 * (this.random() - .5));
     this.rest(activity);
   }

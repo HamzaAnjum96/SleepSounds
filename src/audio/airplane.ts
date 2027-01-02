@@ -81,11 +81,11 @@ export class AirplaneVoice {
     this.flow = new Drift(.8, 2.6, random);
     this.patch = new Drift(5, 12, random);
     this.lurch = new Drift(.5, 1.4, random);
-    this.jolt = new Drift(.14, .3, random);
-    this.rattle = new Drift(.03, .05, random);
+    this.jolt = new Drift(.28, .57, random);
+    this.rattle = new Drift(.08, .11, random);
     this.near = new Drift(6, 12, random);
     this.far = new Drift(6, 12, random);
-    this.smooth = 1 - Math.exp(-1 / (.025 * rate));
+    this.smooth = 1 - Math.exp(-1 / (.065 * rate));
     this.seat = 1 - Math.exp(-2 * Math.PI * 140 / rate);
     this.head = 1 - Math.exp(-2 * Math.PI * 450 / rate);
     this.deep = 1 - Math.exp(-2 * Math.PI * 75 / rate);
@@ -104,7 +104,9 @@ export class AirplaneVoice {
     const patch = Math.min(1, Math.max(0, (this.patch.advance(dt) - .62 + .5 * turbulence) / .35));
     const lurch = this.lurch.advance(dt), jolt = this.jolt.advance(dt);
     const force = turbulence * patch * lurch * (.35 + 1.3 * lurch * jolt);
-    const rough = force / (1 + .7 * force);
+    // A padded seat follows the broad lift and takes the edge off
+    // the short jolts. Let the turbulence control keep its long swell.
+    const rough = force / (1 + .96 * force);
     const top = 255 * (.72 + .56 * high) * (1 + .08 * flow);
     this.roarMid.tune(top);
     this.roarSide.tune(top);
@@ -112,11 +114,11 @@ export class AirplaneVoice {
     this.hushSide.tune(1150 + 750 * high);
     targets[0] = (.86 + .28 * high) * (1 + .1 * sky + .08 * flow + .6 * rough);
     targets[1] = .1 + .52 * cabin ** 1.6;
-    targets[2] = .1 * (1 + .3 * sky + 10 * rough);
-    targets[3] = .5 * rough * rough * this.rattle.advance(dt);
+    targets[2] = .1 * (1 + .3 * sky + 7.7 * rough);
+    targets[3] = .38 * rough * rough * this.rattle.advance(dt);
     // Two engines never hold quite the same speed. They slide in and out of
     // step every few seconds, and the drone swells and eases with them.
-    const engine = (.16 + 1.25 * high ** 1.8) * (1.1 - .35 * cabin);
+    const engine = (.14 + 1.02 * high ** 1.8) * (1.1 - .35 * cabin);
     targets[4] = engine;
     targets[5] = .55 * engine;
     // Near the top of the climb, step back a little to keep clear of the limiter.
@@ -158,7 +160,7 @@ export class AirplaneVoice {
       this.bassMid += seat * (hushMid - this.bassMid);
       this.bassSide += seat * (hushSide - this.bassSide);
       const shiver = levels[3] * this.panel.sample(y);
-      const middle = levels[0] * (roarMid - .5 * this.deepMid - .24 * (roarMid - this.lowMid)) + .7 * shiver + levels[1] * .76 * (hushMid - this.bassMid)
+      const middle = levels[0] * (roarMid - .68 * this.deepMid - .31 * (roarMid - this.lowMid)) + .7 * shiver + levels[1] * .67 * (hushMid - this.bassMid)
         + levels[2] * this.floor.sample(x) + levels[4] * drone(this.nearTurn) + levels[5] * drone(this.farTurn);
       // A loose panel shivers somewhere to the left.
       const sides = .65 * (levels[0] * (roarSide - this.lowSide) + levels[1] * (hushSide - this.bassSide)) + .5 * shiver;
