@@ -27,6 +27,9 @@
 [data-sound-id="leaves"], [data-layer-id="leaves"] { --glyph-color: #efce88; }
 [data-sound-id="dryer"],  [data-layer-id="dryer"]  { --glyph-color: #f1c4a0; }
 [data-sound-id="vinyl"],  [data-layer-id="vinyl"]  { --glyph-color: #dfbde9; }
+[data-sound-id="tent"],   [data-layer-id="tent"]   { --glyph-color: #ffcd84; }
+[data-sound-id="drive"],  [data-layer-id="drive"]  { --glyph-color: #b4c7ff; }
+[data-sound-id="typing"], [data-layer-id="typing"] { --glyph-color: #fac6b0; }
 
 .sound-card {
   position: relative;

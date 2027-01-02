@@ -166,6 +166,9 @@ export const SOUND_LIBRARY: Sound[] = [
   workletSound('leaves', 'Rustling Leaves', 'Earth', ambientModule, 'leaves'),
   workletSound('dryer', 'Tumble Dryer', 'Cozy', ambientModule, 'dryer'),
   workletSound('vinyl', 'Vinyl Crackle', 'Cozy', ambientModule, 'vinyl'),
+  workletSound('tent', 'Tent Rain', 'Water', ambientModule, 'tent'),
+  workletSound('drive', 'Night Drive', 'Urban', ambientModule, 'drive'),
+  workletSound('typing', 'Soft Typing', 'Cozy', ambientModule, 'typing'),
 ];
 
 /** Ids whose audio is a live worklet (params apply instantly, and persist on the

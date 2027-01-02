@@ -304,6 +304,36 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
     ['Vintage Console', { crackle: 0.62, hiss: 0.18, rumble: 0.90 }],
     ['Dusty Sleeve',    { crackle: 0.90, hiss: 0.78, rumble: 0.36 }],
   )},
+  tent: { label: 'Tent Rain', mode: 'simple', groups: simpleGroup(
+    { key: 'rain',   label: 'outside rain',  def: 0.46 },
+    { key: 'fabric', label: 'fabric rumble', def: 0.48 },
+    { key: 'drops',  label: 'roof patter',   def: 0.38 },
+  ), variants: vlist(
+    ['Canvas Hideaway', { rain: 0.31, fabric: 0.59, drops: 0.12 }],
+    ['Under the Fly',   {}],
+    ['Open Flap',       { rain: 0.81, fabric: 0.27, drops: 0.48 }],
+    ['Ridge Camp',      { rain: 0.54, fabric: 0.72, drops: 0.82 }],
+  )},
+  drive: { label: 'Night Drive', mode: 'simple', groups: simpleGroup(
+    { key: 'engine', label: 'engine hum',  def: 0.45 },
+    { key: 'road',   label: 'road rumble', def: 0.50 },
+    { key: 'wind',   label: 'window wind', def: 0.40 },
+  ), variants: vlist(
+    ['Back Seat',      { engine: 0.18, road: 0.31, wind: 0.15 }],
+    ['Passenger Seat', {}],
+    ['Coast Road',     { engine: 0.27, road: 0.41, wind: 0.88 }],
+    ['Hill Climb',     { engine: 0.83, road: 0.74, wind: 0.32 }],
+  )},
+  typing: { label: 'Soft Typing', mode: 'simple', groups: simpleGroup(
+    { key: 'speed', label: 'typing speed', def: 0.46 },
+    { key: 'taps',  label: 'key taps',     def: 0.42 },
+    { key: 'thud',  label: 'desk thud',    def: 0.50 },
+  ), variants: vlist(
+    ['Night Journal', { speed: 0.12, taps: 0.16, thud: 0.36 }],
+    ['First Draft',   {}],
+    ['Home Office',   { speed: 0.62, taps: 0.32, thud: 0.86 }],
+    ['Newsroom',      { speed: 0.88, taps: 0.74, thud: 0.44 }],
+  )},
   stream: { label: 'Stream', mode: 'simple', groups: simpleGroup(
     { key: 'flow', label: 'flow', def: 0.46 },
     { key: 'sparkle', label: 'sparkle', def: 0.22 },

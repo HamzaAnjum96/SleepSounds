@@ -75,7 +75,7 @@ describe('WAV generators', () => {
 
   // Determinism is a property of the seeded PRNG, so a representative sample
   // (event-driven + noise-bed + worklet-fallback sounds) is enough.
-  it.each(['rain', 'fire', 'ocean', 'night', 'white-noise', 'dryer', 'vinyl', 'leaves'])(
+  it.each(['rain', 'fire', 'ocean', 'night', 'white-noise', 'dryer', 'vinyl', 'leaves', 'tent', 'drive', 'typing'])(
     '%s renders identical audio for the same inputs',
     (id) => {
       expect(checksum(regenerateSound(id, {})!)).toBe(checksum(regenerateSound(id, {})!));
@@ -147,7 +147,7 @@ describe('stereo rendering', () => {
   // and heartbeat are intentionally centred, so they're not asserted here.)
   it.each([
     'ocean', 'stream', 'wind', 'shower', 'waterfall', 'traffic', 'white-noise', 'pink-noise',
-    'train', 'airplane', 'night', 'chimes', 'leaves', 'dryer', 'vinyl',
+    'train', 'airplane', 'night', 'chimes', 'leaves', 'dryer', 'vinyl', 'tent', 'drive', 'typing',
   ])(
     '%s is not effectively mono',
     (id) => {

@@ -20,7 +20,7 @@ test('a link scraper can read the cover, canonical address and icons without Jav
         const content = await page.locator('body').innerText();
         expect(content).not.toMatch(/Impact-Site-Verification/i);
         expect(content).toContain('bedside clock');
-        expect(content).toContain('22 sounds');
+        expect(content).toContain('25 sounds');
         await expect(page.locator('meta[name="impact-site-verification"]')).toHaveAttribute('value', /\S/);
         for (const guide of guides) await expect(page.locator('main a[href="/' + guide + '"]')).toHaveCount(1);
       }

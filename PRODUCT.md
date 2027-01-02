@@ -12,7 +12,7 @@ also work for reading, studying or masking background noise during the day.
 
 ## Product Purpose
 
-Open Starlight to Northern Lights, play a scene or make a mix from 22 sounds.
+Open Starlight to Northern Lights, play a scene or make a mix from 25 sounds.
 Preview the featured landscapes in silence. A heart saves a scene for later.
 Custom mixes keep their name, artwork, layer volumes and sound settings. The timer can be set before the first sound starts.
 

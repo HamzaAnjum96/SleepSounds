@@ -2,7 +2,7 @@
 
 **Starlight** is a sleep-sound mixer for the [web](https://starlight.rest/)
 and [Android](android/README.md). Start with Northern Lights or build a mix
-from 22 sounds. The app synthesises every sound on your device and works
+from 25 sounds. The app synthesises every sound on your device and works
 offline without accounts, ads or tracking.
 
 Browse the [listening guide](https://starlight.rest/guide/), try the
@@ -22,6 +22,10 @@ The repository is `SleepSounds`. Earlier releases were called *drift away*.
 Each MP3 starts with a real field recording. A half-second pause separates
 it from Starlight at the same RMS level. The comparisons stay in the
 research folder. The app synthesises these sounds locally.
+
+- [Tent Rain comparison](docs/research/comparisons/tent.mp3) · [Recording credit and measurements](docs/research/starlight-027-tent.md)
+- [Night Drive comparison](docs/research/comparisons/drive.mp3) · [Recording credit and measurements](docs/research/starlight-027-drive.md)
+- [Soft Typing comparison](docs/research/comparisons/typing.mp3) · [Recording credit and measurements](docs/research/starlight-027-typing.md)
 
 - [Rustling Leaves comparison](docs/research/comparisons/leaves.mp3) · [Recording credit and measurements](docs/research/starlight-026-leaves.md)
 - [Tumble Dryer comparison](docs/research/comparisons/dryer.mp3) · [Recording credit and measurements](docs/research/starlight-026-dryer.md)
@@ -44,15 +48,16 @@ See the [bedside clock guide](https://starlight.rest/guide/drift/) or
   **Now playing → Change artwork** on Northern Lights, Starfall, Snowfall,
   Rainfall or Ocean Night to switch between two paintings. The choice is
   remembered separately for each scene.
-- **22 sounds.** Rain, Fire, Fan, Thunder, Windy Forest, Ocean, Wind,
+- **25 sounds.** Rain, Fire, Fan, Thunder, Windy Forest, Ocean, Wind,
   Underwater, White Noise, Pink Noise, Brown Noise, Train, Airplane, Wind
   Chimes, Ticking Clock, Stream, Shower, Waterfall, Distant Traffic, Rustling Leaves,
-  Tumble Dryer and Vinyl Crackle. Older saved mixes can still
-  play sounds that are no longer in the library.
-- **Seventeen continuous sounds.** Ocean, Stream, Shower, Waterfall,
-  Distant Traffic, Rustling Leaves, Tumble Dryer, Vinyl Crackle, Underwater, Wind,
-  Windy Forest, Rain, Thunder, Fire and three noise colours generate fresh
-  audio as you listen on devices with AudioWorklet support. Other browsers
+  Tumble Dryer, Vinyl Crackle, Tent Rain, Night Drive and Soft Typing.
+  Older saved mixes can still play sounds that are no longer in the library.
+- **Twenty continuous sounds.** Ocean, Stream, Shower, Waterfall,
+  Distant Traffic, Rustling Leaves, Tumble Dryer, Vinyl Crackle, Tent Rain,
+  Night Drive, Soft Typing, Underwater, Wind, Windy Forest, Rain, Thunder,
+  Fire and three noise colours generate fresh audio as you listen on
+  devices with AudioWorklet support. Other browsers
   use 32-second loops with crossfaded seams. See the
   [sound comparisons and measurements](docs/research/starlight-09-audio.md).
 - **One player on every screen.** Set the master volume, balance layers
@@ -62,8 +67,8 @@ See the [bedside clock guide](https://starlight.rest/guide/drift/) or
   The featured scene stays in the banner. View all includes all 16 scenes.
   Mixes lists only the custom mixes you name with Save mix. Each one
   keeps its settings and artwork. Use the pencil on a saved
-  mix to rename it or choose another cover. All 51 paintings work offline,
-  including 22 individual sound covers. The last session returns paused.
+  mix to rename it or choose another cover. All 54 paintings work offline,
+  including 25 individual sound covers. The last session returns paused.
 - **Notification player.** Android shows the current title and painting.
   The second line describes a scene or lists a named mix’s sounds.
   Use Previous and Next to move through the scenes and saved mixes.

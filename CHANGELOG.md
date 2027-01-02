@@ -12,6 +12,22 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.27.0
+
+- Added Tent Rain, Night Drive and Soft Typing. Each has four presets,
+  three live controls and a painting for the player, saved mixes and
+  lock screen. The library now has 25 sounds and 54 paintings. Existing
+  Rain settings and saved mixes keep their original sound.
+- [Tent Rain](docs/research/starlight-027-tent.md) keeps the hollow patter
+  of drops on fabric. The highest peak sits 4.8 dB closer to the average
+  level than in the field recording. [Night Drive](docs/research/starlight-027-drive.md)
+  matches the recording’s 52.5 Hz engine note and softens the bumps.
+  [Soft Typing](docs/research/starlight-027-typing.md) varies the weight
+  of each press and gives the key a lighter sound on the way back up.
+- Added three offline guides with preset descriptions and links to the
+  original recordings. The [listening comparisons](README.md#listen-to-the-new-sounds)
+  stay in the repository. The player generates all three sounds locally.
+
 ### 0.26.0
 
 - Added Rustling Leaves, Tumble Dryer and Vinyl Crackle with four presets

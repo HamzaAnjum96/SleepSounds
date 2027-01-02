@@ -78,6 +78,9 @@ for (const { id, preset, keys, values } of [
   { id: 'leaves', preset: 'Aspen Path', keys: ['breeze', 'flutter', 'crispness'], values: [25, 65, 68] },
   { id: 'dryer', preset: 'Bath Towels', keys: ['speed', 'tumble', 'air'], values: [51, 84, 32] },
   { id: 'vinyl', preset: 'Vintage Console', keys: ['crackle', 'hiss', 'rumble'], values: [62, 18, 90] },
+  { id: 'tent', preset: 'Open Flap', keys: ['rain', 'fabric', 'drops'], values: [81, 27, 48] },
+  { id: 'drive', preset: 'Coast Road', keys: ['engine', 'road', 'wind'], values: [27, 41, 88] },
+  { id: 'typing', preset: 'Home Office', keys: ['speed', 'taps', 'thud'], values: [62, 32, 86] },
 ]) {
   test(id + ' responds to all three controls offline and retains the tuning after a reload', async ({ page, context }) => {
     await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');

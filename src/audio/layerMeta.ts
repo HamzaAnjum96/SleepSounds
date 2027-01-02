@@ -19,6 +19,7 @@ export const LAYER_META: Record<string, LayerMeta> = {
   // Beds — own the spectral floor; trimmed when they collide with their kin.
   fan:            { role: 'bed',    maskGroup: 'broad' },
   dryer:          { role: 'bed',    maskGroup: 'low' },
+  drive:          { role: 'bed',    maskGroup: 'low' },
   'white-noise':  { role: 'bed',    maskGroup: 'broad' },
   'pink-noise':   { role: 'bed',    maskGroup: 'broad' },
   'brown-noise':  { role: 'bed',    maskGroup: 'low' },
@@ -27,6 +28,7 @@ export const LAYER_META: Record<string, LayerMeta> = {
   underwater:     { role: 'bed',    maskGroup: 'low' },
   // Motion — move over the bed.
   rain:           { role: 'motion', maskGroup: 'water' },
+  tent:           { role: 'motion', maskGroup: 'water' },
   ocean:          { role: 'motion', maskGroup: 'water' },
   stream:         { role: 'motion', maskGroup: 'water' },
   shower:         { role: 'motion', maskGroup: 'water' },
@@ -45,6 +47,7 @@ export const LAYER_META: Record<string, LayerMeta> = {
   chimes:         { role: 'accent', maskGroup: 'detail' },
   clock:          { role: 'accent', maskGroup: 'detail' },
   vinyl:          { role: 'accent', maskGroup: 'detail' },
+  typing:         { role: 'accent', maskGroup: 'detail' },
 };
 
 export interface LayerShaping {
