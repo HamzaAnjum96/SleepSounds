@@ -149,14 +149,17 @@ it('breaks a silence with a light note', () => {
   }
 });
 
-// In 0.29 the calmest preset hit 1 dB harder than the default.
-it('lands its notes more softly on a still evening than on a breeze', () => {
+// In 0.29 the calmest preset hit 1 dB harder than the default. Over the quiet
+// wind of Evening Porch, a strong note lifted the whole scene by 14 dB.
+it('keeps its notes close to a quiet night, and lands them softest on a still evening', () => {
   const loudest = (sliders: Sliders) => [1, 2, 3, 4, 5].reduce((sum, seed) => {
     const signal = render(50, sliders, seed * 7919), size = rate / 50;
     const level = Array.from({ length: signal.length / size }, (_, i) => power(signal.subarray(i * size, (i + 1) * size)));
     return sum + 2 * Math.log10(level.reduce((max, x) => Math.max(max, x), 0));
   }, 0);
-  expect(loudest([.2, .35, .55])).toBeLessThan(loudest([.42, .45, .5]) - 1);
+  const breeze = loudest([.42, .45, .5]);
+  expect(breeze).toBeLessThan(-17);
+  expect(loudest([.2, .35, .55])).toBeLessThan(breeze - 1);
 });
 
 it('brightens with Brightness and lingers with Ring', () => {

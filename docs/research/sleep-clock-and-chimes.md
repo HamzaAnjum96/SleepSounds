@@ -14,10 +14,28 @@ at slower speeds. The lock, drop and lighter tap keep their timing.
 | Slow Pendulum | −19.99 dBFS | −26.03 dBFS |
 | Even Beat | −18.73 dBFS | −21.32 dBFS |
 | Pocket Watch | −19.12 dBFS | −23.14 dBFS |
-| On a Breeze | −13.52 dBFS | −19.66 dBFS |
-| Still Evening | −12.21 dBFS | −21.15 dBFS |
-| Deep Tubes | −13.21 dBFS | −20.88 dBFS |
-| Dancing | −16.38 dBFS | −22.12 dBFS |
+| On a Breeze | −13.52 dBFS | −22.03 dBFS |
+| Still Evening | −12.21 dBFS | −22.69 dBFS |
+| Deep Tubes | −13.21 dBFS | −22.88 dBFS |
+| Dancing | −16.38 dBFS | −24.49 dBFS |
+
+## Inside a scene
+
+A single note matters most where little else is playing. We mixed each
+part of two built-in scenes at its own volume and measured how far a
+note or tick lifts the whole scene, as the ear weighs it. The strong
+ones are those that only one in twenty exceeds.
+
+| Scene | 0.29.1 | Updated |
+| --- | ---: | ---: |
+| Evening Porch, a typical chime | 7.4 dB | 4.6 dB |
+| Evening Porch, a strong chime | 14.2 dB | 9.9 dB |
+| Window Seat, a typical tick | 7.1 dB | 5.0 dB |
+| Window Seat, a strong tick | 8.6 dB | 6.4 dB |
+
+Everything also plays quieter in existing mixes. Over whole presets the
+chimes fell by 3.4–7.3 LU and the clock by 2.8–6.7 LU. Still Evening and
+Slow Pendulum fell furthest.
 
 ## Comparison with recordings
 
@@ -30,7 +48,7 @@ same number of beats in each version for all four presets.
 [The individual tubes recorded by beskhu](starlight-029-chimes.md)
 started 3.0–5.7 times brighter than their settled notes. Dancing
 starts 3.09 times brighter. The quieter presets keep a softer attack.
-On a Breeze moved from 2.91 to 2.44 and Still Evening from 2.32 to 2.08.
+On a Breeze moved from 2.91 to 2.43 and Still Evening from 2.32 to 2.08.
 
 ## Measurements
 
@@ -45,3 +63,9 @@ For the chimes we took the median of the opening strikes from seeds
 differences divided by signal power. The ratios compare the first
 50 ms with the 400–600 ms window after onset. Later notes can overlap
 these windows.
+
+The scene figures cover four 60-second mixes per version at 32 kHz,
+before the mixer’s own processing. They compare K-weighted levels in
+50 ms windows with the average of the scene’s other sounds. Loudness in
+LU uses eight 52-second renders per chimes preset and two 30-second
+renders per clock preset, both at 32 kHz.

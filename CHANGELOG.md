@@ -19,7 +19,7 @@ keep their current generators. Existing mixes keep their settings.
 
 - [Windy Forest and Thunder](docs/research/sleep-storm-and-canopy.md) keep the leaves moving through lulls and let thunder build into a longer, softer roll.
 - [Train and Airplane](docs/research/sleep-rail-and-flight.md) soften the sharpest joints and turbulence. Changing Train’s rumble or Thunder’s distance mid-sound now avoids a click.
-- [Ticking Clock and Wind Chimes](docs/research/sleep-clock-and-chimes.md) have quieter attacks, especially Slow Pendulum and Still Evening. The first 50 ms of their ticks and opening chimes are about 6 and 9 dB quieter respectively.
+- [Ticking Clock and Wind Chimes](docs/research/sleep-clock-and-chimes.md) have quieter attacks, especially Slow Pendulum and Still Evening. Both play 3–7 dB quieter in existing mixes, depending on the preset, so you may want to turn them up.
 - [Fan](docs/research/sleep-fan.md) eases between sizes. The motor sits farther behind the rush of air.
 - [Wind and the three noise colours](docs/research/sleep-air.md) ease between settings. Gusts pass more slowly. White and Pink have less hiss and may sound about 1 dB quieter in existing mixes. Brown has less sub-bass.
 - [Stream, Shower, Underwater and Waterfall](docs/research/sleep-water.md) have softer splashes and spray. Underwater keeps the low current with less deep rumble and gentler bubbles.

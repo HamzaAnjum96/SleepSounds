@@ -146,10 +146,11 @@ export class ChimesVoice {
     }
     // About half a millisecond. Any longer and the knock loses its edge.
     this.contact = .00114 * .176 ** tone;
-    // On a still evening each note stands alone, so it lands more lightly. Set
-    // blow by blow, so moving a slider never jolts a tube in mid-ring.
+    // Single notes carry a long way over a quiet night, and furthest on a still
+    // evening, when each one stands alone. Set blow by blow, so moving a slider
+    // never jolts a tube in mid-ring.
     const calm = Math.max(0, 1 - activity / .4);
-    this.level = .88 * (1 - .5 * calm) * (2 - 1.15 * activity) * (1.04 - .28 * tone * tone);
+    this.level = .67 * (1 - .35 * calm) * (2 - 1.15 * activity) * (1.04 - .28 * tone * tone);
     const gust = this.gust.advance(dt), heading = 4 * Math.PI * this.heading.advance(dt);
     const pushX = this.flurryX.advance(dt) - .5, pushY = this.flurryY.advance(dt) - .5;
     // Calm air is truly calm. The wind only carries the clapper across in a gust.
