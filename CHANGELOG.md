@@ -55,6 +55,9 @@ version number on its own is ambiguous, so say which era you mean.
   the old version and real recordings. Each sound has its own set of tests,
   and the browser tests now cover live playback as well as the loops that
   older browsers use.
+- In the Android app, opening a scene from a guide now always moves focus to
+  Play. On a slow phone it could be left behind, so a keyboard or screen reader
+  lost its place.
 - Recordings and before-and-after clips no longer live in the repository.
   The research notes keep the figures and link to each source.
 

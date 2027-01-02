@@ -408,10 +408,14 @@ export default function App() {
     const open = (event: Event) => {
       const selected = SCENES.find(scene => scene.id === (event as CustomEvent<string>).detail);
       if (!selected) return;
-      handlePlayPresetRef.current(selected.preset, false);
-      setVisitSaved(false);
+      // Render the player before moving focus to it. On a slow phone the next
+      // frame can arrive first.
+      flushSync(() => {
+        handlePlayPresetRef.current(selected.preset, false);
+        setVisitSaved(false);
+      });
       appScrollRef.current?.scrollTo({ top: 0 });
-      requestAnimationFrame(() => miniPlayerRef.current?.querySelector<HTMLButtonElement>('.mp-play')?.focus());
+      miniPlayerRef.current?.querySelector<HTMLButtonElement>('.mp-play')?.focus();
     };
     window.addEventListener('starlight-guide', open);
     return () => window.removeEventListener('starlight-guide', open);

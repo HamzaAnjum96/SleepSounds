@@ -64,7 +64,15 @@ test('Android syncs playback, drift and stop without a browser session or SW', a
   // finish handing it back before tearing down the browser context.
   await expect(page.locator('.backdrop img[data-art="builtin-moonlit-lake"]')).toBeAttached();
   await page.evaluate(() => {
+    // On a slow phone the next frame can arrive before the player renders.
+    const nextFrame = window.requestAnimationFrame;
+    window.requestAnimationFrame = callback => {
+      window.requestAnimationFrame = nextFrame;
+      callback(performance.now());
+      return 0;
+    };
     window.dispatchEvent(new CustomEvent('starlight-guide', { detail: 'builtin-rainfall' }));
+    window.requestAnimationFrame = nextFrame;
   });
   await expect.poll(() => states.at(-1)).toEqual(['Rainfall', false, true]);
   await expect(page.locator('.mp-play')).toBeFocused();
