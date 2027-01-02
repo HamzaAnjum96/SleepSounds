@@ -149,6 +149,16 @@ it('breaks a silence with a light note', () => {
   }
 });
 
+// In 0.29 the calmest preset hit 1 dB harder than the default.
+it('lands its notes more softly on a still evening than on a breeze', () => {
+  const loudest = (sliders: Sliders) => [1, 2, 3, 4, 5].reduce((sum, seed) => {
+    const signal = render(50, sliders, seed * 7919), size = rate / 50;
+    const level = Array.from({ length: signal.length / size }, (_, i) => power(signal.subarray(i * size, (i + 1) * size)));
+    return sum + 2 * Math.log10(level.reduce((max, x) => Math.max(max, x), 0));
+  }, 0);
+  expect(loudest([.2, .35, .55])).toBeLessThan(loudest([.42, .45, .5]) - 1);
+});
+
 it('brightens with Brightness and lingers with Ring', () => {
   expect(slope(render(30, [.5, 1, .5]))).toBeGreaterThan(2 * slope(render(30, [.5, 0, .5])));
   const tail = (ring: number) => {
