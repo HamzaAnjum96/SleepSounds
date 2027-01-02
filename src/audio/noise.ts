@@ -46,7 +46,20 @@ function limit(x: number) {
   return excess <= 0 ? x : Math.sign(x) * (.58 + excess / (1 + 3 * excess));
 }
 
+const STEP = 128;
+
 export class NoiseVoice {
+  private remaining = 0;
+  private readonly ease: number;
+  private started = false;
+  private a = 0;
+  private b = 0;
+  private c = 0;
+  private low = 0;
+  private high = 0;
+  private width = 0;
+  private gain = 0;
+  private rumble = 0;
   private readonly midBank: PinkBank;
   private readonly sideBank: PinkBank;
   private readonly sideCut: number;
@@ -66,61 +79,81 @@ export class NoiseVoice {
 
   constructor(colour: Colour, sr: number, random: () => number) {
     this.colour = colour;
+    this.ease = 1 - Math.exp(-STEP / (.065 * sr));
     this.sr = sr;
     this.random = random;
     this.midBank = new PinkBank(sr);
     this.sideBank = new PinkBank(sr);
     this.sideCut = pole(sr, 780);
-    this.bassCut = pole(sr, 29);
+    this.bassCut = pole(sr, 36);
     this.rateGain = Math.sqrt(sr / 32000);
   }
 
+  // Ease the colour itself when a preset changes. Keeping the same
+  // noise and filter histories avoids a click or a second layer.
+  private advance(a: number, b: number, c: number) {
+    const mix = this.started ? this.ease : 1;
+    this.started = true;
+    this.a += mix * (a - this.a);
+    this.b += mix * (b - this.b);
+    this.c += mix * (c - this.c);
+    const { sr, colour } = this;
+    if (colour === 'brown') {
+      // Contain sub-bass and spread a little more of the weight above
+      // 100 Hz. A mono speaker can carry this part of the roll.
+      this.low = pole(sr, 80 - 43 * this.a);
+      this.rumble = pole(sr, 86 + 110 * this.b);
+      this.high = pole(sr, 1910 - 1220 * this.c);
+      this.gain = 4.22 * Math.sqrt(.009 / this.low) * (1 + .12 * this.b);
+    } else if (colour === 'pink') {
+      // Keep the middle octaves even, with less edge on the airy presets.
+      this.low = pole(sr, 63 - 35 * this.a);
+      this.high = pole(sr, 2590 + this.c * 5200);
+      this.width = .64;
+      this.gain = .052 * this.rateGain / (1 + .10 * this.c);
+    } else {
+      // Keep the wide, flat middle of white noise but roll off the
+      // top octave. Compensate for the two poles as brightness changes.
+      this.low = pole(sr, 163 - 141 * this.b);
+      this.high = pole(sr, 2060 + this.a * 5850);
+      this.width = .46 + .24 * this.c;
+      const q = 1 - this.high;
+      const whitePower = this.high * (1 + q * q) / (1 + q) ** 3;
+      this.gain = .229 / Math.sqrt(whitePower * (1 + this.width * this.width));
+    }
+  }
+
   render(left: Float32Array, right: Float32Array, a: number, b: number, c: number) {
-    const random = this.random;
-    const sr = this.sr;
-    if (this.colour === 'brown') {
-      // A leaky integrator follows a second-order subsonic cut. A
-      // centred bass bed survives phone speakers without stereo bass.
-      const leak = pole(sr, 74 - 44 * a);
-      const rumble = pole(sr, 68 + 115 * b);
-      const top = pole(sr, 2050 - 1400 * c);
-      const gain = 4.2 * Math.sqrt(.009 / leak) * (1 + .16 * b);
-      for (let i = 0; i < left.length; i++) {
-        const x = random() * 2 - 1;
+    const { random, colour } = this;
+    const pink = colour === 'pink';
+    for (let i = 0; i < left.length; i++) {
+      if (!this.remaining) {
+        this.advance(a, b, c);
+        this.remaining = STEP;
+      }
+      this.remaining--;
+      const x = random() * 2 - 1;
+      if (colour === 'brown') {
         this.sub += this.bassCut * (x - this.sub);
         this.midBass += this.bassCut * (x - this.sub - this.midBass);
-        this.mid += leak * (x - this.sub - this.midBass - this.mid);
-        this.body += rumble * (this.mid - this.body);
-        this.side += top * (this.mid + b * .48 * (this.body - this.mid) - this.side);
-        left[i] = right[i] = limit(gain * this.side);
+        this.mid += this.low * (x - this.sub - this.midBass - this.mid);
+        this.body += this.rumble * (this.mid - this.body);
+        this.side += this.high * (this.mid + this.b * .43 * (this.body - this.mid) - this.side);
+        left[i] = right[i] = limit(this.gain * this.side);
+        continue;
       }
-      return;
-    }
-
-    const pink = this.colour === 'pink';
-    const low = pole(sr, pink ? 59 - 36 * a : 163 - 141 * b);
-    const high = pole(sr, pink ? 3000 + c * 6900 : 2500 + a * 8400);
-    const width = pink ? .68 : .48 + .30 * c;
-    // Compensate the two-pole white bed for the bandwidth of the
-    // requested filter, so brightness does not double as a volume slider.
-    const q = 1 - high;
-    const whitePower = high * (1 + q * q) / (1 + q) ** 3;
-    const gain = pink ? .052 * this.rateGain : .245 / Math.sqrt(whitePower * (1 + width * width));
-    for (let i = 0; i < left.length; i++) {
-      // Independent side excitation: adding L and R cancels only the
-      // ambience, never a delayed copy of the centre signal.
-      const x = random() * 2 - 1;
+      // Independent side excitation cancels cleanly on mono speakers.
       const y = random() * 2 - 1;
-      const mid = pink ? this.midBank.next(x, a, b) : x;
-      const side = pink ? this.sideBank.next(y, a, b) : y;
-      this.midBass += low * (mid - this.midBass);
+      const mid = pink ? this.midBank.next(x, this.a, this.b) : x;
+      const side = pink ? this.sideBank.next(y, this.a, this.b) : y;
+      this.midBass += this.low * (mid - this.midBass);
       this.sideBass += this.sideCut * (side - this.sideBass);
-      this.mid += high * (mid - this.midBass - this.mid);
-      this.side += high * (side - this.sideBass - this.side);
-      this.midTop += high * (this.mid - this.midTop);
-      this.sideTop += high * (this.side - this.sideTop);
-      left[i] = limit(gain * (this.midTop + width * this.sideTop));
-      right[i] = limit(gain * (this.midTop - width * this.sideTop));
+      this.mid += this.high * (mid - this.midBass - this.mid);
+      this.side += this.high * (side - this.sideBass - this.side);
+      this.midTop += this.high * (this.mid - this.midTop);
+      this.sideTop += this.high * (this.side - this.sideTop);
+      left[i] = limit(this.gain * (this.midTop + this.width * this.sideTop));
+      right[i] = limit(this.gain * (this.midTop - this.width * this.sideTop));
     }
   }
 }
