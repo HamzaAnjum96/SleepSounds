@@ -124,3 +124,12 @@ it.each([
     expect(Math.max(...levels(render(120, sliders, seed), .5))).toBeLessThan(-20);
   }
 });
+
+// In 0.29 a surge could climb 20 dB in 60 ms, straight out of a lull.
+it.each([1, 2, 3])('climbs into every surge and never jumps (seed %i)', seed => {
+  const storm = levels(render(240, [.18, .6, .72], seed), .02), loudest = Math.max(...storm);
+  // Average over 40 ms, so that one slow wave isn't mistaken for a surge.
+  const smooth = storm.slice(1).map((db, i) => 10 * Math.log10((10 ** (db / 10) + 10 ** (storm[i] / 10)) / 2));
+  const leaps = smooth.map((db, i) => i >= 3 && db > loudest - 15 ? db - smooth[i - 3] : 0);
+  expect(Math.max(...leaps)).toBeLessThan(9);
+});
