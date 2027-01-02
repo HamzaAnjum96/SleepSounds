@@ -42,6 +42,8 @@ export class FanVoice {
   private readonly smooth: number;
   private remaining = 0;
   private speed = -1;
+  private size = 0;
+  private airflow = 0;
   private shaft = 0;
   private shaftStep = 0;
   private mains = 0;
@@ -80,9 +82,15 @@ export class FanVoice {
     this.shaft = random();
   }
 
-  private advance(speed: number, hum: number, airflow: number, size: number) {
+  private advance(speed: number, hum: number, airTarget: number, sizeTarget: number) {
     const { rate, targets } = this;
     const dt = STEP / rate;
+    // Ease the air path as well as the motor. A preset can change
+    // the cutoff and the blade frequency in the same render block.
+    const ease = this.speed < 0 ? 1 : dt / (.14 + dt);
+    this.size += ease * (sizeTarget - this.size);
+    this.airflow += ease * (airTarget - this.airflow);
+    const { size, airflow } = this;
     // Heavy blades take a moment to answer the slider.
     this.speed = this.speed < 0 ? speed : this.speed + (speed - this.speed) * Math.min(1, dt / .7);
     const fast = this.speed;
@@ -96,7 +104,7 @@ export class FanVoice {
     const small = Math.exp(-size / .07), built = Math.min(1, size / .18);
     this.cut = pole(((165 + 560 * fast + 170 * airflow) * (1.12 - .45 * size) + 330 * small) * (1 + .09 * eddy + .07 * breath));
     // Across a room the top of the rush is soft. Any brighter and it hisses.
-    this.soft = pole(1500 + 1700 * fast + 1000 * airflow);
+    this.soft = pole(1370 + 1320 * fast + 820 * airflow);
     this.floor = pole(45 + 330 * small);
     this.lift = Math.sqrt(3 * (2 - this.cut) / this.cut);
     // Turn up a big machine and you would stand further back from it.
@@ -105,9 +113,11 @@ export class FanVoice {
     targets[0] = .8 * push;
     targets[1] = (.05 + .32 * size) * (1 + .7 * load);
     targets[2] = .95 * size ** 1.5 * push;
-    targets[3] = .14 * push;
-    targets[4] = .36 * back * hum * (.25 + .75 * built) * (.8 + 1.1 * size) * (1 + .3 * load);
-    targets[5] = .36 * back * hum * (.25 + .75 * built) * (.9 + .6 * size) * (1 - .24 * breath);
+    // Let the air carry the blade pulse. Across the bed there is
+    // less of the bright grille, blade drone and motor hum.
+    targets[3] = .125 * push;
+    targets[4] = .30 * back * hum * (.25 + .75 * built) * (.8 + 1.1 * size) * (1 + .3 * load);
+    targets[5] = .28 * back * hum * (.25 + .75 * built) * (.9 + .6 * size) * (1 - .24 * breath);
   }
 
   render(left: Float32Array, right: Float32Array, speed: number, hum: number, airflow: number, size: number) {
@@ -130,7 +140,7 @@ export class FanVoice {
       const casing = levels[3] * (this.cage.sample(gust) + .5 * this.grille.sample(gust));
       this.air += this.soft * (levels[0] * (this.low - this.bass) + casing - this.air);
       // A fan is a small thing in one place. Spreading it out thinned its hush.
-      left[i] = right[i] = limit(.195 * (this.air + levels[2] * this.weight.sample(gust)
+      left[i] = right[i] = limit(.175 * (this.air + levels[2] * this.weight.sample(gust)
         + levels[4] * read(this.drone, this.shaft) + levels[5] * read(this.motor, this.mains)));
     }
   }

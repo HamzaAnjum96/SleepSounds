@@ -120,3 +120,29 @@ it.each([['bedside', bedside], ['workshop', workshop]] as const)('holds a steady
   ).sort((a, b) => a - b);
   expect(levels[75] - levels[4]).toBeLessThan(2);
 });
+
+it('keeps the motor audible behind the air in Bedroom Fan', () => {
+  const signal = render(10, bedside);
+  const power = signal.reduce((sum, x) => sum + x * x, 0) / signal.length;
+  const share = 2 * pitch(signal, rate, 120) / power;
+  expect(share).toBeGreaterThan(.014);
+  expect(share).toBeLessThan(.028);
+});
+
+it('eases the air path when changing the fan size during playback', () => {
+  const unchanged = createVoice(rate), changed = createVoice(rate);
+  const l = new Float32Array(128), a = l.slice(), r = l.slice();
+  let start = 0, end = 0;
+  for (let block = 0; block <= 400; block++) {
+    unchanged.render(l, r, ...bedside);
+    changed.render(a, r, ...(block < 250 ? bedside : workshop));
+    if (block === 250 || block === 400) {
+      const delta = a.reduce((sum, x, i) => sum + (x - l[i]) ** 2, 0);
+      const energy = l.reduce((sum, x) => sum + x * x, 0);
+      if (block === 250) start = delta / energy;
+      else end = delta / energy;
+    }
+  }
+  expect(start).toBeLessThan(.012);
+  expect(end).toBeGreaterThan(.08);
+});
