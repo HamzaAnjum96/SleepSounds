@@ -12,6 +12,14 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.29.2
+
+- [Wind and the three noise colours](docs/research/sleep-air.md) ease between settings. Gusts pass more slowly, White and Pink have less hiss and Brown puts less energy into very low bass.
+- [Stream, Shower, Underwater and Waterfall](docs/research/sleep-water.md) have softer splashes and spray. The loudest bubbles stand out less from the water around them.
+- [Distant Traffic, Night Drive, Tumble Dryer and Rustling Leaves](docs/research/sleep-motion.md) keep the movement of each car, turn and gust with fewer sharp changes.
+- [Vinyl Crackle, Soft Typing, Wooden Boat and Pencil Writing](docs/research/sleep-details.md) soften the loudest contacts. The sliders still let you bring out the details.
+- The listening notes compare each sound with its reference. Tests cover short peaks, frequency balance and smooth preset changes.
+
 ### 0.29.1
 
 - [Ocean](docs/research/starlight-0291-ocean.md) rolls in more slowly. Foam reaches the shore a moment after the swell, then the water draws back across the sand. All four existing presets have softer peaks, including the waves in Ocean Night and Northern Lights.
