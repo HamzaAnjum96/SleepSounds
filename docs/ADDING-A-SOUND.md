@@ -67,7 +67,7 @@ Each step is one small edit; miss one and something specific breaks:
 | `src/components/soundEditorDefs.ts` | editor model: sliders + variants | no editor; defaults come from here (they are the single source of truth for what plays) |
 | `src/audio/layerMeta.ts` `LAYER_META` | role (`bed`/`motion`/`accent`) + mask group | masking ignores it (and config test fails) |
 | `src/components/SoundCard.tsx` | Map the sound ID to an SVG component in `SOUND_GLYPHS` | The card and player lack a matching symbol |
-| `src/data.ts` `DEFAULT_VOLUME` | only if the render runs hot/cold | starts at 0.5 like everything else |
+| `src/data.ts` `DEFAULT_VOLUME` | Match the starting level to Rain (about −38 LUFS at 80% master with sleep-safe on). Check both live playback and the fallback loop. | An uncalibrated layer starts at 50% and can drown out the mix. |
 
 Provide the four matching WebP assets under `src/art/sound-<id>` with
 the base, `-phone`, `-sm` and `-album` suffixes. Set the theme in

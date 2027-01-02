@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { defaultVolumeFor } from '../src/data';
 import { migrateSavedMixes, migrateSession } from '../src/storage/migrations';
 
 const ids = new Set(['rain', 'fire', 'fan']);
@@ -70,6 +71,40 @@ describe('migrateSession', () => {
     );
     // Only finite numbers survive; the string and NaN are dropped.
     expect(s!.state.rain.tuning).toEqual({ intensity: 0.2, drops: 0.55 });
+  });
+});
+
+describe('starting levels', () => {
+  const sounds = new Set(['fan', 'airplane', 'waterfall', 'fire', 'train']);
+
+  it('resumes the exact mix but starts missing or malformed layers at their own levels', () => {
+    const { state, masterVolume } = migrateSession({ masterVolume: .31, state: {
+      fan: { enabled: true, volume: .5 },
+      train: { enabled: true, volume: 0 },
+      fire: { enabled: true, volume: 'oops' },
+    } }, sounds)!;
+    expect(masterVolume).toBe(.31);
+    expect(state.fan.volume).toBe(.5);
+    expect(state.train.volume).toBe(0);
+    expect(state.fire.volume).toBe(defaultVolumeFor('fire'));
+    expect(state.airplane).toEqual({ enabled: false, volume: defaultVolumeFor('airplane') });
+  });
+
+  it('replaces only old unused slider defaults when reopening a saved mix', () => {
+    const state = {
+      fan: { enabled: false, volume: .5 },
+      waterfall: { enabled: false, volume: .29 },
+      airplane: { enabled: true, volume: .5 },
+      train: { enabled: false, volume: .27 },
+      fire: { enabled: false, volume: .5, tuning: { size: .2 } },
+    };
+    const [old, current] = migrateSavedMixes([{ state }, { state, volumeDefaults: 1 }], sounds);
+    expect(old.state).toEqual({
+      ...state,
+      fan: { enabled: false, volume: defaultVolumeFor('fan') },
+      waterfall: { enabled: false, volume: defaultVolumeFor('waterfall') },
+    });
+    expect(current.state).toEqual(state);
   });
 });
 

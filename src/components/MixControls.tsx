@@ -2,6 +2,7 @@ import { memo, useEffect, useId, useRef, useState } from 'react';
 import type { Sound, SoundState } from '../types';
 import { AudioLines, Bookmark, Layers, MoonStar, Plus, Square, Timer, Volume2, X } from 'lucide-react';
 import { SOUND_GLYPHS } from './SoundCard';
+import { defaultVolumeFor } from '../data';
 import { features } from '../config/features';
 import { sliderFill } from '../lib/sliderFill';
 import { haptic } from '../lib/haptics';
@@ -426,7 +427,7 @@ export default function MixControls({
             <LayerRow
               key={sound.id}
               sound={sound}
-              volume={soundState[sound.id]?.volume ?? 0.5}
+              volume={soundState[sound.id]?.volume ?? defaultVolumeFor(sound.id)}
               muted={mutedIds.includes(sound.id)}
               soloed={soloIds.includes(sound.id)}
               onSoundVolume={onSoundVolume}

@@ -82,6 +82,16 @@ describe('categories', () => {
 });
 
 describe('built-in presets', () => {
+  it('keeps authored scene levels and starts additional sounds at their library volumes', () => {
+    for (const preset of BUILTIN_PRESETS) {
+      for (const [id, layer] of Object.entries(preset.state)) {
+        if (!layer.enabled) expect(layer.volume, preset.id + ' ' + id).toBe(defaultVolumeFor(id));
+      }
+    }
+    const scene = BUILTIN_PRESETS.find(p => p.id === 'builtin-fan-rain')!;
+    expect([scene.state.fan.volume, scene.state.rain.volume]).toEqual([.12, .75]);
+  });
+
   it('uses only sounds offered in the current library', () => {
     const released = new Set(releasableSounds(false).map(s => s.id));
     expect(released.size).toBe(26);

@@ -200,11 +200,15 @@ export function releasableSounds(includeExperimental: boolean, includeHidden = f
 export const CATEGORIES = ['All', 'Water', 'Fire', 'Air', 'Wildlife', 'Cozy', 'Earth', 'Noise', 'Urban'] as const;
 export type Category = typeof CATEGORIES[number];
 
-// Start the brighter beds and close transients lower in a fresh mix.
-// These are slider positions, so existing scenes and saved levels win.
+// Match new layers to Rain at about −38 LUFS through the sleep-safe mixer.
+// Use whole slider steps. Changing generator gain would also change saved mixes.
 const DEFAULT_VOLUME: Record<string, number> = {
-  birdsong: .34, waterfall: .29, traffic: .36, leaves: .29, dryer: .38,
-  vinyl: .38, drive: .39, typing: .35, boat: .29, pencil: .32,
+  rain: .50, fire: .41, fan: .06, thunder: .36, forest: .16, ocean: .14,
+  wind: .08, underwater: .13, 'white-noise': .05, 'pink-noise': .07,
+  'brown-noise': .09, train: .08, airplane: .06, chimes: .14, clock: .21,
+  stream: .07, shower: .10, waterfall: .08, traffic: .14, leaves: .09,
+  dryer: .16, vinyl: .19, drive: .17, typing: .21, boat: .15, pencil: .14,
+  birdsong: .34,
 };
 export const defaultVolumeFor = (id: string): number => DEFAULT_VOLUME[id] ?? 0.5;
 
@@ -217,7 +221,7 @@ type ActiveLayer = [string, number] | [string, number, Record<string, number>];
 
 function builtinState(active: ActiveLayer[]): Record<string, SoundState> {
   const result: Record<string, SoundState> = {};
-  for (const s of SOUND_LIBRARY) result[s.id] = { enabled: false, volume: 0.5 };
+  for (const s of SOUND_LIBRARY) result[s.id] = { enabled: false, volume: defaultVolumeFor(s.id) };
   for (const [id, vol, tuning] of active) {
     result[id] = tuning
       ? { enabled: true, volume: vol, tuning }

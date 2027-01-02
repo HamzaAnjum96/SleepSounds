@@ -85,3 +85,29 @@ test('undoing a stopped paused mix leaves it paused', async ({ page }) => {
   await expect(page.locator('.mp-play')).toHaveAccessibleName('Play');
   await expect(page.locator('.sound-card.playing')).toHaveCount(0);
 });
+
+test('a scene, a resumed night and an older saved mix use the same gentle starting levels', async ({ page }) => {
+  const volume = (id: string) => page.locator(`[data-sound-id="${id}"] input`);
+  const fan = page.locator('[data-sound-id="fan"] .sound-card-toggle');
+  await expect(volume('fan')).toHaveValue('0.06');
+  await page.getByRole('button', { name: 'Play scene Rainfall' }).click();
+  await expect(volume('rain')).toHaveValue('0.62');
+  await fan.click();
+  await expect(volume('fan')).toHaveValue('0.06');
+  await volume('fan').press('ArrowRight');
+  await page.evaluate(() => {
+    localStorage.setItem('sleep-mixer-presets-v2', JSON.stringify([{
+      id: 'first', name: 'First night', state: {
+        fan: { enabled: false, volume: .5 },
+        airplane: { enabled: true, volume: .22 },
+      },
+    }]));
+  });
+  await page.reload();
+  await expect(volume('fan')).toHaveValue('0.07');
+  await expect(volume('airplane')).toHaveValue('0.06');
+  await page.locator('.mix-card-body').click();
+  await expect(volume('airplane')).toHaveValue('0.22');
+  await fan.click();
+  await expect(volume('fan')).toHaveValue('0.06');
+});

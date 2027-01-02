@@ -12,7 +12,7 @@ import { AudioLines, Bookmark, Maximize, Mountain, Timer } from 'lucide-react';
 import SoundCard from './components/SoundCard';
 import Toast from './components/Toast';
 import { SavedCollection } from './components/ShelfCards';
-import { CATEGORIES, SOUND_LIBRARY, WORKLET_SOUND_IDS, releasableSounds, editorDefaults, type Category } from './data';
+import { CATEGORIES, SOUND_LIBRARY, WORKLET_SOUND_IDS, releasableSounds, defaultVolumeFor, editorDefaults, type Category } from './data';
 import { features } from './config/features';
 import { platform } from './platform';
 import { loadSavedMixes, saveSavedMixes, loadLastSession, saveLastSession, newMixId } from './storage/savedMixes';
@@ -1130,7 +1130,7 @@ export default function App() {
                   enabled={soundState[sound.id]?.enabled ?? false}
                   playing={(soundState[sound.id]?.enabled ?? false) && !isPaused && !(loadingState[sound.id] ?? false)}
                   loading={loadingState[sound.id] ?? false}
-                  volume={soundState[sound.id]?.volume ?? 0.5}
+                  volume={soundState[sound.id]?.volume ?? defaultVolumeFor(sound.id)}
                   cardIndex={i}
                   cardCount={visibleSounds.length}
                   editorOpen={openEditorSoundId === sound.id}

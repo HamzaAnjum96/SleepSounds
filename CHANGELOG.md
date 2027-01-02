@@ -12,6 +12,18 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.30.1
+
+- New sounds start close to Rain’s loudness. Fan and Airplane used to
+  come in about 19 dB louder. With the default sleep-safe mixer at 80%,
+  Rain, Fire, Fan and Airplane measured within 1 LU of one another in
+  two-minute stereo renders. The 26 sounds spanned 2.6 LU, down from
+  20.4 LU. The levels vary a little from one performance to the next.
+- Adding a sound after opening a scene, resuming a session or loading an
+  older mix uses the same starting levels as a fresh mix. Active layers,
+  scene balances and master volume keep their settings. A regression
+  test compares the four generators at their actual starting levels.
+
 ### 0.30.0
 
 This release retunes 23 sounds for quieter listening. Rain, Fire and Ocean

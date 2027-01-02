@@ -27,7 +27,10 @@ export function loadSavedMixes(): Preset[] {
  */
 export function saveSavedMixes(mixes: Preset[]): boolean {
   try {
-    localStorage.setItem(STORAGE_KEYS.savedMixes, JSON.stringify(mixes));
+    // A listener can still dial an inactive layer back to exactly 50%.
+    // Distinguish that choice from the placeholders stored by older builds.
+    const records = mixes.map(mix => ({ ...mix, volumeDefaults: 1 }));
+    localStorage.setItem(STORAGE_KEYS.savedMixes, JSON.stringify(records));
     return true;
   } catch {
     return false; // private mode / quota
