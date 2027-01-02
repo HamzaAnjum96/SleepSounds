@@ -44,7 +44,7 @@ class Motor extends Rotor {
     const c6 = 2 * c3 * c3 - 1;
     const s7 = 2 * c2 * s5 - s3;
     const c10 = 1 - 2 * s5 * s5;
-    return .12 * y - .18 * s2 + .46 * s3 + .31 * c4 - .56 * s5 + .285 * c6 + .236 * s7 + .19 * c10;
+    return .12 * y - .18 * s2 + .46 * s3 + .31 * c4 - .56 * s5 + .27 * c6 + .215 * s7 + .16 * c10;
   }
 }
 
@@ -64,17 +64,20 @@ class Rattle {
   constructor(private readonly rate: number) {
     this.scuff = new NoiseBand(rate, 1480, 3.2);
     this.seam = new NoiseBand(rate, 2790, 2.4);
-    this.edge = new NoiseBand(rate, 8980, 5.8);
-    this.attack = 1 - Math.exp(-1 / (.0054 * rate));
+    this.edge = new NoiseBand(rate, 8080, 4.8);
+    this.attack = 1 - Math.exp(-1 / (.008 * rate));
   }
 
   advance(turns: number, random: () => number, tumble: number) {
     this.next -= turns;
     if (this.next <= 0) {
-      this.next += (.256 + .055 * random()) * (random() < .15 ? .5 : 1);
-      this.force = (.32 + 1.12 * random() ** 2) * (.38 + 1.4 * tumble);
-      this.angle = .6 + .8 * random();
-      this.fade = Math.exp(-1 / (this.rate * (.015 + .012 * random())));
+      // The seam can skip a baffle or briefly catch twice.
+      const gap = .22 + .12 * random();
+      const catchPoint = random();
+      this.next += gap * (catchPoint < .14 ? .5 : catchPoint > .9 ? 1.55 : 1);
+      this.force = (.38 + .75 * random() ** 2) * (.38 + 1.4 * tumble);
+      this.angle = .7 + .6 * random();
+      this.fade = Math.exp(-1 / (this.rate * (.021 + .014 * random())));
     }
   }
 
@@ -83,7 +86,7 @@ class Rattle {
     this.level += this.attack * (this.force - this.level);
     const grain = 2 * random() - 1;
     return this.level * (.22 * (2 - this.angle) * this.scuff.sample(grain)
-      + .185 * this.seam.sample(grain) + .32 * this.angle * this.edge.sample(grain));
+      + .185 * this.seam.sample(grain) + .22 * this.angle * this.edge.sample(grain));
   }
 }
 
@@ -141,7 +144,7 @@ export class DryerVoice {
     this.centre = new Vent(rate);
     this.side = new Vent(rate);
     this.smooth = 1 - Math.exp(-STEP / (.085 * rate));
-    this.ease = 1 - Math.exp(-1 / (.064 * rate));
+    this.ease = 1 - Math.exp(-1 / (.093 * rate));
   }
 
   private advance(speed: number, tumble: number, air: number) {
@@ -156,14 +159,14 @@ export class DryerVoice {
     if (this.phase >= 1) {
       this.phase--;
       this.pace = .94 + .12 * random();
-      this.weight = .58 + .84 * random();
+      this.weight = .68 + .64 * random();
     }
     const lift = .5 - .5 * Math.cos(TAU * this.phase);
     const load = lift * lift * this.weight;
     const drag = load - .375;
     this.slip += Math.sqrt(dt) * (2 * random() - 1) - 5 * dt * this.slip;
     this.cabinet.tune(TAU * 200 / rate);
-    this.motor.tune(TAU * (43.66 + 3 * (this.speed - .5) - .39 * drag + .43 * this.slip) / rate);
+    this.motor.tune(TAU * (43.66 + 3 * (this.speed - .5) - .32 * drag + .43 * this.slip) / rate);
 
     // Separate the softer folds from the main rotation. They slide off
     // a baffle at irregular intervals and settle more slowly than they land.
@@ -175,8 +178,8 @@ export class DryerVoice {
     const t = this.fall - .27;
     const bump = t * (t < 0 ? 7 : 3.7);
     const impact = this.mass * Math.exp(-bump * bump);
-    this.humTarget = 1 + (.07 + .76 * tumble) * drag;
-    this.thudTarget = .48 + tumble * (.54 + .95 * load + .96 * impact);
+    this.humTarget = 1 + (.035 + .6 * tumble) * drag;
+    this.thudTarget = .48 + tumble * (.63 + .79 * load + .84 * impact);
     this.ventTarget = (.19 + 1.48 * air + .18 * air ** 2) * (1 + .08 * drag + .14 * impact);
     if (!this.started) {
       this.hum = this.humTarget;
@@ -204,7 +207,7 @@ export class DryerVoice {
       const body = this.hum * this.motor.sample() + .153 * this.cabinet.rotation + this.thud * folds + fan;
       // Keep the cabinet centred. Only the air reflected off the walls
       // spreads across the channels.
-      const airLevel = this.vent * (1 + .18 * this.motor.rotation);
+      const airLevel = this.vent * (1 + .12 * this.motor.rotation);
       const mid = body + airLevel * this.centre.sample(random) + (.63 + .47 * this.vent) * this.rattle.sample(random);
       const side = .97 * airLevel * this.side.sample(random);
       left[i] = .060 * (mid + side);

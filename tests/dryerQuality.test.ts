@@ -103,7 +103,7 @@ it('keeps a quiet 200 Hz cabinet tone and distinct short rattles in Cotton Sheet
   const median = sorted[sorted.length / 2];
   const contrast = sorted[sorted.length * .99] - median;
   expect(contrast).toBeGreaterThan(7);
-  expect(contrast).toBeLessThan(16);
+  expect(contrast).toBeLessThan(11);
   let last = -8, count = 0;
   for (let i = 0; i < levels.length; i++) {
     if (levels[i] < median + 4) continue;

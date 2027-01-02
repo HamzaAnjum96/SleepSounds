@@ -81,7 +81,7 @@ class Lane {
       // A 2.7 m wheelbase at about 28 m/s. Keep the axle delay
       // independent of the density slider.
       this.axleDelay = Math.round(.095 * rate / (this.speed * STEP));
-      this.weight = .72 + .53 * random();
+      this.weight = .78 + .41 * random();
       this.engineHz = 64 + 57 * random();
       this.tyreHz = 865 + 391 * random();
     }
@@ -90,7 +90,7 @@ class Lane {
     const time = (this.phase - .42) * this.duration / flow;
     // Slower fall than rise as the sound trails the vehicle. The taper
     // reaches zero at either end, before drawing the next engine and tyres.
-    const x = time * this.speed / ((time < 0 ? .58 : 1.08) + distance * .77);
+    const x = time * this.speed / ((time < 0 ? .74 : 1.2) + distance * .88);
     const radial = x / Math.sqrt(1 + x * x);
     const edge = Math.min(1, 6 * Math.min(this.phase, 1 - this.phase));
     const taper = edge * edge * (3 - 2 * edge);
@@ -101,13 +101,13 @@ class Lane {
     const trail = x - (.11 + .36 * tyres);
     const spray = taper / (1 + trail * trail);
     this.phase += STEP * flow / (rate * this.duration);
-    // The broader swell of the engine is audible before tyre hiss
-    // reaches the listener.
-    const level = (1.24 - .55 * distance) * this.weight;
+    // The engine rises first. Distant cars blend into the other lane
+    // for longer, so more of the sound comes from the continuous road.
+    const level = (1.02 - .53 * distance) * this.weight;
     const close = level * pass;
     const body = level * taper / (1 + .72 * x * x);
     // Irregular changes of road surface ride on the passing tread.
-    const k = STEP / (.067 * rate);
+    const k = STEP / (.095 * rate);
     this.grain += Math.sqrt(k) * .24 * (2 * random() - 1) - k * this.grain;
     // The back wheels cross the same patches of tarmac as the front.
     const rear = this.road[(this.position + this.road.length - this.axleDelay) % this.road.length];
@@ -124,18 +124,18 @@ class Lane {
     const tread = wet / (1 + .42 * Math.max(0, wet - 1));
     // High frequencies fade faster with distance than the rumble.
     // Open both filters briefly as the rear wheels pass.
-    this.cut = 1 - Math.exp(-2 * Math.PI * (900 + 1460 * (1 - distance) + 1620 * spray) / rate);
-    this.topCut = 1 - Math.exp(-2 * Math.PI * (1540 + 1550 * (1 - distance) + 5300 * spray) / rate);
-    this.body = .0165 * far + .020 * body;
-    this.engine = .015 * body;
+    this.cut = 1 - Math.exp(-2 * Math.PI * (760 + 1400 * (1 - distance) + 1900 * spray) / rate);
+    this.topCut = 1 - Math.exp(-2 * Math.PI * (1380 + 1550 * (1 - distance) + 5500 * spray) / rate);
+    this.body = .018 * far + .019 * body;
+    this.engine = .016 * body;
     // Interpolate rapid variations in the hiss between position updates.
     const grain = Math.max(-.37, Math.min(.37, .83 * this.grain + .65 * rear));
-    const hiss = tread * (.015 * far + .046 * close * (1 + grain));
-    const splash = spray * spray * (1 + 2 * Math.max(-.4, Math.min(.4, rear)));
-    const detail = tread * (.0015 * far + .027 * level * splash);
+    const hiss = tread * (.020 * far + .042 * close * (1 + grain));
+    const splash = spray * spray * (1 + 1.4 * Math.max(-.4, Math.min(.4, rear)));
+    const detail = tread * (.002 * far + .027 * level * splash);
     this.hissStep = (hiss - this.hiss) / STEP;
     this.detailStep = (detail - this.detail) / STEP;
-    this.pan = this.direction * (.058 + .29 * radial * presence);
+    this.pan = this.direction * (.045 + .24 * radial * presence);
   }
 
   sample() {

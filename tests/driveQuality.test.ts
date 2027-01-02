@@ -81,3 +81,24 @@ it('separates the engine hum, uneven road and wind at the windows', () => {
   expect(rough.spread).toBeGreaterThan(1.3 * smooth.spread);
   expect(measure(.45, .5, 1).air).toBeGreaterThan(6 * measure(.45, .5, 0).air);
 });
+
+it('lets seams move the cabin without a sharp tick at the window', () => {
+  const rate = 44100;
+  const left = new Float32Array(16 * rate), right = left.slice();
+  createVoice(rate).render(left, right, .45, .5, .4);
+  // Second differences expose bright trim contacts above the low engine.
+  const levels: number[] = [];
+  let energy = 0;
+  for (let i = 2; i < left.length; i++) {
+    energy += (left[i] - 2 * left[i - 1] + left[i - 2]) ** 2
+      + (right[i] - 2 * right[i - 1] + right[i - 2]) ** 2;
+    if ((i + 1) % (rate / 100) === 0) {
+      levels.push(10 * Math.log10(energy));
+      energy = 0;
+    }
+  }
+  levels.sort((a, b) => a - b);
+  const crest = levels[levels.length - 1] - levels[levels.length / 2];
+  expect(crest).toBeGreaterThan(7);
+  expect(crest).toBeLessThan(13.5);
+});

@@ -52,15 +52,15 @@ class Branch {
     this.air = new Filter(rate, 'low', 426, .65);
     this.stem = new Filter(rate, 'high', 480, .65);
     this.rustle = new Filter(rate, 'low', 3000, .94);
-    this.scrape = new Filter(rate, 'band', 4520, 2.45);
-    this.edges = new Filter(rate, 'band', 9180, .9);
-    this.rolloff = new Filter(rate, 'low', 11400, .86);
+    this.scrape = new Filter(rate, 'band', 4220, 2.25);
+    this.edges = new Filter(rate, 'band', 8650, .95);
+    this.rolloff = new Filter(rate, 'low', 10600, .84);
     this.curl = new Filter(rate, 'band', 1970, 2.8);
     this.spring = 2 * Math.PI * 61 / rate;
-    this.damping = Math.exp(-1 / (.016 * rate));
-    this.settle = 1 - Math.exp(-1 / (.007 * rate));
+    this.damping = Math.exp(-1 / (.014 * rate));
+    this.settle = 1 - Math.exp(-1 / (.009 * rate));
     this.patch = new Sway(.135 * rate);
-    this.attack = 1 - Math.exp(-1 / (.00044 * rate));
+    this.attack = 1 - Math.exp(-1 / (.00135 * rate));
   }
 
   sample(random: () => number, breeze: number, flutter: number, gust: number) {
@@ -70,9 +70,10 @@ class Branch {
       this.remaining = this.rate * (--this.contacts > 0
         ? .004 + .018 * random()
         : (.03 + .19 * random()) / gust);
-      this.decay = Math.exp(-1 / (this.rate * (.0013 + .0056 * random())));
+      this.decay = Math.exp(-1 / (this.rate * (.0024 + .006 * random())));
       const force = random();
-      this.impulse = Math.min(5, this.impulse + .13 + 4.7 * force ** 7);
+      // Limit the force as neighbouring leaves fold together.
+      this.impulse = Math.min(3.3, this.impulse + .16 + 3.05 * force ** 6);
     }
     this.impulse *= this.decay;
     this.touch += this.attack * (this.impulse - this.touch);
@@ -88,11 +89,11 @@ class Branch {
     const body = this.rustle.sample(this.stem.sample(2 * random() - 1));
     const edge = this.rolloff.sample(this.edges.sample(2 * random() - 1));
     const brush = this.curl.sample(body);
-    const bend = .49 * this.touch + .28 * this.fold + .41 * fluttering;
-    this.body = breeze * air + flutter * (body * (.91 + .13 * patch + .06 * fluttering) + brush * bend);
+    const bend = .38 * this.touch + .4 * this.fold + .37 * fluttering;
+    this.body = breeze * air + flutter * (body * (.98 + .12 * patch + .05 * fluttering) + brush * bend);
     const scrape = this.scrape.sample(2 * random() - 1);
-    this.dry = edge * (.76 + .29 * patch + .81 * this.touch + .31 * fluttering)
-      + scrape * (.47 + .9 * this.touch + .29 * this.fold + .53 * fluttering);
+    this.dry = edge * (.82 + .27 * patch + .59 * this.touch + .32 * this.fold + .25 * fluttering)
+      + scrape * (.52 + .61 * this.touch + .43 * this.fold + .44 * fluttering);
   }
 }
 
@@ -137,10 +138,14 @@ export class LeavesVoice {
       this.airLevel += this.smooth * (wind - this.airLevel);
       this.leafLevel += this.smooth * (leaves - this.leafLevel);
       this.edgeLevel += this.smooth * (edges - this.edgeLevel);
-      const gust = 1 + .36 * this.sweep.sample(random) + .21 * this.ripple.sample(random);
-      const air = this.airLevel * (.28 + .72 * gust);
-      a.sample(random, air, this.leafLevel * (.12 + .88 * gust), gust);
-      b.sample(random, air, this.leafLevel * (.12 + .88 * gust), gust);
+      // Twigs catch even a short gust. The whole canopy moves less in response.
+      const sweep = this.sweep.sample(random), ripple = this.ripple.sample(random);
+      const gust = 1 + .36 * sweep + .21 * ripple;
+      const sway = 1 + .31 * sweep + .115 * ripple;
+      const air = this.airLevel * (.28 + .72 * sway);
+      const flutterLevel = this.leafLevel * (.12 + .88 * sway);
+      a.sample(random, air, flutterLevel, gust);
+      b.sample(random, air, flutterLevel, gust);
       // The crinkles are more local than the breeze and less tied to the gusts.
       const dry = this.edgeLevel * (.8 + .2 * gust);
       left[i] = limit(this.gain * (.9 * a.body + .436 * b.body + dry * (.98 * a.dry + .2 * b.dry)));

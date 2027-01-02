@@ -79,7 +79,7 @@ it('keeps the fine crinkles and slower swells of the Monieux recording', () => {
   }
   const slow = spread(200), fast = spread(2);
   expect(slow).toBeGreaterThan(3);
-  expect(slow).toBeLessThan(5.5);
+  expect(slow).toBeLessThan(4);
   expect(fast - slow).toBeGreaterThan(1);
-  expect(fast).toBeLessThan(8);
+  expect(fast).toBeLessThan(6.3);
 });

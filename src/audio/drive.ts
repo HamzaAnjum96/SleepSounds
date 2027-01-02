@@ -47,10 +47,11 @@ class Trim {
 
   constructor(rate: number) {
     this.panel = new NoiseBand(rate, 396, 2.4);
-    this.edge = new NoiseBand(rate, 2810, 3.1);
-    this.attack = Math.exp(-1 / (.0007 * rate));
-    this.release = Math.exp(-1 / (.005 * rate));
-    this.decay = Math.exp(-1 / (.022 * rate));
+    this.edge = new NoiseBand(rate, 2380, 3);
+    // Padded trim spreads each jolt over several milliseconds without a sharp click.
+    this.attack = Math.exp(-1 / (.002 * rate));
+    this.release = Math.exp(-1 / (.008 * rate));
+    this.decay = Math.exp(-1 / (.03 * rate));
   }
 
   strike(force: number) {
@@ -64,8 +65,8 @@ class Trim {
     this.fast *= this.attack;
     this.slow *= this.release;
     this.body *= this.decay;
-    return .27 * (this.body - this.slow) * this.panel.sample(noise)
-      + .084 * (this.slow - this.fast) * this.edge.sample(noise);
+    return .22 * (this.body - this.slow) * this.panel.sample(noise)
+      + .041 * (this.slow - this.fast) * this.edge.sample(noise);
   }
 }
 
@@ -102,15 +103,15 @@ export class DriveVoice {
 
   constructor(private readonly rate: number, private readonly random: () => number) {
     this.trim = new Trim(rate);
-    this.floor = new Resonance(rate, 48, 2.45);
-    this.wheels = new Resonance(rate, 84, 3.8);
-    this.cabin = new Resonance(rate, 115, 2.7);
-    this.roof = new Resonance(rate, 132, 3.4);
+    this.floor = new Resonance(rate, 48, 2.05);
+    this.wheels = new Resonance(rate, 84, 3.35);
+    this.cabin = new Resonance(rate, 115, 2.55);
+    this.roof = new Resonance(rate, 132, 3.2);
     this.tread = new Resonance(rate, 246, 1.84);
     this.doors = new Resonance(rate, 146, 1.95);
     this.centre = new WindowWind(rate);
     this.side = new WindowWind(rate);
-    this.ease = 1 - Math.exp(-1 / (.047 * rate));
+    this.ease = 1 - Math.exp(-1 / (.072 * rate));
   }
 
   private advance(engine: number, road: number, wind: number) {
@@ -125,8 +126,8 @@ export class DriveVoice {
     // The engine follows gentle changes in load. Keep the oscillator
     // phase through edits and derive all the partials from one rotation.
     const load = Math.tanh(this.grade);
-    const hz = 46 + 14 * engine + 3 * load;
-    this.speed += (first ? 1 : 4 * dt) * (hz - this.speed);
+    const hz = 46 + 14 * engine + 2.35 * load;
+    this.speed += (first ? 1 : 2.7 * dt) * (hz - this.speed);
     const angle = 2 * Math.PI * this.speed / rate;
     this.cos = Math.cos(angle);
     this.sin = Math.sin(angle);
@@ -145,17 +146,17 @@ export class DriveVoice {
     }
     // Let the road settle before the next seam, even on first play.
     const age = this.elapsed - .38 * this.gap;
-    const front = age / .088;
+    const front = age / .108;
     // About 135 ms between axles at the default cruising speed.
-    const rear = (age - this.rearDelay) / .095;
+    const rear = (age - this.rearDelay) / .12;
     const force = (.2 + 1.4 * road) * this.weight;
     if (age >= 0 && age < dt) this.trim.strike(force);
     if (age >= this.rearDelay && age < this.rearDelay + dt) this.trim.strike((.18 + .11 * this.gap) * force);
     const patch = this.weight * (Math.exp(-front * front) + .84 * Math.exp(-rear * rear));
-    this.humTarget = (.05 + .57 * engine) * (1 + .49 * load);
+    this.humTarget = (.05 + .57 * engine) * (1 + .36 * load);
     const grain = Math.tanh(this.surface);
-    this.rollTarget = (.4 + 1.06 * road) * (1 + (.23 + .68 * road) * grain + 1.45 * road * patch);
-    this.windTarget = (.23 + 1.52 * wind) * (1 + .43 * Math.tanh(this.breeze) + .32 * grain + .36 * patch);
+    this.rollTarget = (.4 + 1.06 * road) * (1 + (.16 + .62 * road) * grain + 1.06 * road * patch);
+    this.windTarget = (.21 + 1.34 * wind) * (1 + .32 * Math.tanh(this.breeze) + .24 * grain + .24 * patch);
     if (first) {
       this.hum = this.humTarget;
       this.roll = this.rollTarget;
