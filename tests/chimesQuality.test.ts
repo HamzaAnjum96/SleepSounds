@@ -167,3 +167,20 @@ it('brightens with Brightness and lingers with Ring', () => {
   };
   expect(tail(1)).toBeGreaterThan(3 * tail(0));
 });
+
+it.each([
+  { name: 'Still Evening', sliders: [.20, .35, .55] as Sliders, maxPeak: .4, maxBrightness: 2.3 },
+  { name: 'On a Breeze', sliders: [.42, .45, .50] as Sliders, maxPeak: .45, maxBrightness: 2.8 },
+])('softens the first knock in $name while keeping a distinct attack', ({ sliders, maxPeak, maxBrightness }) => {
+  const edges = [];
+  for (let seed = 1; seed <= 11; seed++) {
+    const signal = render(4, sliders, seed);
+    const ring = signal.subarray(Math.round(firstSound(signal) * rate));
+    const attack = ring.subarray(0, .05 * rate);
+    const peak = attack.reduce((max, x) => Math.max(max, Math.abs(x)), 0);
+    expect(peak).toBeLessThan(maxPeak);
+    edges.push(slope(attack) / slope(ring.subarray(.4 * rate, .6 * rate)));
+  }
+  expect(middle(edges)).toBeGreaterThan(1.6);
+  expect(middle(edges)).toBeLessThan(maxBrightness);
+});

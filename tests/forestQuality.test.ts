@@ -68,6 +68,10 @@ it('opens in a lull, then swells and falls without cutting out', () => {
   expect(mean(wind.slice(0, 4))).toBeLessThan(mean(wind.slice(40)) - 6);
   // Real wind rises and falls over seconds. It never drops away between breaths.
   const settled = wind.slice(40), average = mean(settled);
+  const ordered = [...settled].sort((a, b) => a - b);
+  const spread = ordered[Math.floor(.9 * ordered.length)] - ordered[Math.floor(.1 * ordered.length)];
+  expect(spread).toBeGreaterThan(2);
+  expect(spread).toBeLessThan(5.6);
   expect(average).toBeGreaterThan(-31);
   expect(average).toBeLessThan(-22);
   for (const db of settled) expect(db).toBeGreaterThan(average - 12);

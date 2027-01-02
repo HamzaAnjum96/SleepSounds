@@ -199,7 +199,7 @@ class Valley {
   }
 }
 
-// Power below which a roll is too faint to startle anyone.
+// Lower power threshold for controlling the rate of rise.
 const FAINT = 1e-5;
 
 // Now and then many stretches land together and a surge towers over the rest,
@@ -361,7 +361,7 @@ export class ThunderVoice {
       // Spread the scattered sound, but keep its lowest notes in the centre.
       const wide = spread + .7 * this.wet * valley.side;
       this.bass += this.highPass * (wide - this.bass);
-      ease.sample(.134 * (middle + this.wet * valley.mid), .134 * (wide - this.bass));
+      ease.sample(.12 * (middle + this.wet * valley.mid), .12 * (wide - this.bass));
       left[i] = limit(ease.mid + ease.side);
       right[i] = limit(ease.mid - ease.side);
     }

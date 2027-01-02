@@ -137,3 +137,10 @@ it('glides when a slider moves', () => {
   });
   expect(moving / steady).toBeLessThan(1.2);
 });
+
+it('keeps the loudest joints rounded even with Rail clatter fully up', () => {
+  const levels = powers(render(30, [.25, .5, 1]), .03).sort((a, b) => a - b);
+  const rise = 10 * Math.log10(levels[.99 * levels.length] / levels[.5 * levels.length]);
+  expect(rise).toBeGreaterThan(6);
+  expect(rise).toBeLessThan(9);
+});

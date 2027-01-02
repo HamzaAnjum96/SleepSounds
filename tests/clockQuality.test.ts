@@ -116,3 +116,21 @@ it('lands a slow tick softly, on felt, and a quick one lightly', () => {
   expect(loudest(.06, .7, .35)).toBeLessThan(everyday - 3);
   expect(loudest(.95, .3, .72)).toBeLessThan(everyday - 1);
 });
+
+it.each([
+  { name: 'Slow Pendulum', sliders: [.06, .70, .35], maxPeak: .37, maxBrightness: .12 },
+  { name: 'Bare Tick', sliders: [.50, .50, .50], maxPeak: .54, maxBrightness: .19 },
+])('keeps the pallet contact gentle in $name', ({ sliders, maxPeak, maxBrightness }) => {
+  const [pace, contrast, brightness] = sliders;
+  const signal = render(12, pace, contrast, brightness);
+  const peak = signal.reduce((max, x) => Math.max(max, Math.abs(x)), 0);
+  const starts = beats(signal).filter(i => i + rate / 5 < signal.length);
+  const edges = starts.map(i => describeBeat(signal, i).brightness).sort((a, b) => a - b);
+  expect(starts.length).toBeGreaterThan(5);
+  expect(peak).toBeGreaterThan(.2);
+  expect(peak).toBeLessThan(maxPeak);
+  // Normalized slope distinguishes softening the pallet from a volume change.
+  const median = edges[edges.length >> 1];
+  expect(median).toBeGreaterThan(.07);
+  expect(median).toBeLessThan(maxBrightness);
+});
