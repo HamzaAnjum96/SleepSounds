@@ -80,12 +80,12 @@ export class AirplaneVoice {
     this.sky = new Drift(4, 9, random);
     this.flow = new Drift(.8, 2.6, random);
     this.patch = new Drift(5, 12, random);
-    this.lurch = new Drift(.5, 1.4, random);
-    this.jolt = new Drift(.14, .3, random);
+    this.lurch = new Drift(.9, 2.4, random);
+    this.jolt = new Drift(.3, .6, random);
     this.rattle = new Drift(.03, .05, random);
     this.near = new Drift(6, 12, random);
     this.far = new Drift(6, 12, random);
-    this.smooth = 1 - Math.exp(-1 / (.025 * rate));
+    this.smooth = 1 - Math.exp(-1 / (.06 * rate));
     this.seat = 1 - Math.exp(-2 * Math.PI * 140 / rate);
     this.head = 1 - Math.exp(-2 * Math.PI * 450 / rate);
     this.deep = 1 - Math.exp(-2 * Math.PI * 75 / rate);
@@ -99,21 +99,21 @@ export class AirplaneVoice {
     this.altitude = this.altitude < 0 ? altitude : this.altitude + (altitude - this.altitude) * Math.min(1, dt);
     const high = this.altitude;
     const sky = this.sky.advance(dt) - .5, flow = this.flow.advance(dt) - .5;
-    // Rough air comes in patches. Inside one the cabin sinks and shudders, and
-    // smoother sky always follows.
+    // Rough air comes in patches. Inside one the cabin sinks and sways, slowly
+    // enough that no gust arrives as a jolt, and smoother sky always follows.
     const patch = Math.min(1, Math.max(0, (this.patch.advance(dt) - .62 + .5 * turbulence) / .35));
     const lurch = this.lurch.advance(dt), jolt = this.jolt.advance(dt);
-    const force = turbulence * patch * lurch * (.35 + 1.3 * lurch * jolt);
+    const force = turbulence * patch * lurch * (.45 + .95 * lurch * jolt);
     const rough = force / (1 + .7 * force);
     const top = 255 * (.72 + .56 * high) * (1 + .08 * flow);
     this.roarMid.tune(top);
     this.roarSide.tune(top);
     this.hushMid.tune(1050 + 650 * high);
     this.hushSide.tune(1150 + 750 * high);
-    targets[0] = (.86 + .28 * high) * (1 + .1 * sky + .08 * flow + .6 * rough);
+    targets[0] = (.86 + .28 * high) * (1 + .1 * sky + .08 * flow + .45 * rough);
     targets[1] = .1 + .52 * cabin ** 1.6;
-    targets[2] = .1 * (1 + .3 * sky + 10 * rough);
-    targets[3] = .5 * rough * rough * this.rattle.advance(dt);
+    targets[2] = .1 * (1 + .3 * sky + 5 * rough);
+    targets[3] = .35 * rough * rough * this.rattle.advance(dt);
     // Two engines never hold quite the same speed. They slide in and out of
     // step every few seconds, and the drone swells and eases with them.
     const engine = (.16 + 1.25 * high ** 1.8) * (1.1 - .35 * cabin);
