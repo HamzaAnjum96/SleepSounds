@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import guidePaths from '../guide/paths.json';
 import { BUILTIN_PRESETS, releasableSounds } from '../src/data';
 import { SOUND_EDITOR_MODELS } from '../src/components/soundEditorDefs';
 
@@ -8,6 +9,13 @@ const guide = read('guide/index.html');
 const rain = read('guide/rain/index.html');
 const noise = read('guide/noise/index.html');
 const index = read('public/llms.txt');
+
+it('uses the Starlight name exactly once in each guide title', () => {
+  for (const path of guidePaths) {
+    const title = read(path + 'index.html').match(/<title>([^<]+)<\/title>/)?.[1];
+    expect(title?.match(/\bStarlight\b/g), path).toEqual(['Starlight']);
+  }
+});
 
 it('keeps the listening guide and plain-text index aligned with the released library', () => {
   const sounds = releasableSounds(false);

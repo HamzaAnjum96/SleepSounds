@@ -12,6 +12,12 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.27.1
+
+- Removed the repeated Starlight name from the browser tab titles for
+  Tent Rain, Night Drive and Soft Typing. A test now checks every guide
+  title for a single brand name.
+
 ### 0.27.0
 
 - Added Tent Rain, Night Drive and Soft Typing. Each has four presets,
