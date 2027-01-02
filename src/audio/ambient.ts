@@ -28,7 +28,7 @@ export const ambient = {
   vinyl: { Voice: VinylVoice, keys: ['crackle', 'hiss', 'rumble'], defaults: [.48, .4, .52] },
   drive: { Voice: DriveVoice, keys: ['engine', 'road', 'wind'], defaults: [.45, .5, .4] },
   typing: { Voice: TypingVoice, keys: ['speed', 'taps', 'thud'], defaults: [.46, .42, .5] },
-  boat: { Voice: BoatVoice, keys: ['water', 'wood', 'rope'], defaults: [.48, .4, .34] },
+  boat: { Voice: BoatVoice, keys: ['water', 'wood', 'rope'], defaults: [.58, .2, .12] },
   pencil: { Voice: PencilVoice, keys: ['pace', 'grain', 'pressure'], defaults: [.45, .5, .4] },
 } as const;
 export type AmbientId = keyof typeof ambient;

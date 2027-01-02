@@ -84,7 +84,7 @@ for (const { id, preset, keys, values } of [
   { id: 'leaves', preset: 'Aspen Path', keys: ['breeze', 'flutter', 'crispness'], values: [25, 65, 68] },
   { id: 'dryer', preset: 'Bath Towels', keys: ['speed', 'tumble', 'air'], values: [51, 84, 32] },
   { id: 'vinyl', preset: 'Vintage Console', keys: ['crackle', 'hiss', 'rumble'], values: [62, 18, 90] },
-  { id: 'boat', preset: 'Old Timber', keys: ['water', 'wood', 'rope'], values: [27, 82, 25] },
+  { id: 'boat', preset: 'Old Timber', keys: ['water', 'wood', 'rope'], values: [46, 72, 12] },
   { id: 'pencil', preset: 'Sketchbook', keys: ['pace', 'grain', 'pressure'], values: [37, 84, 65] },
   { id: 'drive', preset: 'Coast Road', keys: ['engine', 'road', 'wind'], values: [27, 41, 88] },
   { id: 'typing', preset: 'Home Office', keys: ['speed', 'taps', 'thud'], values: [62, 32, 86] },
@@ -103,6 +103,12 @@ for (const { id, preset, keys, values } of [
     await expect.poll(() => signal(page)).toBeGreaterThan(.002);
     await card.locator('.card-editor-icon').click();
     const panel = page.locator('#sound-editor-' + id);
+    if (id === 'boat') {
+      await expect.poll(live).toEqual([58, 20, 12]);
+      await panel.getByRole('button', { name: 'Sheltered Cove' }).click();
+      await expect.poll(live).toEqual([39, 0, 0]);
+      await expect.poll(() => signal(page)).toBeGreaterThan(.002);
+    }
     await panel.getByRole('button', { name: preset }).click();
     await expect.poll(live).toEqual(values);
     await panel.locator('.sb-finetune').click();

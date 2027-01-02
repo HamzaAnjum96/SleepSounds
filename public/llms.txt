@@ -19,7 +19,7 @@
 - [Rustling Leaves](https://starlight.rest/guide/leaves/): Balance the breeze with the flutter of nearby leaves and the crisp sound of dry edges.
 - [Tumble Dryer](https://starlight.rest/guide/dryer/): Adjust the drum speed, the soft fall of laundry and the fan.
 - [Vinyl Crackle](https://starlight.rest/guide/vinyl/): Shape the crackle, hiss and low rumble of a turntable without music.
-- [Wooden Boat](https://starlight.rest/guide/boat/): Hear water against the hull, timber creaks and mooring ropes.
+- [Wooden Boat](https://starlight.rest/guide/boat/): Choose Sheltered Cove for water alone or adjust quiet creaks and mooring ropes separately.
 - [Pencil Writing](https://starlight.rest/guide/pencil/): Set the writing pace, paper grain and pencil pressure.
 - [Night Drive](https://starlight.rest/guide/drive/): Mix an engine hum, tyres on the road and air passing a closed window.
 - [Soft Typing](https://starlight.rest/guide/typing/): Set the typing pace and balance the key taps with the softer knock of the desk.

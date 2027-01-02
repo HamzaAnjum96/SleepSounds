@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { ambient } from '../src/audio/ambient';
+import { SOUND_EDITOR_MODELS } from '../src/components/soundEditorDefs';
 import { BoatVoice } from '../src/audio/boat';
 
 function createVoice(rate: number) {
@@ -13,6 +15,9 @@ it.each([32000, 44100, 48000, 96000])('preserves each creak across edits and buf
   const full = createVoice(rate), split = createVoice(rate);
   const left = new Float32Array(Math.floor(.3 * rate) + 37), right = left.slice();
   const l = left.slice(), r = right.slice();
+  // Start the edits during the first board movement, not in the quiet lead-in.
+  const lead = new Float32Array(Math.round(5.8 * rate));
+  for (const voice of [full, split]) voice.render(lead, lead.slice(), .58, 1, 0);
   for (let corner = 0; corner < 8; corner++) {
     const water = corner & 1, wood = (corner >> 1) & 1, rope = corner >> 2;
     full.render(left, right, water, wood, rope);
@@ -35,8 +40,8 @@ it.each([32000, 44100, 48000, 96000])('preserves each creak across edits and buf
 
 const rate = 32000;
 
-function mono(water: number, wood: number, rope: number) {
-  const left = new Float32Array(rate * 5), right = left.slice();
+function mono(water: number, wood: number, rope: number, seconds = 12) {
+  const left = new Float32Array(rate * seconds), right = left.slice();
   createVoice(rate).render(left, right, water, wood, rope);
   return left.map((v, i) => (v + right[i]) / 2);
 }
@@ -66,18 +71,56 @@ it('keeps water continuous between darker timber creaks and shorter, brighter ro
   const wood = measure(mono(0, 1, 0), base);
   const rope = measure(mono(0, 0, 1), base);
   expect(wash.activity).toBeGreaterThan(.95);
-  expect(wood.activity).toBeGreaterThan(.3);
-  expect(wood.activity).toBeLessThan(.8);
-  expect(rope.activity).toBeGreaterThan(.1);
+  expect(wood.activity).toBeGreaterThan(.025);
+  expect(wood.activity).toBeLessThan(.2);
+  expect(rope.activity).toBeGreaterThan(.01);
   expect(rope.activity).toBeLessThan(wood.activity);
   expect(rope.brightness).toBeGreaterThan(1.2 * wood.brightness);
-  expect(wood.energy).toBeGreaterThan(2 * wash.energy);
-  expect(rope.energy).toBeGreaterThan(wash.energy);
+  expect(wood.energy).toBeLessThan(.35 * wash.energy);
+  expect(rope.energy).toBeLessThan(.25 * wash.energy);
 });
 
-it('keeps the timber and line clear over water in At Anchor', () => {
-  const base = mono(.48, 0, 0);
-  const creaks = measure(mono(.48, .4, .34), base);
-  const wash = measure(base, mono(0, 0, 0));
-  expect(creaks.energy).toBeGreaterThan(3 * wash.energy);
+it.each([
+  ['At Anchor', ...ambient.boat.defaults],
+  ['a previously saved mix', .48, .4, .34],
+] as const)('keeps the water in front in %s', (_, water, wood, rope) => {
+  const base = mono(water, 0, 0, 24);
+  const signal = mono(water, wood, rope, 24);
+  const detail = measure(signal, base);
+  const wash = measure(base, new Float32Array(base.length));
+  // Long, uninterrupted stretches of water, even with the old default tuning.
+  expect(signal.subarray(0, rate * 4).every((v, i) => v === base[i])).toBe(true);
+  expect(detail.activity).toBeGreaterThan(0);
+  expect(detail.activity).toBeLessThan(.10);
+  expect(detail.energy / wash.energy).toBeLessThan(.01);
+
+  const frames = [];
+  const size = rate / 4;
+  for (let i = size; i < signal.length; i += size) {
+    let energy = 0;
+    for (let j = i; j < i + size; j++) energy += signal[j] ** 2;
+    frames.push(10 * Math.log10(energy / size));
+  }
+  frames.sort((a, b) => a - b);
+  const q = (p: number) => frames[Math.floor(p * frames.length)];
+  expect(q(.90) - q(.10)).toBeGreaterThan(1);
+  expect(q(.90) - q(.10)).toBeLessThan(4.5);
+  expect(q(.99) - q(.50)).toBeLessThan(5);
+}, 15000);
+
+it('Sheltered Cove leaves just water, including after switching from loud rigging', () => {
+  const cove = SOUND_EDITOR_MODELS.boat.variants!.find(v => v.name === 'Sheltered Cove')!;
+  const { water, wood, rope } = cove.values;
+  expect(wood).toBe(0);
+  expect(rope).toBe(0);
+  const voice = createVoice(rate), quiet = createVoice(rate);
+  const l = new Float32Array(rate * 5), r = l.slice();
+  const a = l.slice(), b = r.slice();
+  voice.render(l, r, water, 1, 1);
+  quiet.render(a, b, water, 0, 0);
+  expect(l.some((x, i) => x !== a[i])).toBe(true);
+  voice.render(l, r, water, wood, rope);
+  quiet.render(a, b, water, 0, 0);
+  // After the short level ramp, the same laps continue at the same samples.
+  expect(l.every((x, i) => i < rate || (x === a[i] && r[i] === b[i]))).toBe(true);
 });

@@ -12,6 +12,12 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.28.4
+
+- [Wooden Boat](docs/research/starlight-0284-boat.md) now starts with gentle water. The boards and ropes move much less often, and only one sounds at a time. Set either slider to zero to silence it, or choose Sheltered Cove for water alone.
+- [Soft Typing](docs/research/starlight-0284-typing.md) has a softer attack in all four presets. The space bar sits closer to the other keys in volume. Pauses and typing speed stay the same.
+- New tests check the balance between the creaks and the water, quiet stretches in older saved mixes and the sharpest taps above the room sound.
+
 ### 0.28.3
 
 - Rain has a new Through glass control. At a Window brings out the short taps on the pane and softens the wash behind it. The other outdoor presets start with the glass effect off. In a Tent keeps its separate controls.
