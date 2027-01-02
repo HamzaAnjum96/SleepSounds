@@ -201,8 +201,22 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
         { key: 'metallic', label: 'metal ring', min: 0, max: 1, step: 0.01, def: 0 },
       ],
     },
+    {
+      label: 'tent',
+      params: [
+        { key: 'outside', label: 'outside rain', min: 0, max: 1, step: 0.01, def: 0.46 },
+        { key: 'fabric', label: 'fabric rumble', min: 0, max: 1, step: 0.01, def: 0.48 },
+        { key: 'patter', label: 'roof patter', min: 0, max: 1, step: 0.01, def: 0.38 },
+      ],
+    },
+    {
+      label: 'blend',
+      params: [
+        { key: 'canopy', label: 'tent balance', min: 0, max: 1, step: 0.01, def: 0 },
+      ],
+    },
   ], variants: vlist(
-    // Soft, even rain in open air, then four distinct surfaces.
+    // Soft, even rain in open air, then five distinct surfaces.
     ['Drizzle',     { softness: 0.84, intensity: 0.31, heaviness: 0.23, surface: 0.55, bed: 0.88, drops: 0.08, movement: 0.35, space: 0.31 }, 'mist'],
     // Very sparse, intermittent light rain — a thin wash with soft, far patter.
     ['Light Rain',  { softness: 0.79, intensity: 0.17, heaviness: 0.18, surface: 0.51, bed: 0.53, drops: 0.05, movement: 0.40, space: 0.20 }, 'drop1'],
@@ -216,6 +230,7 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
     ['Tin Roof',    { softness: 0.82, surface: 0.15, heaviness: 0.47, intensity: 0.59, drops: 0.62, bed: 0.59, space: 0.40, movement: 0.30, metallic: 0.79 }, 'tin'],
     // Open water, with a second layer of spray after each splash.
     ['Puddles',     { softness: 0.81, surface: 0.97, heaviness: 0.58, intensity: 0.40, drops: 0.38, bed: 0.54, space: 0.42, movement: 0.38 }, 'puddles'],
+    ['In a Tent',   { canopy: 1 }, 'tent'],
   ) },
   ocean: { label: 'Ocean', mode: 'simple', groups: simpleGroup(
     { key: 'waveSize', label: 'wave size', def: 0.40 },
@@ -304,16 +319,6 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
     ['Vintage Console', { crackle: 0.62, hiss: 0.18, rumble: 0.90 }],
     ['Dusty Sleeve',    { crackle: 0.90, hiss: 0.78, rumble: 0.36 }],
   )},
-  tent: { label: 'Tent Rain', mode: 'simple', groups: simpleGroup(
-    { key: 'rain',   label: 'outside rain',  def: 0.46 },
-    { key: 'fabric', label: 'fabric rumble', def: 0.48 },
-    { key: 'drops',  label: 'roof patter',   def: 0.38 },
-  ), variants: vlist(
-    ['Canvas Hideaway', { rain: 0.31, fabric: 0.59, drops: 0.12 }],
-    ['Under the Fly',   {}],
-    ['Open Flap',       { rain: 0.81, fabric: 0.27, drops: 0.48 }],
-    ['Ridge Camp',      { rain: 0.54, fabric: 0.72, drops: 0.82 }],
-  )},
   drive: { label: 'Night Drive', mode: 'simple', groups: simpleGroup(
     { key: 'engine', label: 'engine hum',  def: 0.45 },
     { key: 'road',   label: 'road rumble', def: 0.50 },
@@ -333,6 +338,26 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
     ['First Draft',   {}],
     ['Home Office',   { speed: 0.62, taps: 0.32, thud: 0.86 }],
     ['Newsroom',      { speed: 0.88, taps: 0.74, thud: 0.44 }],
+  )},
+  boat: { label: 'Wooden Boat', mode: 'simple', groups: simpleGroup(
+    { key: 'water', label: 'hull wash',     def: 0.48 },
+    { key: 'wood',  label: 'timber creaks', def: 0.40 },
+    { key: 'rope',  label: 'mooring ropes', def: 0.34 },
+  ), variants: vlist(
+    ['Sheltered Cove', { water: 0.36, wood: 0.18, rope: 0.11 }],
+    ['At Anchor',      {}],
+    ['Old Timber',     { water: 0.27, wood: 0.82, rope: 0.25 }],
+    ['Harbour Swell',  { water: 0.73, wood: 0.53, rope: 0.77 }],
+  )},
+  pencil: { label: 'Pencil Writing', mode: 'simple', groups: simpleGroup(
+    { key: 'pace',     label: 'writing pace',    def: 0.45 },
+    { key: 'grain',    label: 'paper grain',     def: 0.50 },
+    { key: 'pressure', label: 'pencil pressure', def: 0.40 },
+  ), variants: vlist(
+    ['Light Notes', { pace: 0.24, grain: 0.19, pressure: 0.18 }],
+    ['Journal',     {}],
+    ['Sketchbook',  { pace: 0.37, grain: 0.84, pressure: 0.65 }],
+    ['Quick Draft', { pace: 0.86, grain: 0.42, pressure: 0.54 }],
   )},
   stream: { label: 'Stream', mode: 'simple', groups: simpleGroup(
     { key: 'flow', label: 'flow', def: 0.46 },

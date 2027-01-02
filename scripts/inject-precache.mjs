@@ -32,7 +32,7 @@ const icons = ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png', 'icon.svg',
 const guides = JSON.parse(readFileSync('guide/paths.json', 'utf8')).map(path => './' + path);
 const assets = [
   './', './privacy.html', './terms.html', './legal.css', './fonts-v4.css',
-  ...guides,
+  ...guides, './guide/tent/',
   './favicon-32.png', './lucide-LICENSE.txt', './react-LICENSE.txt',
   ...icons.flatMap(name => [`./${name}`, `./${name}?v=10`]),
   ...listDir('assets'),

@@ -34,6 +34,8 @@ export default function SoundEditor({
   onValuesChange,
 }: SoundEditorProps) {
   const soundType = SOUND_EDITOR_MODELS[soundId];
+  const [editingBlend, setEditingBlend] = useState(false);
+  useEffect(() => setEditingBlend(false), [soundId]);
   const defaults = useMemo(
     () => Object.fromEntries(
       (soundType?.groups ?? []).flatMap(g => g.params).map(p => [p.key, p.def]),
@@ -59,6 +61,7 @@ export default function SoundEditor({
   }, [onValuesChange]);
 
   const handleChange = useCallback((key: string, value: number) => {
+    if (key === 'canopy') setEditingBlend(true);
     applyValues({ ...valuesRef.current, [key]: value });
   }, [applyValues]);
 
@@ -74,9 +77,9 @@ export default function SoundEditor({
     if (!variants) return null;
     return variants.find((v) => {
       const r = resolve(v);
-      return Object.keys(r).every((k) => Math.abs((values[k] ?? r[k]) - r[k]) < 1e-4);
+      return Object.keys(r).every((k) => Math.abs((values[k] ?? defaults[k]) - r[k]) < 1e-4);
     }) ?? null;
-  }, [variants, values, resolve]);
+  }, [variants, values, resolve, defaults]);
 
   // The editor is inserted after the entire row. Keyboard users should be
   // able to reach it without first tabbing through all the adjacent cards.
@@ -120,7 +123,15 @@ export default function SoundEditor({
   const title = soundType.label.toLowerCase();
   const Glyph = SOUND_GLYPHS[soundId] ?? AudioLines;
   // Only label groups when the controls cover several aspects of a sound.
-  const showGroupLabels = soundType.groups.length > 1;
+  // The fabric preset has its own controls. Older mixes can have both
+  // surfaces, in which case both sets of controls remain available.
+  const canopy = values.canopy ?? 0;
+  const groups = soundId !== 'rain' ? soundType.groups : soundType.groups.filter(({ label }) => {
+    if (label === 'tent') return canopy > 0;
+    if (label === 'blend') return editingBlend || (canopy > 0 && canopy < 1);
+    return canopy < 1;
+  });
+  const showGroupLabels = groups.length > 1;
   // Chip-only sounds never reveal sliders or the fine-tune disclosure.
   const variantsOnly = soundType.variantsOnly ?? false;
   const showSliders = !variantsOnly && (!variants || expanded);
@@ -186,7 +197,7 @@ export default function SoundEditor({
               type="button"
               className={`sb-variant${selected?.name === v.name ? ' active' : ''}`}
               aria-pressed={selected?.name === v.name}
-              onClick={() => applyValues(resolve(v))}
+              onClick={() => { setEditingBlend(false); applyValues(resolve(v)); }}
             >
               <VariantMark token={variantToken(v.icon, i, variants.length)} />
               <span className="sb-variant-label">{v.name}</span>
@@ -209,7 +220,7 @@ export default function SoundEditor({
         </button>
       )}
 
-      {showSliders && soundType.groups.map(group => (
+      {showSliders && groups.map(group => (
         <div key={group.label} className="sb-group" role="group" aria-label={group.label}>
           {showGroupLabels && <div className="sb-group-label" aria-hidden="true">{group.label}</div>}
           <div className="sb-rows">

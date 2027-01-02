@@ -10,8 +10,13 @@ class Stylus {
   private gap = 0;
   private patch = 0;
   private density = 1;
+  // A worn patch passes the needle every turn at 33⅓ rpm. Individual
+  // contacts still vary in timing, polarity and strength on each pass.
+  private turn = 0;
+  private readonly turnStep: number;
 
   constructor(private readonly rate: number, private readonly random: () => number) {
+    this.turnStep = 1 / (1.8 * rate);
     this.left = new Float32Array(Math.ceil(.002 * rate));
     this.right = new Float32Array(this.left.length);
   }
@@ -20,11 +25,12 @@ class Stylus {
     const { random, rate, left, right } = this;
     // Dusty stretches raise the odds of nearby contacts. The minimum
     // gap leaves room for the attack even at the highest density.
-    const count = (9 + 78 * crackle) * this.density;
+    const wear = this.turn < .12 ? 1 - Math.abs(this.turn / .06 - 1) : 0;
+    const count = (9 + 78 * crackle) * this.density * (.86 + 2.35 * wear);
     this.gap = rate * (.001 - Math.log(1 - random()) / count);
-    const hz = 2200 + 4500 * random();
+    const hz = 1700 + 5100 * random();
     const angle = 2 * Math.PI * hz / rate;
-    const damping = hz / (rate * (.23 + .18 * random()));
+    const damping = hz / (rate * (.20 + .17 * random()));
     const decay = Math.exp(-damping);
     const a = 2 * decay * Math.cos(angle);
     const b = decay * decay;
@@ -45,6 +51,8 @@ class Stylus {
   }
 
   sample(left: Float32Array, right: Float32Array, i: number, crackle: number) {
+    this.turn += this.turnStep;
+    if (this.turn >= 1) this.turn--;
     if (--this.patch <= 0) {
       this.patch = this.rate * (.08 + .39 * this.random());
       this.density = .38 + 1.32 * this.random();
@@ -74,18 +82,21 @@ export class VinylVoice {
   private readonly noise: NoiseBand;
   private readonly side: NoiseBand;
   private readonly smooth: number;
+  private readonly spindleStep: number;
+  private phase = 0;
   private surface = 0;
   private motor = 0;
   private started = false;
 
   constructor(rate: number, private readonly random: () => number) {
+    this.spindleStep = 2 * Math.PI * 50 / rate;
     this.stylus = new Stylus(rate, random);
     // A second pass keeps platter vibration out of the stylus hiss.
-    this.platter = new NoiseBand(rate, 54, 1.18);
-    this.roll = new NoiseBand(rate, 54, 1.18, 'band');
-    this.arm = new NoiseBand(rate, 109, .95);
-    this.armTail = new NoiseBand(rate, 109, .95, 'band');
-    this.groove = new NoiseBand(rate, 295, 2.12);
+    this.platter = new NoiseBand(rate, 50, 1.52);
+    this.roll = new NoiseBand(rate, 50, 1.52, 'band');
+    this.arm = new NoiseBand(rate, 100, 1.25);
+    this.armTail = new NoiseBand(rate, 100, 1.25, 'band');
+    this.groove = new NoiseBand(rate, 316, 3.5);
     this.noise = new NoiseBand(rate, 6900, .33);
     this.side = new NoiseBand(rate, 6900, .33);
     this.smooth = 1 - Math.exp(-1 / (.015 * rate));
@@ -108,7 +119,12 @@ export class VinylVoice {
       const platter = this.roll.sample(this.platter.sample(2 * random() - 1));
       const arm = this.armTail.sample(this.arm.sample(2 * random() - 1));
       const groove = this.groove.sample(2 * random() - 1);
-      const mid = this.motor * (.88 * platter + .232 * groove)
+      // The field recording has a persistent 50 Hz line and a much
+      // quieter second harmonic under the wandering groove vibration.
+      this.phase += this.spindleStep;
+      if (this.phase >= 2 * Math.PI) this.phase -= 2 * Math.PI;
+      const hum = .60 * Math.sin(this.phase) + .14 * Math.sin(2 * this.phase);
+      const mid = this.motor * (.78 * platter + .20 * groove + hum)
         + .72 * this.surface * this.noise.sample(2 * random() - 1);
       const side = .32 * this.motor * arm + .69 * this.surface * this.side.sample(2 * random() - 1);
       left[i] = soften(left[i] + mid + side);

@@ -12,6 +12,21 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.28.0
+
+- Saved brings mixes and hearted scenes together in one row above Explore.
+  A pencil opens the mix editor, where you can change the name or cover
+  and delete a mix. Removing a heart returns that scene to Explore.
+- In a Tent is the ninth Rain preset. Existing mixes keep their artwork,
+  tuning and a blend control if they used both rain layers.
+- Soft Typing uses a lighter laptop sound, quieter key returns and longer
+  phrases. Rain, Ocean, Night Drive, Rustling Leaves, Vinyl Crackle and
+  Tumble Dryer have revised generators and new listening comparisons.
+  Newer sounds start lower in fresh mixes.
+- Wooden Boat and Pencil Writing each have four presets, three adjustable
+  controls, a painting and an offline guide. The library now has 26 sounds
+  and the mix editor offers 56 paintings.
+
 ### 0.27.1
 
 - Removed the repeated Starlight name from the browser tab titles for

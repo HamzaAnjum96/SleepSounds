@@ -63,9 +63,31 @@ it('matches the guide groups to the filters and checks each preset in the sound 
     const row = guide.split('<dt>' + label + '</dt><dd>')[1]?.split('</dd>')[0];
     expect(row?.split(/, | and /).sort(), label).toEqual(names.sort());
   }
-  for (const id of ['ocean', 'waterfall', 'traffic', 'fire', 'leaves', 'dryer', 'vinyl', 'tent', 'drive', 'typing']) {
+  for (const id of ['ocean', 'waterfall', 'traffic', 'fire', 'leaves', 'dryer', 'vinyl', 'boat', 'drive', 'typing', 'pencil']) {
     const doc = read('guide/' + id + '/index.html');
     for (const preset of SOUND_EDITOR_MODELS[id].variants!) expect(doc).toContain('<dt>' + preset.name + '</dt>');
     expect(guide).toContain('href="/guide/' + id + '/"');
+  }
+});
+
+it('keeps the previous tent guide address as a redirect to the Rain controls', () => {
+  const redirect = read('public/guide/tent/index.html');
+  expect(guidePaths).not.toContain('guide/tent/');
+  expect(redirect).toContain('http-equiv="refresh" content="0; url=/guide/rain/#tent"');
+  expect(redirect).toContain('href="/guide/rain/#tent"');
+  expect(rain).toContain('<h2 id="tent" tabindex="-1">');
+  const controls = SOUND_EDITOR_MODELS.rain.groups.find(group => group.label === 'tent')!;
+  for (const { label } of controls.params) expect(rain.toLowerCase()).toContain('<strong>' + label + '</strong>');
+});
+
+it('keeps guide metadata and the text index aligned with each published address', () => {
+  for (const path of guidePaths) {
+    const html = read(path + 'index.html');
+    const page = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
+    const url = 'https://starlight.rest/' + path;
+    expect(page.url, path).toBe(url);
+    expect(page.breadcrumb.itemListElement.at(-1).item, path).toBe(url);
+    expect(html, path).toContain('id="title" tabindex="-1">' + page.name + '</h1>');
+    expect(index, path).toContain('](' + url + ')');
   }
 });

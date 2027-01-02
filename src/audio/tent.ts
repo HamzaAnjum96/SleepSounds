@@ -39,8 +39,8 @@ class Flysheet {
       const size = .3 + 1.9 * random() ** 2;
       // Glancing drops scatter more water and flex the roof less.
       const angle = .58 + .84 * random();
-      this.force = Math.min(3.15, this.force + size * angle);
-      this.mist = Math.min(3.15, this.mist + size * (2 - angle));
+      this.force = Math.min(2.35, this.force + size * angle);
+      this.mist = Math.min(2.35, this.mist + size * (2 - angle));
     }
     this.force *= this.decay;
     this.mist *= this.decay;
@@ -48,9 +48,9 @@ class Flysheet {
     this.flex += this.rise * (this.force - this.flex);
 
     const roll = this.lowPass.sample(this.rumble.sample(2 * random() - 1));
-    const fabricNoise = this.cloth.sample((2 * random() - 1) * (.32 + this.flex));
-    const patter = this.roof.sample((2 * random() - 1) * (.17 + this.flex));
-    const spray = this.spray.sample((2 * random() - 1) * (.11 + this.splash));
+    const fabricNoise = this.cloth.sample((2 * random() - 1) * (.41 + .78 * this.flex));
+    const patter = this.roof.sample((2 * random() - 1) * (.276 + .855 * this.flex));
+    const spray = this.spray.sample((2 * random() - 1) * (.215 + .87 * this.splash));
     const bed = this.outside.sample(2 * random() - 1);
     this.low = fabric * (.28 * roll + .405 * fabricNoise);
     this.low += drops * 1.115 * patter;

@@ -166,9 +166,10 @@ export const SOUND_LIBRARY: Sound[] = [
   workletSound('leaves', 'Rustling Leaves', 'Earth', ambientModule, 'leaves'),
   workletSound('dryer', 'Tumble Dryer', 'Cozy', ambientModule, 'dryer'),
   workletSound('vinyl', 'Vinyl Crackle', 'Cozy', ambientModule, 'vinyl'),
-  workletSound('tent', 'Tent Rain', 'Water', ambientModule, 'tent'),
   workletSound('drive', 'Night Drive', 'Urban', ambientModule, 'drive'),
   workletSound('typing', 'Soft Typing', 'Cozy', ambientModule, 'typing'),
+  workletSound('boat', 'Wooden Boat', 'Water', ambientModule, 'boat'),
+  workletSound('pencil', 'Pencil Writing', 'Cozy', ambientModule, 'pencil'),
 ];
 
 /** Ids whose audio is a live worklet (params apply instantly, and persist on the
@@ -199,8 +200,12 @@ export function releasableSounds(includeExperimental: boolean, includeHidden = f
 export const CATEGORIES = ['All', 'Water', 'Fire', 'Air', 'Wildlife', 'Cozy', 'Earth', 'Noise', 'Urban'] as const;
 export type Category = typeof CATEGORIES[number];
 
-// Birdsong has a higher output level than the other generators.
-const DEFAULT_VOLUME: Record<string, number> = { birdsong: 0.34 };
+// Start the brighter beds and close transients lower in a fresh mix.
+// These are slider positions, so existing scenes and saved levels win.
+const DEFAULT_VOLUME: Record<string, number> = {
+  birdsong: .34, waterfall: .29, traffic: .36, leaves: .29, dryer: .38,
+  vinyl: .38, drive: .39, typing: .35, boat: .29, pencil: .32,
+};
 export const defaultVolumeFor = (id: string): number => DEFAULT_VOLUME[id] ?? 0.5;
 
 // ── Built-in presets ───────────────────────────────────────────────────────

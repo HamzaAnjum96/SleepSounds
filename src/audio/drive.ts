@@ -29,11 +29,48 @@ class WindowWind {
   }
 
   sample(random: () => number) {
-    return .057 * this.glass.sample(2 * random() - 1) + .051 * this.air.sample(2 * random() - 1);
+    return .063 * this.glass.sample(2 * random() - 1) + .057 * this.air.sample(2 * random() - 1);
+  }
+}
+
+// A seam jolts the suspension. The panel flexes for a moment after
+// the much shorter contact at the window trim.
+class Trim {
+  private readonly panel: NoiseBand;
+  private readonly edge: NoiseBand;
+  private readonly attack: number;
+  private readonly release: number;
+  private readonly decay: number;
+  private fast = 0;
+  private slow = 0;
+  private body = 0;
+
+  constructor(rate: number) {
+    this.panel = new NoiseBand(rate, 396, 2.4);
+    this.edge = new NoiseBand(rate, 2810, 3.1);
+    this.attack = Math.exp(-1 / (.0007 * rate));
+    this.release = Math.exp(-1 / (.005 * rate));
+    this.decay = Math.exp(-1 / (.022 * rate));
+  }
+
+  strike(force: number) {
+    this.fast += force;
+    this.slow += force;
+    this.body += force;
+  }
+
+  sample(noise: number) {
+    if (this.body < 1e-9) return 0;
+    this.fast *= this.attack;
+    this.slow *= this.release;
+    this.body *= this.decay;
+    return .27 * (this.body - this.slow) * this.panel.sample(noise)
+      + .084 * (this.slow - this.fast) * this.edge.sample(noise);
   }
 }
 
 export class DriveVoice {
+  private readonly trim: Trim;
   private readonly floor: Resonance;
   private readonly wheels: Resonance;
   private readonly cabin: Resonance;
@@ -51,6 +88,7 @@ export class DriveVoice {
   private elapsed = 0;
   private gap = 0;
   private weight = 0;
+  private rearDelay = 0;
   private x = 1;
   private y = 0;
   private cos = 1;
@@ -63,6 +101,7 @@ export class DriveVoice {
   private windTarget = 0;
 
   constructor(private readonly rate: number, private readonly random: () => number) {
+    this.trim = new Trim(rate);
     this.floor = new Resonance(rate, 48, 2.45);
     this.wheels = new Resonance(rate, 84, 3.8);
     this.cabin = new Resonance(rate, 115, 2.7);
@@ -102,14 +141,21 @@ export class DriveVoice {
       this.elapsed -= this.gap;
       this.gap = 1.1 + 4.7 * random();
       this.weight = .18 + .48 * random();
+      this.rearDelay = 7 / this.speed;
     }
-    const front = (this.elapsed - .25) / .088;
+    // Let the road settle before the next seam, even on first play.
+    const age = this.elapsed - .38 * this.gap;
+    const front = age / .088;
     // About 135 ms between axles at the default cruising speed.
-    const rear = (this.elapsed - .25 - 7 / this.speed) / .095;
+    const rear = (age - this.rearDelay) / .095;
+    const force = (.2 + 1.4 * road) * this.weight;
+    if (age >= 0 && age < dt) this.trim.strike(force);
+    if (age >= this.rearDelay && age < this.rearDelay + dt) this.trim.strike((.18 + .11 * this.gap) * force);
     const patch = this.weight * (Math.exp(-front * front) + .84 * Math.exp(-rear * rear));
     this.humTarget = (.05 + .57 * engine) * (1 + .49 * load);
-    this.rollTarget = (.4 + 1.06 * road) * (1 + .47 * Math.tanh(this.surface) + 1.45 * road * patch);
-    this.windTarget = (.23 + 1.52 * wind) * (1 + .32 * Math.tanh(this.breeze) + .18 * patch);
+    const grain = Math.tanh(this.surface);
+    this.rollTarget = (.4 + 1.06 * road) * (1 + (.23 + .68 * road) * grain + 1.45 * road * patch);
+    this.windTarget = (.23 + 1.52 * wind) * (1 + .43 * Math.tanh(this.breeze) + .32 * grain + .36 * patch);
     if (first) {
       this.hum = this.humTarget;
       this.roll = this.rollTarget;
@@ -140,9 +186,11 @@ export class DriveVoice {
       // The floor takes most of the movement. The cabin resonates
       // more steadily, even over the smoothest stretches of road.
       const body = .515 * this.cabin.sample(2 * random() - 1) + .34 * this.roof.sample(2 * random() - 1);
-      const tread = .165 * this.tread.sample(2 * random() - 1);
+      const tyre = 2 * random() - 1;
+      const tread = .172 * this.tread.sample(tyre);
+      const trim = this.trim.sample(tyre);
       // Keep the engine and the lowest floor vibrations in the centre.
-      const mid = motor + this.roll * (rumble + tread) + (.65 + .32 * this.roll) * body
+      const mid = motor + trim + this.roll * (rumble + tread) + (.65 + .32 * this.roll) * body
         + this.wind * this.centre.sample(random);
       const side = .26 * (.42 + .58 * this.roll) * this.doors.sample(2 * random() - 1)
         + .7 * this.wind * this.side.sample(random);

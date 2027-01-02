@@ -12,9 +12,9 @@ also work for reading, studying or masking background noise during the day.
 
 ## Product Purpose
 
-Open Starlight to Northern Lights, play a scene or make a mix from 25 sounds.
+Open Starlight to Northern Lights, play a scene or make a mix from 26 sounds.
 Preview the featured landscapes in silence. A heart saves a scene for later.
-Custom mixes keep their name, artwork, layer volumes and sound settings. The timer can be set before the first sound starts.
+Saved holds mixes and liked scenes in one row. Custom mixes keep their name, artwork, layer volumes and sound settings. The timer can be set before the first sound starts.
 
 The web app and Android APK generate sound locally using Web Audio and
 procedural loops. The artwork and fonts ship with the app. A night of

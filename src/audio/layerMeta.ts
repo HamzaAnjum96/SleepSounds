@@ -28,7 +28,6 @@ export const LAYER_META: Record<string, LayerMeta> = {
   underwater:     { role: 'bed',    maskGroup: 'low' },
   // Motion — move over the bed.
   rain:           { role: 'motion', maskGroup: 'water' },
-  tent:           { role: 'motion', maskGroup: 'water' },
   ocean:          { role: 'motion', maskGroup: 'water' },
   stream:         { role: 'motion', maskGroup: 'water' },
   shower:         { role: 'motion', maskGroup: 'water' },
@@ -37,6 +36,7 @@ export const LAYER_META: Record<string, LayerMeta> = {
   wind:           { role: 'motion', maskGroup: 'broad' },
   forest:         { role: 'motion', maskGroup: 'broad' },
   leaves:         { role: 'motion', maskGroup: 'detail' },
+  boat:           { role: 'motion', maskGroup: 'water' },
   // Accents — sparse or localised; left alone.
   thunder:        { role: 'accent', maskGroup: 'low' },
   fire:           { role: 'accent', maskGroup: 'detail' },
@@ -48,6 +48,7 @@ export const LAYER_META: Record<string, LayerMeta> = {
   clock:          { role: 'accent', maskGroup: 'detail' },
   vinyl:          { role: 'accent', maskGroup: 'detail' },
   typing:         { role: 'accent', maskGroup: 'detail' },
+  pencil:         { role: 'accent', maskGroup: 'detail' },
 };
 
 export interface LayerShaping {

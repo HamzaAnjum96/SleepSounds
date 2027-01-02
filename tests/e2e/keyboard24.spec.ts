@@ -32,8 +32,8 @@ test('skip straight to the library, then use navigation to reach mixes and scene
   await page.keyboard.press('Tab');
   await expect(page.getByRole('group', { name: 'Filter sounds' }).getByRole('button', { name: 'All' })).toBeFocused();
   const nav = page.getByRole('navigation', { name: 'Main' });
-  await nav.getByRole('button', { name: 'Mixes' }).press('Enter');
-  await expect(page.locator('#mixes-title')).toBeFocused();
+  await nav.getByRole('button', { name: 'Saved' }).press('Enter');
+  await expect(page.locator('#saved-title')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Mix sounds' })).toBeFocused();
   await page.keyboard.press('Enter');

@@ -39,10 +39,10 @@ wind so existing favourites still work.
 Use the URLs Vite returns for each file, since the production filenames
 include independent content hashes. `Landscape.tsx` uses thumbnails for the
 shelf and switches between portrait and wide artwork for every scene.
-Explore omits the featured scene in its compact view. The saved ID list
-preserves the order of heart taps. Explore shows the most recent first.
-Opening Mixes replaces the gallery with the custom mix list. Favourites
-never create extra mix entries.
+Saved shows one horizontal row of named mixes followed by hearted scenes,
+newest first within each group. The saved ID list preserves the order of
+heart taps. Explore excludes hearted scenes and its compact view also
+omits the featured scene. The mix editor owns the delete action.
 The expanded gallery uses the wide compositions. Its filters read enabled
 sound IDs from presets. When stepping between scenes, App checks the
 selected preset against each live layer's tuning and volume. The transport
@@ -50,7 +50,7 @@ keeps its master volume, sleep timer and play state.
 The mixer and Drift mode take the optional square bedside image when
 available. The service worker precaches all variants and the APK bundles them.
 
-Each of the 25 released sounds has a separate painting. The library and
+Each of the 26 released sounds has a separate painting. The library and
 mix picker resolve it through `SOUND_ART`. The persisted `cover-sound-*`
 identifier also works in the media player. Explicit scene and mix artwork
 choices take precedence over the first sound in an older mix.
@@ -85,7 +85,7 @@ during playback, so a pause also pauses the countdown.
 
 ## Sound sources
 
-The library exposes 25 sounds. `HIDDEN_SOUND_IDS` filters four older sounds
+The library exposes 26 sounds. `HIDDEN_SOUND_IDS` filters four older sounds
 out of browsing while keeping their generators and identifiers available
 to existing mixes. Each layer resolves to a `MixerSource` in `audio/sources.ts`.
 
@@ -98,7 +98,8 @@ to existing mixes. Each layer resolves to a `MixerSource` in `audio/sources.ts`.
   Wind Chimes and Ticking Clock.
 - **`WorkletSource`** uses a live `AudioWorkletProcessor` for Rain, Fire,
   Thunder, Windy Forest, Ocean, Stream, Wind, Shower, Underwater, Waterfall,
-  Distant Traffic, Rustling Leaves, Tumble Dryer, Vinyl Crackle, Tent Rain,
+  Distant Traffic, Rustling Leaves, Tumble Dryer, Vinyl Crackle, Wooden Boat,
+  Pencil Writing,
   Night Drive, Soft Typing and white, pink and brown noise. The editor uses k-rate automation for live changes.
 - **`WorkletWithFallback`** — a worklet primary with a `CrossfadeAudio` of the
   pre-rendered WAV as a safety net. If the worklet module can't load (old
@@ -107,14 +108,21 @@ to existing mixes. Each layer resolves to a `MixerSource` in `audio/sources.ts`.
   retains custom tuning and renders a replacement when a slider changes.
   Discarding a stale render releases its URL without touching the playing deck.
 
-Vite bundles three precached audio modules from `src/audio`. The thirteen
+Vite bundles three precached audio modules from `src/audio`. The fourteen
 voices in `ambient.ts` and three noise colours use
 `registerVoice.ts` to expose three controls per voice. Fire uses a separate
-processor for its wider set of parameters. All seventeen keep their filter state
+processor for its wider set of parameters. All eighteen keep their filter state
 across render blocks, fade over 25 ms on transport changes and skip synthesis
 once silent. Their WAV paths use the same synthesis code at 32 kHz with a
 seeded random source. These voices and Rain keep their calibrated levels
 during encoding. Other loop generators use peak normalisation.
+
+Rain shares a worklet and fallback between the open air and tent surfaces.
+The stable `rain` ID covers all nine presets. Migration folds enabled legacy
+`tent` entries into Rain, maps their controls to `outside`, `fabric` and
+`patter`, and keeps the original cover as Campsite. When both were playing,
+`canopy` is the tent’s fraction of their combined squared levels. The
+equal-power crossfade uses that fraction and caps the total slider at one.
 
 See the [noise and rain measurements](docs/research/starlight-08-audio.md)
 and [water, wind and fire checks](docs/research/starlight-09-audio.md).
@@ -226,7 +234,7 @@ The heart stores built-in scene IDs in `starlight-saved-scenes`. App startup
 checks these IDs against the scene list. `starlight-alternate-art` holds
 the built-in scene IDs whose alternate paintings are selected. The scene
 picker and favourites use the preference, while a saved mix keeps its
-explicit cover. Eight more covers are available for custom mixes. Saved
+explicit cover. Nine more covers are available for custom mixes. Saved
 mixes and the last session store an optional `artworkId` separately from the playback preset. Missing or
 retired IDs fall back to the leading sound. Last-session writes are debounced
 and flush when the document hides or leaves. The APK and browser have

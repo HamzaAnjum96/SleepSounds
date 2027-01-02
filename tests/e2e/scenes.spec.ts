@@ -134,7 +134,7 @@ test('large type keeps the header usable on a small phone while scrolling', asyn
 test('mobile navigation stays at the bottom while changing sections', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const nav = page.locator('nav');
-  for (const name of ['Sounds', 'Mixes', 'Scenes']) {
+  for (const name of ['Sounds', 'Saved', 'Scenes']) {
     await nav.getByRole('button', { name }).click();
     await expect(nav.getByRole('button', { name })).toHaveAttribute('aria-current', 'location');
     expect((await nav.boundingBox())!.y).toBeGreaterThan(730);
@@ -170,22 +170,23 @@ test('the banner swaps between versioned wide and portrait artwork offline', asy
   await expect.poll(source).toMatch(/^\/assets\/northern-lights-phone-[\w-]+\.webp$/);
 });
 
-test('gallery hearts reorder Explore without starting or changing playback', async ({ page }) => {
+test('gallery hearts move scenes into Saved without starting or changing playback', async ({ page }) => {
   const heart = page.locator('#scenes .scene-item', { hasText: 'Rainfall' }).locator('.card-heart');
   await heart.click();
-  await expect(heart).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#scenes .scene-name').first()).toHaveText('Rainfall');
+  await expect(heart).toHaveCount(0);
+  await expect(page.locator('#Saved .scene-name').first()).toHaveText('Rainfall');
   await expect(page.locator('.feature h2')).toHaveText('Northern Lights');
   await expect(page.locator('.mini-player')).toHaveCount(0);
   await page.locator('.feature-play').click();
   await page.getByRole('button', { name: 'Favourite Night Train' }).click();
-  await expect(page.locator('#scenes .scene-name').first()).toHaveText('Night Train');
+  await expect(page.locator('#Saved .scene-name').first()).toHaveText('Night Train');
   await expect(page.locator('.mp-play')).toHaveAccessibleName('Pause');
   await expect(page.locator('.feature h2')).toHaveText('Northern Lights');
 });
 
-test('Explore keeps recent favourites first across reloads and Mixes stays empty', async ({ page }) => {
+test('Saved keeps recent favourites first across reloads without duplicates in Explore', async ({ page }) => {
   const nav = page.getByRole('navigation');
+  const saved = page.locator('#Saved .scene-name');
   const names = page.locator('.scene-card .scene-name');
   const explore = page.locator('#scenes .scene-name');
   await page.getByRole('button', { name: 'Favourite Rainfall' }).click();
@@ -193,20 +194,20 @@ test('Explore keeps recent favourites first across reloads and Mixes stays empty
   await expect(names).toHaveCount(15);
   expect(new Set(await names.allTextContents()).size).toBe(15);
   await expect(explore.filter({ hasText: 'Northern Lights' })).toHaveCount(0);
-  await expect(explore.first()).toHaveText('Night Train');
-  await expect(explore.nth(1)).toHaveText('Rainfall');
+  await expect(saved.first()).toHaveText('Night Train');
+  await expect(saved.nth(1)).toHaveText('Rainfall');
 
   await page.reload();
-  await expect(explore.first()).toHaveText('Night Train');
-  await expect(explore.nth(1)).toHaveText('Rainfall');
-  await nav.getByRole('button', { name: 'Mixes' }).click();
-  await expect(page.locator('#Mixes .empty-mixes')).toBeVisible();
-  await expect(page.locator('.scene-card')).toHaveCount(0);
+  await expect(saved.first()).toHaveText('Night Train');
+  await expect(saved.nth(1)).toHaveText('Rainfall');
+  await nav.getByRole('button', { name: 'Saved' }).click();
+  await expect(page.locator('#Saved .empty-mixes')).toHaveCount(0);
+  await expect(saved).toHaveCount(2);
   await nav.getByRole('button', { name: 'Scenes' }).click();
   await page.getByRole('button', { name: 'Remove Night Train from favourites' }).click();
   await expect(names).toHaveCount(15);
-  await expect(explore.first()).toHaveText('Rainfall');
-  await expect(explore.nth(1)).toHaveText('Starfall');
+  await expect(saved.first()).toHaveText('Rainfall');
+  await expect(explore.first()).toHaveText('Starfall');
   await expect(explore.filter({ hasText: 'Night Train' })).toHaveCount(1);
   await expect(page.locator('.mini-player')).toHaveCount(0);
 });
@@ -243,7 +244,7 @@ test('preview by touch or keyboard, then play the chosen scene', async ({ page }
   await page.locator('.feature-like').click();
   await expect(page.locator('#scenes .scene-name', { hasText: 'Desert Moon' })).toHaveCount(0);
   const nav = page.getByRole('navigation');
-  await nav.getByRole('button', { name: 'Mixes' }).click();
+  await nav.getByRole('button', { name: 'Saved' }).click();
   await nav.getByRole('button', { name: 'Scenes' }).click();
   await expect(title).toHaveText('Desert Moon');
   await expect(page.locator('.feature-like')).toHaveAttribute('aria-pressed', 'true');

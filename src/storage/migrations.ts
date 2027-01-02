@@ -39,12 +39,34 @@ function migrateState(raw: unknown, validIds: Set<string>): { state: Record<stri
       if (enabled) enabledCount++;
     }
   }
+  // In 0.27 the tent was a separate layer. Fold its level and all three
+  // settings into Rain, including sessions that played both surfaces.
+  if (validIds.has('rain') && !validIds.has('tent') && isObject(raw) && isObject(raw.tent) && raw.tent.enabled) {
+    const open = state.rain;
+    const old = sanitizeTuning(raw.tent.tuning);
+    const outside = open.enabled ? open.volume : 0;
+    const tent = clamp01(raw.tent.volume);
+    const total = outside ** 2 + tent ** 2;
+    state.rain = {
+      enabled: true,
+      volume: Math.min(1, Math.sqrt(total)),
+      tuning: {
+        ...(open.enabled && open.tuning),
+        canopy: total ? tent ** 2 / total : 1,
+        outside: clamp01(old?.rain ?? .46),
+        fabric: clamp01(old?.fabric ?? .48),
+        patter: clamp01(old?.drops ?? .38),
+      },
+    };
+    if (!open.enabled) enabledCount++;
+  }
   return { state, enabledCount };
 }
 
 // Store only artwork identifiers. The UI resolves each against its own local
 // catalogue, so retired IDs and old records fall back to the sound's artwork.
 function migrateArtworkId(value: unknown): string | undefined {
+  if (value === 'cover-sound-tent') return 'cover-campsite';
   return typeof value === 'string' && /^(?:builtin|cover|alt)-[a-z0-9-]+$/.test(value) ? value : undefined;
 }
 

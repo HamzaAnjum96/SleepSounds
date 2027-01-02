@@ -33,8 +33,13 @@
   aspect-ratio: 1.44;
   max-height: clamp(48px, 15dvh - 70px, 96px);
 }
-.mix-covers.alternate,
-.mix-covers.sounds { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* Keep four columns where possible, then fit the last five covers in
+   each full row without leaving a lone thumbnail. */
+.mix-covers.alternate { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mix-covers.exclusive, .mix-covers.sounds { grid-template-columns: repeat(20, minmax(0, 1fr)); }
+.mix-covers.exclusive button, .mix-covers.sounds button { grid-column: span 5; }
+.mix-covers.exclusive button:nth-last-child(-n+5),
+.mix-covers.sounds button:nth-last-child(-n+10) { grid-column: span 4; }
 .mix-covers.alternate button,
 .mix-covers.sounds button { aspect-ratio: 1.28; }
 /* Keep the subjects above the midpoint of the painted portraits in view. */

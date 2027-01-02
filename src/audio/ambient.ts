@@ -1,10 +1,11 @@
+import { BoatVoice } from './boat';
 import { DriveVoice } from './drive';
 import { DryerVoice } from './dryer';
 import { LeavesVoice } from './leaves';
 import { OceanVoice } from './ocean';
+import { PencilVoice } from './pencil';
 import { ShowerVoice } from './shower';
 import { StreamVoice } from './stream';
-import { TentVoice } from './tent';
 import { TrafficVoice } from './traffic';
 import { TypingVoice } from './typing';
 import { UnderwaterVoice } from './underwater';
@@ -25,8 +26,9 @@ export const ambient = {
   leaves: { Voice: LeavesVoice, keys: ['breeze', 'flutter', 'crispness'], defaults: [.45, .5, .32] },
   dryer: { Voice: DryerVoice, keys: ['speed', 'tumble', 'air'], defaults: [.5, .45, .4] },
   vinyl: { Voice: VinylVoice, keys: ['crackle', 'hiss', 'rumble'], defaults: [.48, .4, .52] },
-  tent: { Voice: TentVoice, keys: ['rain', 'fabric', 'drops'], defaults: [.46, .48, .38] },
   drive: { Voice: DriveVoice, keys: ['engine', 'road', 'wind'], defaults: [.45, .5, .4] },
   typing: { Voice: TypingVoice, keys: ['speed', 'taps', 'thud'], defaults: [.46, .42, .5] },
+  boat: { Voice: BoatVoice, keys: ['water', 'wood', 'rope'], defaults: [.48, .4, .34] },
+  pencil: { Voice: PencilVoice, keys: ['pace', 'grain', 'pressure'], defaults: [.45, .5, .4] },
 } as const;
 export type AmbientId = keyof typeof ambient;

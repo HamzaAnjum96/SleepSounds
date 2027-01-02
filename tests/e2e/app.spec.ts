@@ -544,7 +544,9 @@ test('deleting a saved mix can be undone', async ({ page }) => {
   await expect(page.locator('.sheet')).toBeHidden();
   const card = page.locator('.mix-card', { hasText: 'undo me' });
   await expect(card).toBeVisible();
-  await card.locator('.mix-del').click();
+  await expect(page.getByRole('button', { name: 'Delete mix undo me' })).toHaveCount(0);
+  await card.getByRole('button', { name: 'Edit mix undo me' }).click();
+  await page.getByRole('dialog', { name: 'Edit mix' }).getByRole('button', { name: 'Delete mix undo me' }).click();
   await expect(card).toHaveCount(0);
   await page.locator('.toast-action', { hasText: 'undo' }).click();
   await expect(page.locator('.mix-card', { hasText: 'undo me' })).toBeVisible();

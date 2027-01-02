@@ -63,6 +63,7 @@ const sky: Record<string, string> = {
   'sound-waterfall': '#0d1b2b', 'sound-traffic': '#1a294c',
   'sound-leaves': '#101d32', 'sound-dryer': '#211c22', 'sound-vinyl': '#251622',
   'sound-tent': '#0c1a29', 'sound-drive': '#141a35', 'sound-typing': '#25191c',
+  'sound-boat': '#0b1e31', 'sound-pencil': '#281b1a',
 };
 
 // Vite fingerprints each size independently. The previous worker may still
@@ -92,6 +93,7 @@ export const MIX_COVERS: Artwork[] = [
   painting('cover-watermill', 'Autumn Mill'),
   painting('cover-ice', 'Ice Cavern'),
   painting('cover-courtyard', 'Courtyard'),
+  painting('cover-campsite', 'Campsite', 'sound-tent'),
 ];
 
 export const SCENES: Scene[] = BUILTIN_PRESETS.map(preset => {

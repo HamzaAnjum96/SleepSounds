@@ -77,3 +77,39 @@ it('brings the folds forward with tumble and brightens the vent with air', () =>
   expect(measure(.5, 1, .4).spread).toBeGreaterThan(2 * measure(.5, 0, .4).spread);
   expect(measure(.5, .45, 1).brightness).toBeGreaterThan(3 * measure(.5, .45, 0).brightness);
 });
+
+it('keeps a quiet 200 Hz cabinet tone and distinct short rattles in Cotton Sheets', () => {
+  const rate = 44100;
+  const left = new Float32Array(16 * rate);
+  createVoice(rate).render(left, left.slice(), .5, .45, .4);
+  let total = 0, real = 0, imaginary = 0, edge = 0;
+  const levels: number[] = [];
+  for (let i = 0; i < left.length; i++) {
+    const phase = 2 * Math.PI * 200 * i / rate;
+    total += left[i] ** 2;
+    real += left[i] * Math.cos(phase);
+    imaginary += left[i] * Math.sin(phase);
+    // Second differences emphasize the short, bright rubs over the low motor.
+    if (i >= 2) edge += (left[i] - 2 * left[i - 1] + left[i - 2]) ** 2;
+    if ((i + 1) % 441 === 0) {
+      levels.push(10 * Math.log10(edge));
+      edge = 0;
+    }
+  }
+  const share = 2 * (real ** 2 + imaginary ** 2) / (left.length * total);
+  expect(share).toBeGreaterThan(.01);
+  expect(share).toBeLessThan(.03);
+  const sorted = [...levels].sort((a, b) => a - b);
+  const median = sorted[sorted.length / 2];
+  const contrast = sorted[sorted.length * .99] - median;
+  expect(contrast).toBeGreaterThan(7);
+  expect(contrast).toBeLessThan(16);
+  let last = -8, count = 0;
+  for (let i = 0; i < levels.length; i++) {
+    if (levels[i] < median + 4) continue;
+    if (i - last > 7) count++;
+    last = i;
+  }
+  expect(count).toBeGreaterThan(25);
+  expect(count).toBeLessThan(65);
+});

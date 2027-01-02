@@ -8,7 +8,7 @@ import type { Preset } from '../types';
 
 type OnPlay = (preset: Preset) => void;
 
-function SceneCard({ scene, artwork = scene, onPlay, current, playing, onFavorite, saved, detailed }: {
+export function SceneCard({ scene, artwork = scene, onPlay, current, playing, onFavorite, saved, detailed }: {
   detailed?: boolean;
   artwork?: Artwork;
   onFavorite?: (id: string) => void; saved?: boolean;
@@ -41,7 +41,7 @@ function SceneCard({ scene, artwork = scene, onPlay, current, playing, onFavorit
 }
 
 const [lake, ...others] = SCENES;
-// Default order before favourites move to the front.
+// Keep the opening scene near the end when another is playing.
 const gallery = [...others.slice(0, -1), lake, others[others.length - 1]];
 
 const collections = {
@@ -61,18 +61,17 @@ export function SceneGallery({ currentId, featuredId, playing, onPlay, favorites
 }) {
   const [expanded, setExpanded] = useState(false);
   const [category, setCategory] = useState<Collection>('All');
-  // The compact shelf offers other scenes. View all always includes
-  // the banner scene so that category results remain complete.
-  const scenes = [...favorites, ...gallery.filter(scene => !favorites.includes(scene))]
+  // Liked scenes have their own row. View all also offers the current
+  // banner scene when it has not already been saved.
+  const scenes = gallery.filter(scene => !favorites.includes(scene))
     .filter(scene => expanded
       ? category === 'All' || collections[category].some(id => scene.preset.state[id]?.enabled)
       : scene.id !== featuredId);
   const strip = useRef<HTMLDivElement>(null);
   useListMotion(strip, expanded ? category : 'shelf');
-  const newest = favorites[0]?.id;
   useLayoutEffect(() => {
     if (!expanded) strip.current?.scrollTo({ left: 0, behavior: scrollBehavior() });
-  }, [newest, expanded, featuredId]);
+  }, [expanded, featuredId]);
   const toggleGallery = () => {
     setCategory('All');
     setExpanded(!expanded);
@@ -83,26 +82,15 @@ export function SceneGallery({ currentId, featuredId, playing, onPlay, favorites
       else shelf?.closest('.app')?.scrollTo({ top: 0, behavior: scrollBehavior() });
     });
   };
-  const advance = (step: number) => {
-    const el = strip.current;
-    if (!el) return;
-    const rtl = getComputedStyle(el).direction === 'rtl' ? -1 : 1;
-    const limit = el.scrollWidth - el.clientWidth;
-    const pos = Math.abs(el.scrollLeft);
-    const next = step < 0 && pos < 1 ? limit : step > 0 && pos >= limit - 1 ? 0 : pos + el.clientWidth * step;
-    el.scrollTo({ left: rtl * next, behavior: scrollBehavior() });
-  };
+  if (!scenes.length && (!expanded || category === 'All')) return null;
   return (
     <section className="section shelves" aria-labelledby="scene-heading">
       <div className="section-head">
-        <h2 id="scene-heading" className="section-title">Explore scenes</h2>
+        <h2 id="scene-heading" tabIndex={-1} className="section-title">Explore scenes</h2>
         <div className="browse-actions">
           <button type="button" aria-expanded={expanded} aria-controls="scenes" className="scene-expand"
             onClick={toggleGallery}>{expanded ? 'Show less' : 'View all'}<ChevronRight size={15} aria-hidden="true" /></button>
-          {!expanded && <>
-            <button type="button" className="scene-prev round" onClick={() => advance(-1)} aria-label="Previous scenes"><ChevronLeft /></button>
-            <button type="button" className="scene-next round" onClick={() => advance(1)} aria-label="Next scenes"><ChevronRight /></button>
-          </>}
+          {!expanded && <RowControls strip={strip} count={scenes.length} label="scenes" />}
         </div>
       </div>
       {expanded && (
@@ -113,12 +101,42 @@ export function SceneGallery({ currentId, featuredId, playing, onPlay, favorites
           ))}
         </div>
       )}
+      {!scenes.length && <p role="status">All scenes in this category are in Saved.</p>}
       <div className={`scene-row${expanded ? ' expanded' : ''}`} ref={strip} id="scenes" role="list">
         {scenes.map((scene) => <SceneCard detailed={expanded} key={scene.preset.id} scene={scene} artwork={sceneArt[scene.id]} onPlay={onPlay}
-          current={currentId === scene.preset.id} playing={playing} saved={favorites.includes(scene)} onFavorite={onFavorite} />)}
+          current={currentId === scene.preset.id} playing={playing} saved={false} onFavorite={onFavorite} />)}
       </div>
     </section>
   );
+}
+
+export function RowControls({ strip, count, label }: {
+  strip: React.RefObject<HTMLDivElement | null>; count: number; label: string;
+}) {
+  const [overflow, setOverflow] = useState(false);
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const measure = () => setOverflow(el.scrollWidth > el.clientWidth + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [strip, count]);
+  const advance = (step: number) => {
+    const el = strip.current;
+    if (!el) return;
+    const rtl = getComputedStyle(el).direction === 'rtl' ? -1 : 1;
+    const limit = el.scrollWidth - el.clientWidth;
+    const pos = Math.abs(el.scrollLeft);
+    const next = step < 0 && pos < 1 ? limit : step > 0 && pos >= limit - 1 ? 0 : pos + el.clientWidth * step;
+    el.scrollTo({ left: rtl * next, behavior: scrollBehavior() });
+  };
+  if (!overflow) return null;
+  return <>
+    <button type="button" className="scene-prev round" onClick={() => advance(-1)} aria-label={`Previous ${label}`}><ChevronLeft /></button>
+    <button type="button" className="scene-next round" onClick={() => advance(1)} aria-label={`Next ${label}`}><ChevronRight /></button>
+  </>;
 }
 
 export function scrollBehavior() {

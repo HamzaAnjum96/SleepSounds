@@ -1,7 +1,7 @@
 .mp-info, .mp-save span, .scene-expand svg { display: none; }
 
 /* Small cards use the phone framing, with the subject above the label. */
-.scene-item .scene-cover, .mix-card .scene-cover {
+.scene-item .scene-cover {
   object-position: center 23%;
 }
 .scene-item .scene-cover[src*="northern-lights"] { object-position: center 6%; }
@@ -42,7 +42,6 @@
     min-height: 140px;
   }
   .scene-row { --gap: clamp(11px, 3.3vw, 16px); }
-  .scene-row:not(.expanded) { grid-auto-columns: clamp(134px, 37.8vw, 201px); }
   .scene-row .scene-card { padding: 13px; }
   .scene-card::before {
     background: linear-gradient(0deg, #020b1bf5, #0611268a 24%, transparent 50%);
@@ -297,7 +296,20 @@
   .utilities { gap: 4px; }
   .feature .feature-mood { column-gap: 10px; }
   .feature-mood span { gap: 4px; }
-  .scene-row:not(.expanded) { grid-auto-columns: 39vw; }
   .scene-row .scene-card { padding: 10px; }
   .scene-card .scene-name { font-size: .91rem; }
+}
+
+/* Make room for larger type before a title can run under a heart or pencil. */
+@media (max-width: 760px) {
+  .shelves .scene-row:not(.expanded) {
+    grid-auto-columns: max(min(8rem, 76vw), clamp(134px, 37.8vw, 201px));
+  }
+  .shelves .scene-row .scene-item .scene-card {
+    padding-block-start: 46px;
+    min-height: calc(60px + 2.4rem);
+  }
+  .shelves .scene-row .scene-item .scene-info { width: 100%; }
+  .shelves .scene-name { text-wrap: balance; }
+  .shelves .mix-name { text-wrap: wrap; }
 }

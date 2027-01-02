@@ -2,7 +2,7 @@
 
 **Starlight** is a sleep-sound mixer for the [web](https://starlight.rest/)
 and [Android](android/README.md). Start with Northern Lights or build a mix
-from 25 sounds. The app synthesises every sound on your device and works
+from 26 sounds. The app synthesises every sound on your device and works
 offline without accounts, ads or tracking.
 
 Browse the [listening guide](https://starlight.rest/guide/), try the
@@ -19,17 +19,21 @@ The repository is `SleepSounds`. Earlier releases were called *drift away*.
 
 ## Listen to the new sounds
 
-Each MP3 starts with a real field recording. A half-second pause separates
-it from Starlight at the same RMS level. The comparisons stay in the
-research folder. The app synthesises these sounds locally.
+Soft Typing plays the previous version, a real laptop and the new version.
+The other comparisons start with a field recording followed by the matching
+preset. Half a second of silence separates excerpts. The recordings stay
+in the research folder. The app generates its sound locally.
 
-- [Tent Rain comparison](docs/research/comparisons/tent.mp3) · [Recording credit and measurements](docs/research/starlight-027-tent.md)
-- [Night Drive comparison](docs/research/comparisons/drive.mp3) · [Recording credit and measurements](docs/research/starlight-027-drive.md)
-- [Soft Typing comparison](docs/research/comparisons/typing.mp3) · [Recording credit and measurements](docs/research/starlight-027-typing.md)
-
-- [Rustling Leaves comparison](docs/research/comparisons/leaves.mp3) · [Recording credit and measurements](docs/research/starlight-026-leaves.md)
-- [Tumble Dryer comparison](docs/research/comparisons/dryer.mp3) · [Recording credit and measurements](docs/research/starlight-026-dryer.md)
-- [Vinyl Crackle comparison](docs/research/comparisons/vinyl.mp3) · [Recording credit and measurements](docs/research/starlight-026-vinyl.md)
+- [Soft Typing comparison](docs/research/comparisons/typing-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-typing.md)
+- [Rain comparison](docs/research/comparisons/rain-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-rain.md)
+- [In a Tent comparison](docs/research/comparisons/tent-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-rain.md)
+- [Wooden Boat comparison](docs/research/comparisons/boat.mp3) · [Recording credit and measurements](docs/research/starlight-028-boat.md)
+- [Pencil Writing comparison](docs/research/comparisons/pencil.mp3) · [Recording credit and measurements](docs/research/starlight-028-pencil.md)
+- [Ocean comparison](docs/research/comparisons/ocean-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-ocean.md)
+- [Rustling Leaves comparison](docs/research/comparisons/leaves-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-leaves.md)
+- [Tumble Dryer comparison](docs/research/comparisons/dryer-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-dryer.md)
+- [Night Drive comparison](docs/research/comparisons/drive-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-drive.md)
+- [Vinyl Crackle comparison](docs/research/comparisons/vinyl-028.mp3) · [Recording credit and measurements](docs/research/starlight-028-vinyl.md)
 - [Waterfall comparison](docs/research/comparisons/waterfall.mp3) · [Recording credit and measurements](docs/research/starlight-025-waterfall.md)
 - [Distant Traffic comparison](docs/research/comparisons/traffic.mp3) · [Recording credit and measurements](docs/research/starlight-025-traffic.md)
 
@@ -48,13 +52,13 @@ See the [bedside clock guide](https://starlight.rest/guide/drift/) or
   **Now playing → Change artwork** on Northern Lights, Starfall, Snowfall,
   Rainfall or Ocean Night to switch between two paintings. The choice is
   remembered separately for each scene.
-- **25 sounds.** Rain, Fire, Fan, Thunder, Windy Forest, Ocean, Wind,
+- **26 sounds.** Rain, Fire, Fan, Thunder, Windy Forest, Ocean, Wind,
   Underwater, White Noise, Pink Noise, Brown Noise, Train, Airplane, Wind
   Chimes, Ticking Clock, Stream, Shower, Waterfall, Distant Traffic, Rustling Leaves,
-  Tumble Dryer, Vinyl Crackle, Tent Rain, Night Drive and Soft Typing.
+  Tumble Dryer, Vinyl Crackle, Night Drive, Soft Typing, Wooden Boat and Pencil Writing.
   Older saved mixes can still play sounds that are no longer in the library.
-- **Twenty continuous sounds.** Ocean, Stream, Shower, Waterfall,
-  Distant Traffic, Rustling Leaves, Tumble Dryer, Vinyl Crackle, Tent Rain,
+- **Twenty-one continuous sounds.** Ocean, Stream, Shower, Waterfall,
+  Distant Traffic, Rustling Leaves, Tumble Dryer, Vinyl Crackle, Wooden Boat, Pencil Writing,
   Night Drive, Soft Typing, Underwater, Wind, Windy Forest, Rain, Thunder,
   Fire and three noise colours generate fresh audio as you listen on
   devices with AudioWorklet support. Other browsers
@@ -63,12 +67,11 @@ See the [bedside clock guide](https://starlight.rest/guide/drift/) or
 - **One player on every screen.** Set the master volume, balance layers
   and adjust each sound with character presets and fine-tune controls.
   Hold and drag a library card or use its keyboard grip to change the order.
-- **Scenes, Mixes and Sounds.** Tap a heart to put that scene first in Explore.
-  The featured scene stays in the banner. View all includes all 16 scenes.
-  Mixes lists only the custom mixes you name with Save mix. Each one
-  keeps its settings and artwork. Use the pencil on a saved
-  mix to rename it or choose another cover. All 54 paintings work offline,
-  including 25 individual sound covers. The last session returns paused.
+- **Scenes, Saved and Sounds.** Saved is the first row under the player.
+  Named mixes appear first, followed by scenes you’ve hearted. Remove a
+  heart to return the scene to Explore. Use the pencil on a mix to change
+  its name or cover, or to delete it. All 56 paintings work offline,
+  including 26 individual sound covers. The last session returns paused.
 - **Notification player.** Android shows the current title and painting.
   The second line describes a scene or lists a named mix’s sounds.
   Use Previous and Next to move through the scenes and saved mixes.

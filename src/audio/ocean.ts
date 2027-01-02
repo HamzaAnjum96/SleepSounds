@@ -1,3 +1,7 @@
+import { NoiseBand } from './voiceFilters';
+
+const STEP = 128;
+
 // Two trains of breaking waves. Their envelopes travel along the beach at
 // different speeds, but no audio is delayed or copied across the stereo pair.
 function rise(t: number) {
@@ -22,6 +26,7 @@ class Wave {
   swell = 0;
   crest = 0;
   wash = 0;
+  lip = 0;
   sprayL = 0;
   sprayR = 0;
 
@@ -43,8 +48,8 @@ class Wave {
       const tail = this.length - this.peak;
       this.offset = Math.min(.16 * tail, (.08 + .3 * random()) * this.scale) * (random() < .5 ? 1 : -1);
       this.impact = .53 + .55 * random();
-      this.lag = Math.min(.32 * tail, .2 + .44 * random());
-      this.collapse = .15 + .14 * random();
+      this.lag = Math.min(.37 * tail, .68 + .68 * random());
+      this.collapse = .093 + .16 * random();
       // On first play, the outer break is already receding.
       if (initial) this.time = this.length * (this.scale === 1 ? .08 : .55);
     }
@@ -52,7 +57,16 @@ class Wave {
     const age = this.time - this.peak;
     const tail = this.length - this.peak;
     this.swell = this.height * pulse(age, this.peak, tail * .68);
-    this.crest = this.height * this.impact * pulse(age, .11 + this.collapse, .42 + tail * .19);
+    // One section of the lip falls first. The main front follows and
+    // sends a shorter surge along the beach before the foam arrives.
+    const breakTime = this.collapse;
+    const attack = Math.min(breakTime * 1.5, this.peak * .5);
+    const drop = pulse(age + this.lag * .42, attack, breakTime * 2);
+    const crash = pulse(age, breakTime, breakTime * 2.1);
+    const follow = pulse(age - breakTime * 1.9, breakTime * 1.25, breakTime * 2);
+    this.lip = this.height * this.impact * (.6 * drop + crash + .46 * follow);
+    const build = Math.min(this.peak, .35 + breakTime);
+    this.crest = this.height * this.impact * pulse(age, build, .44 + tail * .16);
     this.wash = this.height * pulse(age - tail * .57, tail * .43, tail * .43);
     this.sprayL = this.spray(age + this.offset, tail);
     this.sprayR = this.spray(age - this.offset, tail);
@@ -60,9 +74,9 @@ class Wave {
 
   private spray(age: number, tail: number) {
     // The front breaks in two, then the thin sheet runs up the sand.
-    const lip = pulse(age, this.collapse, .33 + tail * .21);
-    const run = pulse(age - this.lag, .23, tail * .47);
-    return this.height * (lip * this.impact + run * .55);
+    const lip = pulse(age, this.collapse, .31 + tail * .17);
+    const run = pulse(age - this.lag, .36, tail * .42);
+    return this.height * (lip * this.impact * .69 + run * .88);
   }
 }
 
@@ -87,8 +101,8 @@ class Spray {
   private readonly random: () => number;
 
   constructor(rate: number, random: () => number) {
-    this.cut = pole(rate, 620);
-    this.high = pole(rate, 5500);
+    this.cut = pole(rate, 810);
+    this.high = pole(rate, 3150);
     this.random = random;
   }
 
@@ -97,16 +111,16 @@ class Spray {
     if (this.phase >= 1) {
       this.phase -= 1;
       this.last = this.next;
-      this.next = .66 + .70 * this.random();
-      this.speed = 1 / (.044 + .21 * this.random());
+      this.next = .58 + .84 * this.random();
+      this.speed = 1 / (.03 + .19 * this.random());
     }
     // Fine grains of fizz ride on the larger patches. A pair of
     // smoothing stages removes sharp edges from the random changes.
-    const k = seconds / (.019 + seconds);
-    this.patch += (.46 * Math.sqrt(k)) * (this.random() - .5) - k * this.patch;
+    const k = seconds / (.013 + seconds);
+    this.patch += (.83 * Math.sqrt(k)) * (this.random() - .5) - k * this.patch;
     this.fleck += k * (this.patch - this.fleck);
     return (this.last + rise(this.phase) * (this.next - this.last)) *
-      (1 + Math.max(-.23, Math.min(.29, this.fleck)));
+      (1 + Math.max(-.36, Math.min(.42, this.fleck)));
   }
 
   sample(edge: number) {
@@ -136,6 +150,16 @@ export class OceanVoice {
   private readonly mid: number;
   private readonly high: number;
   private readonly gain: number;
+  private readonly foamBand: NoiseBand;
+  private remaining = 0;
+  private edge = 0;
+  private edgeStep = 0;
+  private bassStep = 0;
+  private washStep = 0;
+  private foamStep = 0;
+  private leftStep = 0;
+  private rightStep = 0;
+  private foamGain = 0;
   private sub = 0;
   private rush = 0;
   private roll = 0;
@@ -152,18 +176,17 @@ export class OceanVoice {
     this.outer = new Wave(random, .72);
     this.left = new Spray(sampleRate, random);
     this.right = new Spray(sampleRate, random);
-    this.cut = pole(sampleRate, 82);
-    this.low = pole(sampleRate, 195);
-    this.mid = pole(sampleRate, 730);
+    this.cut = pole(sampleRate, 49);
+    this.low = pole(sampleRate, 149);
+    this.mid = pole(sampleRate, 600);
     this.high = pole(sampleRate, 1400);
-    this.gain = .67 * Math.sqrt(sampleRate / 32000);
+    this.foamBand = new NoiseBand(sampleRate, 1550, 2.6);
+    this.gain = .644 * Math.sqrt(sampleRate / 32000);
   }
 
-  // One render quantum at a time on both the worklet and WAV paths.
-  render(left: Float32Array, right: Float32Array, waveSize: number, foam: number, depth: number) {
-    const n = left.length;
-    if (!n) return;
-    const seconds = n / this.rate;
+  // Keep the same motion when a render buffer straddles two updates.
+  private advance(waveSize: number, foam: number, depth: number) {
+    const seconds = STEP / this.rate;
     const a = this.inner, b = this.outer;
     a.advance(seconds, waveSize);
     b.advance(seconds, waveSize);
@@ -171,33 +194,53 @@ export class OceanVoice {
     const swell = a.swell + .45 * b.swell;
     const crest = a.crest + .44 * b.crest;
     const wash = a.wash + .48 * b.wash;
-    const weight = (.15 + 1.30 * depth) * (.4 + .6 * swell + .12 * crest);
+    const lip = a.lip + .56 * b.lip;
+    const l = this.left.advance(seconds), r = this.right.advance(seconds);
+    // The larger patches of foam lift the rush underneath them. Keep
+    // some of the roughness in the middle when listening in mono.
+    const patch = (l + r) * .5;
+    const churn = (patch - 1) * (.285 + .33 * lip);
+    const weight = (.16 + 1.29 * depth) * (.41 + .37 * swell + .24 * crest + .61 * lip);
     const surf = (1 + .28 * waveSize - .26 * depth) *
-      (.3 + .26 * swell + (.16 + .42 * foam) * crest + .21 * wash);
-    const bubbles = (.155 + .2 * foam) * (1.15 - .5 * depth + .28 * waveSize);
-    const retreat = .27 + .22 * swell + .50 * wash;
-    const sprayL = bubbles * (retreat + a.sprayL + .4 * b.sprayL) * this.left.advance(seconds);
-    const sprayR = bubbles * (retreat + a.sprayR + .4 * b.sprayR) * this.right.advance(seconds);
-    const edge = pole(this.rate, 2130 + 2140 * foam);
-    // Interpolate the envelopes within each render quantum. Filter state
-    // persists between calls, including when a control changes mid-wave.
-    const dw = (weight - this.bassGain) / n;
-    const ds = (surf - this.washGain) / n;
-    const dl = (sprayL - this.sprayGainL) / n;
-    const dr = (sprayR - this.sprayGainR) / n;
-    for (let i = 0; i < n; i++) {
-      this.bassGain += dw;
-      this.washGain += ds;
-      this.sprayGainL += dl;
-      this.sprayGainR += dr;
+      (.3 + .18 * swell + (.14 + .26 * foam) * crest + (.24 + .48 * foam) * lip + .16 * wash);
+    const bubbles = (.193 + .134 * foam) * (1.04 - .26 * depth + .16 * waveSize);
+    const retreat = .28 + .18 * swell + .32 * wash + .33 * lip;
+    const sprayL = bubbles * (retreat + a.sprayL + .4 * b.sprayL) * l;
+    const sprayR = bubbles * (retreat + a.sprayR + .4 * b.sprayR) * r;
+    // A short, brighter hiss from the collapsing lip stays close to
+    // the centre. The wider spray lasts through the run up the sand.
+    const froth = (.0094 + .015 * foam) * (retreat + .6 * crest + .45 * lip) * patch;
+    const edge = pole(this.rate, 1970 + 1690 * foam + 820 * lip);
+    this.edgeStep = (edge - this.edge) / STEP;
+    this.bassStep = (weight * (1 + churn) - this.bassGain) / STEP;
+    this.washStep = (surf * (1 + churn) - this.washGain) / STEP;
+    this.foamStep = (froth - this.foamGain) / STEP;
+    this.leftStep = (sprayL - this.sprayGainL) / STEP;
+    this.rightStep = (sprayR - this.sprayGainR) / STEP;
+  }
+
+  render(left: Float32Array, right: Float32Array, waveSize: number, foam: number, depth: number) {
+    for (let i = 0; i < left.length; i++) {
+      if (!this.remaining) {
+        this.advance(waveSize, foam, depth);
+        this.remaining = STEP;
+      }
+      this.remaining--;
+      this.edge += this.edgeStep;
+      this.bassGain += this.bassStep;
+      this.washGain += this.washStep;
+      this.foamGain += this.foamStep;
+      this.sprayGainL += this.leftStep;
+      this.sprayGainR += this.rightStep;
       const x = 2 * this.random() - 1;
       this.sub += this.cut * (x - this.sub);
       this.rush += this.high * (x - this.sub - this.rush);
       this.roll += this.mid * (this.rush - this.roll);
       this.undertow += this.low * (this.roll - this.undertow);
       const body = this.undertow * this.bassGain + this.roll * this.washGain;
-      left[i] = safe(this.gain * (body + this.left.sample(edge) * this.sprayGainL));
-      right[i] = safe(this.gain * (body + this.right.sample(edge) * this.sprayGainR));
+      const foamSound = this.foamGain * this.foamBand.sample(2 * this.random() - 1);
+      left[i] = safe(foamSound + this.gain * (body + this.left.sample(this.edge) * this.sprayGainL));
+      right[i] = safe(foamSound + this.gain * (body + this.right.sample(this.edge) * this.sprayGainR));
     }
   }
 }

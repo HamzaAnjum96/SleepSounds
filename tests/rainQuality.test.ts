@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { regenerateSound } from '../src/audio/generators';
-import { RainVoice, rainDefaults } from '../src/audio/rain';
+import { RainLayer as RainVoice, rainLayerDefaults as rainDefaults } from '../src/audio/rainLayer';
 import { random, seedRandom } from '../src/audio/dsp';
 import { SOUND_EDITOR_MODELS } from '../src/components/soundEditorDefs';
 import { editorDefaults } from '../src/data';
@@ -287,4 +287,45 @@ it('wood carries the lower taps while glass and open rain keep brighter splashes
   expect(roof).toBeGreaterThan(3);
   expect(roof - glass).toBeGreaterThan(3);
   expect(glass - warmth('Steady')).toBeGreaterThan(1);
+});
+
+it('keeps the soft upper spray and short variations heard in the Illinois rain', () => {
+  const samples = liveRain(tuning);
+  // The field recording has about 12 dB less power at 9.8 than 2.7 kHz
+  // through these same filters. Keep some fine spray above the patter.
+  const rolloff = 10 * Math.log10(bandPower(samples, 2700) / bandPower(samples, 9800));
+  expect(rolloff).toBeGreaterThan(10);
+  expect(rolloff).toBeLessThan(15);
+
+  // The spray changes over tens of milliseconds even in a steady shower.
+  const window = 2400 * 2; // 50 ms stereo
+  const powers: number[] = [];
+  for (let i = 0; i < samples.length; i += window) {
+    let sum = 0;
+    for (let j = i; j < i + window; j++) sum += samples[j] ** 2;
+    powers.push(sum);
+  }
+  powers.sort((a, b) => a - b);
+  const spread = 10 * Math.log10(powers[95] / powers[5]);
+  expect(spread).toBeGreaterThan(1.4);
+  expect(spread).toBeLessThan(2.6);
+});
+
+it('eases abrupt changes of surface and width without cutting the current drops', () => {
+  function edited(change: boolean) {
+    seedRandom(85412);
+    const voice = new RainVoice(48000, random);
+    const left = new Float32Array(128), right = new Float32Array(128);
+    for (let i = 0; i < 250; i++) voice.render(left, right, tuning);
+    const settings = change ? { ...tuning, heaviness: 1, surface: 0, drops: 1, space: 0 } : tuning;
+    voice.render(left, right, settings);
+    const first = [left[0], right[0]];
+    for (let i = 0; i < 250; i++) voice.render(left, right, settings);
+    return { first, width: Math.abs(left[0] - right[0]) };
+  }
+  const before = edited(false), after = edited(true);
+  expect(after.first[0]).toBeCloseTo(before.first[0], 4);
+  expect(after.first[1]).toBeCloseTo(before.first[1], 4);
+  expect(before.width).toBeGreaterThan(.0001);
+  expect(after.width).toBeLessThan(.000001);
 });

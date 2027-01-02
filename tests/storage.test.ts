@@ -72,3 +72,26 @@ describe('migrateSession', () => {
     expect(s!.state.rain.tuning).toEqual({ intensity: 0.2, drops: 0.55 });
   });
 });
+
+describe('retired tent sound', () => {
+  const tent = { enabled: true, volume: .4, tuning: { rain: .7, fabric: .5, drops: .6 } };
+  it('keeps the old artwork and all three controls on the new Rain preset', () => {
+    const snapshot = { state: { tent }, artworkId: 'cover-sound-tent' };
+    const [mix] = migrateSavedMixes([snapshot], ids);
+    expect(mix.artworkId).toBe('cover-campsite');
+    expect(mix.state).not.toHaveProperty('tent');
+    expect(mix.state.rain).toEqual({
+      enabled: true, volume: .4, tuning: { canopy: 1, outside: .7, fabric: .5, patter: .6 },
+    });
+    expect(migrateSession(snapshot, ids)?.state).toEqual(mix.state);
+    expect(migrateSavedMixes([mix], ids)[0]).toEqual(mix);
+  });
+
+  it('blends both original sounds in proportion to their levels', () => {
+    const rain = { enabled: true, volume: .3, tuning: { drops: .2 } };
+    const session = migrateSession({ state: { rain, tent } }, ids)!;
+    expect(session.state.rain.volume).toBeCloseTo(.5);
+    expect(session.state.rain.tuning?.canopy).toBeCloseTo(.64);
+    expect(session.state.rain.tuning).toMatchObject({ drops: .2, patter: .6 });
+  });
+});

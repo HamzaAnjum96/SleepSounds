@@ -1,3 +1,5 @@
+import { Filter } from './voiceFilters';
+
 // Rain at three distances. The diffuse spray fills the gaps between tiny
 // splashes. A nearer drop has a short splash, a damped surface response and
 // sometimes a much smaller secondary impact from the same direction.
@@ -56,22 +58,33 @@ class Spray {
   private mid: Band;
   private high: Band;
   private smooth = 0;
+  private readonly drift: number;
+  private readonly scatter: number;
+  private patch = 0;
   private cutoff: number;
   private prev = 0;
   private prev2 = 0;
   constructor(rate: number) {
-    this.cutoff = 1 - Math.exp(-2 * Math.PI * 3000 / rate);
+    this.drift = 1 - Math.exp(-1 / (.018 * rate));
+    // Keep the patch variation independent of sample rate for uniform noise.
+    this.scatter = Math.sqrt(3 * this.drift * (2 - this.drift));
+    this.cutoff = 1 - Math.exp(-2 * Math.PI * 3020 / rate);
     this.deep = new Band(rate, 137, 169);
-    this.low = new Band(rate, 340, 500);
-    this.mid = new Band(rate, 1030, 1590);
-    this.high = new Band(rate, 4480, 3800);
+    this.low = new Band(rate, 441, 505);
+    this.mid = new Band(rate, 990, 1410);
+    this.high = new Band(rate, 2840, 2280);
   }
-  tick(x: number, weight: number, air: number, depth: number) {
+  tick(x: number, local: number, weight: number, air: number, depth: number) {
+    // The many distant splashes gather in small, independently moving
+    // patches. Keep the low wash steady as their edges scatter.
+    this.patch += this.scatter * local - this.drift * this.patch;
+    const scatter = this.patch / (1 + .4 * Math.abs(this.patch));
     const drive = x - this.prev2;
     this.prev2 = this.prev;
     this.prev = x;
     const sum = depth * this.deep.tick(drive) + weight * this.low.tick(drive)
-      + this.mid.tick(drive) + air * this.high.tick(drive);
+      + (1 + .25 * scatter) * this.mid.tick(drive)
+      + (1 + .30 * scatter) * air * this.high.tick(drive);
     this.smooth += this.cutoff * (sum - this.smooth);
     return this.smooth;
   }
@@ -95,6 +108,8 @@ export class RainVoice {
   private random: () => number;
   private mid: Spray;
   private side: Spray;
+  private readonly rollL: Filter;
+  private readonly rollR: Filter;
   // The longest combination of scatter delay, resonant tail and early
   // reflection fits inside the ring. Nothing is allocated per impact.
   // Chunks can mix in a different order. Round only at the stereo output.
@@ -111,6 +126,10 @@ export class RainVoice {
   private readonly finePatch = new Patch();
   private readonly nearPatch = new Patch();
   private wash = 0;
+  private sideWash = 0;
+  private body = 0;
+  private air = 0;
+  private depth = 0;
   private noiseState: number;
 
   constructor(rate: number, random: () => number) {
@@ -120,6 +139,8 @@ export class RainVoice {
     this.runoffGap = .4 + random();
     this.mid = new Spray(rate);
     this.side = new Spray(rate);
+    this.rollL = new Filter(rate, 'low', 10300, .70);
+    this.rollR = new Filter(rate, 'low', 10300, .70);
     const size = 2 ** Math.ceil(Math.log2(.2 * rate));
     this.left = new Float64Array(size);
     this.right = new Float64Array(size);
@@ -174,6 +195,7 @@ export class RainVoice {
     const { left, right, mask } = this;
     const { a, b, lt, rt, echo, gainL, gainR, room, rise, fade, length, damp } = s;
     const speed = 1000 / this.rate;
+    const loss = .56 * damp / length;
     const end = Math.min(length, s.index + count);
     let { seed, x1, x2, y1, y2, envelope, filtered } = s;
     for (let i = s.index; i < end; i++) {
@@ -182,7 +204,9 @@ export class RainVoice {
       seed ^= seed << 5;
       const x = (seed / 2147483648) * envelope * Math.min(1, i * rise);
       const response = a * y1 - b * y2 + (x - x2);
-      filtered += damp * (response - filtered);
+      // The bright splash disperses first. Leave a darker tail as
+      // the surface absorbs the high frequencies.
+      filtered += (damp - loss * i) * (response - filtered);
       const y = filtered * Math.min(1, (length - i) * speed);
       left[(lt + i) & mask] += y * gainL;
       right[(rt + i) & mask] += y * gainR;
@@ -231,16 +255,16 @@ export class RainVoice {
     patch.land(random, follow);
     const pan = patch.position * width;
     const size = .6 * random() + .4 * heaviness;
-    // Spread the foreground across many softer contacts. An individual
-    // strike should not tower over its neighbours.
+    // Soften the strongest impacts at the source, before they overlap.
     const weight = random();
-    const strength = near ? .6 + .64 * weight ** 2 : .37 + 1.4 * weight ** 3;
+    const contrast = 1.55 - .81 * softness;
+    const strength = near ? .6 + .64 * contrast * weight ** 2 : .37 + 1.4 * contrast * weight ** 3;
     const impact = gain * strength * (.74 + size * .49);
     const room = .05 + space * .34;
     const cover = drops * (1 - metallic);
     // Some of the finest spray still reaches the listener past a roof.
     // Let a few bright contacts through the darker, sheltered wash.
-    const splash = (near ? 1850 + patch.colour * 3050 : 1800 + patch.colour ** 2 * 7600)
+    const splash = (near ? 1850 + patch.colour * 3050 : 1620 + patch.colour ** 2 * 6530)
       * (1.25 - .61 * size + .21 * metallic - .17 * cover);
     const hard = 1 - surface;
     const timber = cover * hard * heaviness;
@@ -248,10 +272,10 @@ export class RainVoice {
     // energy to the surface. Sometimes the splash follows the tap.
     const angle = near ? random() : 0;
     const spray = near ? (.12 + 1.09 * angle) * (1 - .56 * timber)
-      : .55 + .11 * patch.colour + .1 * metallic - .19 * timber;
+      : .55 + .07 * patch.colour + .1 * metallic - .19 * timber;
     this.strike(near ? random() ** 2 * 4.5 : 0, pan, impact * spray, splash,
-      splash * (.24 + .43 * random()), .12 + .18 * surface + .47 * softness ** 3,
-      1.08 + size * 1.3 + .57 * softness, room, near ? 9900 - 5100 * softness : 0);
+      splash * (.33 + .49 * random()), .16 + .22 * surface + .51 * softness ** 3,
+      1.08 + size * 1.42 + .62 * softness, room, near ? 9900 - 5100 * softness : 0);
     if (!near) return;
 
     const amp = impact * (1.26 - .5 * angle);
@@ -332,22 +356,21 @@ export class RainVoice {
     const width = .96 * Math.sqrt(1 - Math.exp(-2.3 * space));
     const sprayWidth = .98 * Math.sqrt(1 - Math.exp(-3.3 * space));
     const level = (.58 + .78 * intensity) * (1 - .25 * drops * metallic);
-    const fine = .0285 * level * (.84 + .24 * bed) * (1 - .25 * shelter);
+    const fine = .0295 * level * (.84 + .24 * bed) * (1 - .04 * shelter);
     // Softness increases overlap and lengthens the attack. Compensate
     // for density at the source. The background never follows the peaks.
     const presence = .84 * (1 - Math.exp(-28 * drops)) + .52 * drops;
     const near = .0472 * level * presence * (1 + .22 * drops * heaviness) * (1 + .24 * shelter)
       / (Math.sqrt(density) * (1 + .19 * intensity + .57 * drops + .16 * metallic + .96 * shelter ** 3));
-    const body = .32 + heaviness * .72 + .25 * shelter + .30 * drops * metallic;
+    const body = .198 + heaviness * .77 + .25 * shelter + .30 * drops * metallic;
     // A roof transmits more of the low wash than the fine hiss outside.
-    const depth = heaviness * .42 + shelter * 3.56 + drops * .25;
-    const air = (.80 + .18 * metallic - .57 * heaviness) * (1 - .96 * shelter);
-    const target = .0191 * (1 - .52 * shelter - .28 * drops * metallic ** 2) * bed * (.38 + intensity * 1.35);
+    const depth = heaviness * .29 + shelter * 3.92 + drops * .25;
+    const air = (.681 + .18 * metallic - .57 * heaviness) * (1 - .96 * shelter);
+    const target = .019 * (1 - .52 * shelter - .28 * drops * metallic ** 2) * bed * (.31 + intensity * 1.47);
     const slew = 1 - Math.exp(-1 / (.025 * rate));
     // The low end stays near the centre. Fine spray has more stereo width.
     const spread = .94 * Math.sqrt(1 - Math.exp(-4.85 * space));
-    const sideBody = body * .63;
-    const sideAir = air * 1.42;
+    const sideTarget = target * spread;
 
     // Count down in expected arrivals. A change of intensity affects
     // the next impact immediately without restarting either clock.
@@ -363,12 +386,19 @@ export class RainVoice {
       if ((this.runoffGap -= (this.beads ? 1 : runoffRate) / rate) <= 0) {
         this.runoff(p, near, width);
       }
+      // Ease the spectrum and stereo width along with the level. Existing
+      // drops keep ringing at their original position through a preset edit.
       this.wash += (target - this.wash) * slew;
-      const mid = this.wash * this.mid.tick(this.noise(), body, air, depth);
-      const side = this.wash * this.side.tick(this.noise(), sideBody, sideAir, depth * .48) * spread;
+      this.sideWash += (sideTarget - this.sideWash) * slew;
+      this.body += (body - this.body) * slew;
+      this.air += (air - this.air) * slew;
+      this.depth += (depth - this.depth) * slew;
+      const mid = this.wash * this.mid.tick(this.noise(), this.noise(), this.body, this.air, this.depth);
+      const side = this.sideWash * this.side.tick(this.noise(), this.noise(),
+        this.body * .63, this.air * 1.42, this.depth * .48);
       const pos = this.cursor;
-      left[i] = mid + side + this.left[pos];
-      right[i] = mid - side + this.right[pos];
+      left[i] = this.rollL.sample(mid + side + this.left[pos]);
+      right[i] = this.rollR.sample(mid - side + this.right[pos]);
       this.left[pos] = this.right[pos] = 0;
       this.cursor = (pos + 1) & mask;
     }

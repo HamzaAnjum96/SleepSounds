@@ -5,8 +5,8 @@ import { artworkFor } from '../lib/scenes';
 import { sliderFill } from '../lib/sliderFill';
 import {
   Activity, AudioLines, CarFront, Clock3, CloudLightning, createLucideIcon, Disc3, Fan,
-  GripVertical, Keyboard, Leaf, Orbit, Pause, Plane, Plus, ShowerHead, SlidersHorizontal, Sunrise,
-  Tent, TrainFront, Trees, Volume2, WashingMachine, Waves, Wind, type LucideIcon,
+  GripVertical, Keyboard, Leaf, Orbit, Pause, Pencil, Plane, Plus, ShowerHead, SlidersHorizontal, Sunrise,
+  Ship, TrainFront, Trees, Volume2, WashingMachine, Waves, Wind, type LucideIcon,
 } from 'lucide-react';
 import { formatPercent } from '../lib/format';
 import './Library.css';
@@ -26,9 +26,10 @@ export const SOUND_GLYPHS: Record<string, LucideIcon> = {
   leaves: Leaf,
   dryer: WashingMachine,
   vinyl: Disc3,
-  tent: Tent,
   drive: CarFront,
   typing: Keyboard,
+  boat: Ship,
+  pencil: Pencil,
   birdsong: Sunrise,
   night: createLucideIcon('Night', [
     ['path', { d: 'M13 2a7 7 0 0 0 9 9 8 8 0 1 1-9-9M18 3v4m-2-2h4', key: 'moon' }],

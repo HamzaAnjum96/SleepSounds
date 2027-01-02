@@ -1,6 +1,6 @@
 # Design
 
-## Starlight 0.27.0
+## Starlight 0.28.0
 
 **Make the guides easy to navigate.** Pair each topic with its painting.
 Offer a skip link, an outline of the page and a clear path back to the
@@ -54,8 +54,9 @@ focus in the dialog until it closes.
 **Sounds and mixes.** Keep each sound tile still. Dim the painting when the
 slider appears. Carry the icon colour through the active tile, editor and
 mixer layer. Reserve mint for shared controls. Order the tabs Scenes,
-Mixes, Sounds. Put recently hearted scenes first in Explore. Leave the
-banner scene out of the compact row. Mixes shows only named mixes.
+Saved, Sounds. Put Saved first below the player. Keep named mixes and
+hearted scenes together on one row. Leave saved scenes out of Explore
+and the banner scene out of the compact Explore row.
 Keep the sound library within reach when the list is short or empty.
 Move the player to the bottom before the play ring touches the header.
 Leave the in-app bar free of artwork so the title and timer have space.
@@ -339,9 +340,10 @@ two thirds so a caption can sit over the ink at the bottom. A play symbol
 becomes a pause symbol on the active scene. Its layer count changes to the
 playback state. On desktop the spotlight also lists the individual sounds.
 
-**Mixes** shows a cover, name, layer count and playback status on each
-row. Give play, edit and delete separate touch targets. Use a bookmark
-for mixes and a heart for favourites in Explore.
+**Saved** uses the same card size and artwork framing as Explore. Show
+the name and playback status on the painting. Use a pencil on mixes
+and a filled heart on liked scenes. Keep Delete inside Edit mix and
+provide Undo for a mistaken deletion.
 
 ## Components
 

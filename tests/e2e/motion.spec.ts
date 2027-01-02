@@ -43,10 +43,10 @@ test('reduced motion keeps a swipe functional without tracking the finger', asyn
 
 test('the active navigation marker follows the section in both directions', async ({ page }) => {
   const nav = page.locator('nav');
-  await expect(nav.getByRole('button')).toHaveText(['Scenes', 'Mixes', 'Sounds']);
+  await expect(nav.getByRole('button')).toHaveText(['Scenes', 'Saved', 'Sounds']);
   for (const rtl of [false, true]) {
     await page.evaluate(rtl => { document.documentElement.dir = rtl ? 'rtl' : 'ltr'; }, rtl);
-    await nav.getByRole('button', { name: rtl ? 'Sounds' : 'Mixes' }).click();
+    await nav.getByRole('button', { name: rtl ? 'Sounds' : 'Saved' }).click();
     await expect.poll(() => nav.evaluate(node => {
       const css = getComputedStyle(node, '::before');
       const x = parseFloat(css.left) + parseFloat(css.width) / 2 + new DOMMatrix(css.transform).m41;

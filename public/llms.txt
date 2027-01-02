@@ -4,9 +4,10 @@
 
 ## Player and listening guides
 
-- [Starlight player](https://starlight.rest/): Mix sounds, save mixes with a cover or start with Northern Lights. The web player requires JavaScript and Web Audio.
-- [Sleep sounds and scenes](https://starlight.rest/guide/): All 25 sounds, 16 scenes and their layers. Includes keyboard controls, personal mixes and offline listening.
-- [Rain sounds](https://starlight.rest/guide/rain/): Compare the eight rain presets and adjust close drops, background, softness and movement. Rainfall uses On a Roof. Window Seat uses Drizzle and a ticking clock.
+- [Starlight player](https://starlight.rest/): Mix sounds, save mixes with a cover or start with Northern Lights. The Saved row below the player holds personal mixes and favourite scenes. The web player requires JavaScript and Web Audio.
+- [Sleep sounds and scenes](https://starlight.rest/guide/): All 26 sounds, 16 scenes and their layers. Includes keyboard controls, personal mixes and offline listening.
+- [Rain sounds](https://starlight.rest/guide/rain/): Compare the nine rain presets and adjust close drops, background, softness and movement. Rainfall uses On a Roof. Window Seat uses Drizzle and a ticking clock.
+- [In a Tent](https://starlight.rest/guide/rain/#tent): Choose this Rain preset to balance outside rain, fabric rumble and roof patter.
 - [White, pink and brown noise](https://starlight.rest/guide/noise/): Compare brightness and bass, choose a starting preset and adjust it on headphones or a phone speaker.
 - [Ocean waves](https://starlight.rest/guide/ocean/): Change wave size, foam and undertow. Ocean Night includes coastal wind.
 - [Fireplace sounds](https://starlight.rest/guide/fire/): Control the soft rush of the fire, crackle rate and the level of individual pops.
@@ -15,7 +16,8 @@
 - [Rustling Leaves](https://starlight.rest/guide/leaves/): Balance the breeze with the flutter of nearby leaves and the crisp sound of dry edges.
 - [Tumble Dryer](https://starlight.rest/guide/dryer/): Adjust the drum speed, the soft fall of laundry and the fan.
 - [Vinyl Crackle](https://starlight.rest/guide/vinyl/): Shape the crackle, hiss and low rumble of a turntable without music.
-- [Tent Rain](https://starlight.rest/guide/tent/): Balance the rain outside with the rumble of wet fabric and the patter overhead.
+- [Wooden Boat](https://starlight.rest/guide/boat/): Hear water against the hull, timber creaks and mooring ropes.
+- [Pencil Writing](https://starlight.rest/guide/pencil/): Set the writing pace, paper grain and pencil pressure.
 - [Night Drive](https://starlight.rest/guide/drive/): Mix an engine hum, tyres on the road and air passing a closed window.
 - [Soft Typing](https://starlight.rest/guide/typing/): Set the typing pace and balance the key taps with the softer knock of the desk.
 - [Drift mode](https://starlight.rest/guide/drift/): Use a bedside clock, dim the scene or select a black background.
@@ -24,7 +26,8 @@
 
 ## Library
 
-- [Sounds](https://starlight.rest/guide/#sounds) include Rain, Ocean, Underwater, Stream, Shower, Waterfall, Tent Rain, Fan, Thunder, Wind, Fire, Windy Forest, Rustling Leaves, White Noise, Pink Noise, Brown Noise, Train, Airplane, Distant Traffic, Night Drive, Wind Chimes, Ticking Clock, Tumble Dryer, Vinyl Crackle and Soft Typing.
+- [Saved](https://starlight.rest/guide/#save) keeps personal mixes and liked scenes in one horizontal row. Choose the pencil on a mix to edit or delete it.
+- [Sounds](https://starlight.rest/guide/#sounds) include Rain, Ocean, Underwater, Stream, Shower, Waterfall, Wooden Boat, Fan, Thunder, Wind, Fire, Windy Forest, Rustling Leaves, White Noise, Pink Noise, Brown Noise, Train, Airplane, Distant Traffic, Night Drive, Wind Chimes, Ticking Clock, Tumble Dryer, Vinyl Crackle, Soft Typing and Pencil Writing.
 - [Scenes](https://starlight.rest/guide/#scenes) include Northern Lights, Starfall, Snowfall, Rainfall, Night Train, Desert Moon, Hidden Falls, Fireside, Ocean Night, Windy Forest, Distant Storm, Window Seat, Deep Rest, Fan & Rain, Underwater and Evening Porch. Links from the guide open paused.
 
 ## Installation and privacy

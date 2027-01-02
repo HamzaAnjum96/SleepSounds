@@ -11,7 +11,7 @@ import { TimerControls } from './components/MixControls';
 import { AudioLines, Bookmark, Maximize, Mountain, Timer } from 'lucide-react';
 import SoundCard from './components/SoundCard';
 import Toast from './components/Toast';
-import { MixCollection } from './components/ShelfCards';
+import { SavedCollection } from './components/ShelfCards';
 import { CATEGORIES, SOUND_LIBRARY, WORKLET_SOUND_IDS, releasableSounds, editorDefaults, type Category } from './data';
 import { features } from './config/features';
 import { platform } from './platform';
@@ -43,11 +43,11 @@ const LazyDriftMode = lazy(() => import('./components/DriftMode'));
 
 const tabs = [
   { label: 'Scenes', Icon: Mountain },
-  { label: 'Mixes', Icon: Bookmark },
+  { label: 'Saved', Icon: Bookmark },
   { label: 'Sounds', Icon: AudioLines },
 ] as const;
 type Section = typeof tabs[number]['label'];
-const sectionHeadings = { Scenes: 'feature-title', Mixes: 'mixes-title', Sounds: 'sounds-title' } as const;
+const sectionHeadings = { Scenes: 'feature-title', Saved: 'saved-title', Sounds: 'sounds-title' } as const;
 
 const favoritesKey = 'starlight-saved-scenes';
 const sceneArtKey = 'starlight-alternate-art';
@@ -123,7 +123,7 @@ export default function App() {
   const sceneArt = useMemo<SceneArt>(() => Object.fromEntries(
     ALTERNATE_ART.filter(art => alternateIds.includes(art.sceneId)).map(art => [art.sceneId, art])
   ), [alternateIds]);
-  const [visitMixes, setVisitMixes] = useState(false);
+  const [visitSaved, setVisitSaved] = useState(false);
   const [section, setSection] = useState<Section>('Scenes');
   const [scrolled, setScrolled] = useState(false);
   const [inScene, setInScene] = useState(true);
@@ -409,7 +409,7 @@ export default function App() {
       const selected = SCENES.find(scene => scene.id === (event as CustomEvent<string>).detail);
       if (!selected) return;
       handlePlayPresetRef.current(selected.preset, false);
-      setVisitMixes(false);
+      setVisitSaved(false);
       appScrollRef.current?.scrollTo({ top: 0 });
       requestAnimationFrame(() => miniPlayerRef.current?.querySelector<HTMLButtonElement>('.mp-play')?.focus());
     };
@@ -422,7 +422,7 @@ export default function App() {
     const trigger = document.activeElement;
     const fromKeyboard = trigger?.matches(':is(.feature-play, .scene-card, .mix-card-body):focus-visible');
     handlePlayPresetRef.current(preset);
-    setVisitMixes(false);
+    setVisitSaved(false);
     if (fromKeyboard) requestAnimationFrame(() => {
       if (document.activeElement === trigger || document.activeElement === document.body) {
         miniPlayerRef.current?.querySelector<HTMLButtonElement>('.mp-play')?.focus({ preventScroll: true });
@@ -796,7 +796,7 @@ export default function App() {
   }, []);
 
   function navigate(target: Section, focusHeading = true) {
-    flushSync(() => setVisitMixes(target === 'Mixes'));
+    flushSync(() => setVisitSaved(target === 'Saved'));
     setSection(target);
     const el = appScrollRef.current!;
     // Arrive before the next Tab. Pointer navigation can still glide.
@@ -833,13 +833,13 @@ export default function App() {
     const el = e.currentTarget;
     setScrolled(el.scrollTop > 24);
     if (navigating.current) return;
-    // Scrolling all the way back to the banner restores Explore, just
-    // like tapping Scenes. Mixes uses the same space as Explore.
-    if (visitMixes && el.scrollTop <= 1) setVisitMixes(false);
+    // Hide the empty state again on return to the player.
+    if (visitSaved && el.scrollTop <= 1) setVisitSaved(false);
     const edge = el.querySelector('header')!.getBoundingClientRect().bottom + 40;
     const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
     if (el.querySelector('#Sounds')!.getBoundingClientRect().top < edge || atEnd) setSection('Sounds');
-    else if ((el.querySelector('#Mixes')?.getBoundingClientRect().top ?? Infinity) < edge) setSection('Mixes');
+    else if ((el.querySelector('#scene-heading')?.getBoundingClientRect().top ?? Infinity) < edge) setSection('Scenes');
+    else if ((el.querySelector('#Saved')?.getBoundingClientRect().top ?? Infinity) < edge) setSection('Saved');
     else setSection('Scenes');
   }
 
@@ -996,8 +996,19 @@ export default function App() {
   const toggleFavorite = (id: string) => {
     const remove = favorites.includes(id);
     const next = remove ? favorites.filter(item => item !== id) : [...favorites, id];
+    const button = document.activeElement;
+    if (button?.matches('.card-heart:focus-visible')) {
+      // Moving a card between rows unmounts its button. Keep keyboard users
+      // in the same row, falling back to the other heading if it empties.
+      const item = button.closest('.scene-item');
+      const neighbor = item?.nextElementSibling ?? item?.previousElementSibling;
+      requestAnimationFrame(() => {
+        const fallback = document.getElementById('scene-heading') ?? document.getElementById('saved-title');
+        (neighbor?.querySelector<HTMLButtonElement>('.scene-card') ?? fallback)?.focus({ preventScroll: true });
+      });
+    }
     setFavorites(next);
-    const msg = remove ? 'Removed from favourites' : 'Added to favourites in Explore';
+    const msg = remove ? 'Removed from Saved' : 'Added to Saved';
     try {
       localStorage.setItem(favoritesKey, JSON.stringify(next));
       announce(msg);
@@ -1070,14 +1081,12 @@ export default function App() {
             onPlay={() => hasPlayer ? stableMasterToggle() : stablePlayPreset(preview.preset)}
             onMix={() => { prepareMix(); stableOpenSheet(); }}
             onFavorite={() => scene ? toggleFavorite(scene.id) : handleSaveIntent()} />
-          {!visitMixes && (
-            <SceneGallery sceneArt={sceneArt} favorites={favoriteScenes} onFavorite={toggleFavorite}
-              featuredId={scene?.id} currentId={activeMixId} playing={isPlaying} onPlay={stablePlayPreset} />
-          )}
-
-          <MixCollection visiting={visitMixes} presets={presets}
+          <SavedCollection visiting={visitSaved} presets={presets}
+            favorites={favoriteScenes} onFavorite={toggleFavorite} sceneArt={sceneArt}
             currentId={hasPlayer ? activeMixId : null} isPlaying={isPlaying} navigate={navigate}
             onPlay={stablePlayPreset} onEdit={handleEditMix} onDelete={stableDeletePreset} />
+          <SceneGallery sceneArt={sceneArt} favorites={favoriteScenes} onFavorite={toggleFavorite}
+            featuredId={scene?.id} currentId={activeMixId} playing={isPlaying} onPlay={stablePlayPreset} />
 
         <section className="section library" id="Sounds" aria-labelledby="sounds-title">
           <div className="section-head">

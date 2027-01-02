@@ -18,7 +18,7 @@ test('a named mix keeps its scene, playback and settings through an edit and rel
   await page.locator('.preset-save-btn').click();
   await page.locator('.sheet-close').click();
   await expect(page.locator('.sheet')).toBeHidden();
-  await page.getByRole('navigation').getByRole('button', { name: 'Mixes' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Saved' }).click();
 
   const readMix = () => page.evaluate(() => JSON.parse(localStorage.getItem('sleep-mixer-presets-v2')!)[0]);
   const before = await readMix();
@@ -67,13 +67,13 @@ test('a named mix keeps its scene, playback and settings through an edit and rel
   await expect(page.locator('[data-sound-id="rain"] input')).toHaveValue(String(before.state.rain.volume));
 });
 
-test('empty Mixes leads to the sound library without starting playback', async ({ page }) => {
+test('empty Saved leads to the sound library without starting playback', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('./');
   const nav = page.getByRole('navigation');
-  await expect(nav.getByRole('button', { name: 'Saved' })).toHaveCount(0);
-  await nav.getByRole('button', { name: 'Mixes' }).click();
-  const collection = page.locator('#Mixes');
+  await expect(nav.getByRole('button', { name: 'Mixes' })).toHaveCount(0);
+  await nav.getByRole('button', { name: 'Saved' }).click();
+  const collection = page.locator('#Saved');
   await expect(collection.locator('.empty-mixes')).toContainText(/sav(e|ing).*mix/i);
   await expect(collection.getByRole('button', { name: 'Explore scenes' })).toHaveCount(0);
   const mix = collection.getByRole('button', { name: 'Mix sounds' });
@@ -85,7 +85,7 @@ test('empty Mixes leads to the sound library without starting playback', async (
   await expect(page.locator('.mini-player')).toHaveCount(0);
 });
 
-test('Mixes shows only the named mix and keeps the library in reach with many favourites', async ({ page }) => {
+test('Saved keeps every mix and favourite in one row, ahead of Explore', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => localStorage.setItem('drift-cookie-ack', '1'));
   await page.goto('./');
@@ -93,30 +93,34 @@ test('Mixes shows only the named mix and keeps the library in reach with many fa
   for (const name of favourites) {
     await page.getByRole('button', { name: `Favourite ${name}` }).tap();
   }
-  await expect(page.locator('#scenes .card-heart[aria-pressed=true]')).toHaveCount(favourites.length);
+  await expect(page.locator('#Saved .card-heart[aria-pressed=true]')).toHaveCount(favourites.length);
   await page.locator('[data-sound-id="rain"] .sound-card-toggle').tap();
   await page.locator('.mp-save').tap();
   await expect(page.getByRole('button', { name: 'Rain (sound)', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.locator('.preset-input').fill('Quiet rain');
   await page.locator('.preset-save-btn').tap();
   await page.locator('.sheet-close').tap();
-  await page.getByRole('navigation').getByRole('button', { name: 'Mixes' }).tap();
-  await expect(page.locator('#Mixes .mix-name')).toHaveText(['Quiet rain']);
-  await expect(page.locator('#Mixes .mix-thumb img')).toHaveAttribute('src', /sound-rain-sm/);
-  await expect(page.locator('.scene-card')).toHaveCount(0);
+  await page.getByRole('navigation').getByRole('button', { name: 'Saved' }).tap();
+  await expect(page.locator('#Saved .mix-name')).toHaveText(['Quiet rain']);
+  await expect(page.locator('#Saved .mix-card-body img')).toHaveAttribute('src', /sound-rain-sm/);
+  const items = page.locator('#Saved [role=listitem]');
+  await expect(items).toHaveCount(favourites.length + 1);
+  await expect(items.locator('.scene-name')).toHaveText(['Quiet rain', ...favourites.reverse()]);
+  expect(await items.evaluateAll(cards => new Set(cards.map(card => card.getBoundingClientRect().top)).size)).toBe(1);
+  await expect(page.locator('#scenes .scene-name').filter({ hasText: /Rainfall|Snowfall/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Mixes', exact: true })).toHaveCount(0);
   const player = page.locator('.mini-player');
   await expect(player).toHaveCSS('position', 'fixed');
   await expect(player.locator('img')).toHaveCount(0);
   await expect(player.locator('.mp-title')).toHaveText('Quiet rain');
   const card = page.getByRole('button', { name: 'Pause mix Quiet rain' });
   await expect(card).toBeInViewport({ ratio: 1 });
-  await expect(page.locator('#sounds-title')).toBeInViewport({ ratio: 1 });
-  const filters = (await page.locator('.cat-filters').boundingBox())!;
-  expect(filters.y + filters.height).toBeLessThan((await player.boundingBox())!.y);
+  await expect(page.locator('#scene-heading')).toBeInViewport({ ratio: 1 });
+  expect((await page.locator('#scene-heading').boundingBox())!.y).toBeGreaterThan((await card.boundingBox())!.y);
   await card.tap();
   await expect(player.locator('.mp-play')).toHaveAccessibleName('Play');
   await expect(player).toHaveCSS('position', 'static');
-  await expect(page.locator('#scenes .scene-name').first()).toHaveText('Snowfall');
+  await expect(page.locator('#Saved .scene-name').nth(1)).toHaveText('Snowfall');
 });
 
 test('the player docks before its ring clips under a padded header', async ({ page }) => {
@@ -152,18 +156,18 @@ test('all paintings work offline when saving and editing a mix on a small phone'
   await page.locator('.mp-save').click();
   const picker = page.getByRole('group', { name: 'Cover artwork' });
   const featured = page.locator('.backdrop img[data-art]');
-  await expect(picker.getByRole('button')).toHaveCount(54);
+  await expect(picker.getByRole('button')).toHaveCount(56);
   const covers = picker.getByRole('group', { name: 'Mix covers' }).getByRole('button');
-  await expect(covers).toHaveCount(8);
+  await expect(covers).toHaveCount(9);
   const soundCovers = picker.getByRole('group', { name: 'Sound covers' }).getByRole('button');
-  await expect(soundCovers).toHaveCount(25);
+  await expect(soundCovers).toHaveCount(26);
   const images = picker.locator('img');
-  await expect(images).toHaveCount(54);
+  await expect(images).toHaveCount(56);
   const uniqueCovers = await images.evaluateAll(async elements => {
     await Promise.all(elements.map(img => img.decode()));
     return new Set(elements.map(img => img.currentSrc)).size;
   });
-  expect(uniqueCovers).toBe(54);
+  expect(uniqueCovers).toBe(56);
   const windmill = picker.getByRole('button', { name: 'Windmill' });
   const glasshouse = picker.getByRole('button', { name: 'Glasshouse' });
   await page.locator('.preset-input').fill('After midnight');
@@ -179,11 +183,11 @@ test('all paintings work offline when saving and editing a mix on a small phone'
   await expect(picker.getByRole('button', { name: 'Ocean Night (alternate)' })).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(soundCovers.last()).toBeFocused();
-  await expect(page.locator('.sheet-art')).toHaveAttribute('src', /sound-typing-phone/);
+  await expect(page.locator('.sheet-art')).toHaveAttribute('src', /sound-pencil-phone/);
   await page.keyboard.press('ArrowUp');
-  await expect(picker.getByRole('button', { name: 'Rustling Leaves (sound)' })).toBeFocused();
+  await expect(picker.getByRole('button', { name: 'Tumble Dryer (sound)' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(picker.getByRole('button', { name: 'Soft Typing (sound)' })).toBeFocused();
+  await expect(picker.getByRole('button', { name: 'Pencil Writing (sound)' })).toBeFocused();
   await expect(picker.locator('button[tabindex="0"]')).toHaveCount(1);
   await page.keyboard.press('Home');
   await expect(windmill).toBeFocused();
@@ -196,7 +200,7 @@ test('all paintings work offline when saving and editing a mix on a small phone'
   await page.locator('.sheet-close').click();
   await expect(featured).toHaveAttribute('data-art', 'cover-library');
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Mixes' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Saved' }).click();
   await page.getByRole('button', { name: 'Edit mix After midnight' }).click();
   await expect(picker.getByRole('button', { name: 'Lamplight' })).toHaveAttribute('aria-pressed', 'true');
   await picker.getByRole('button', { name: 'Stone Arches' }).click();

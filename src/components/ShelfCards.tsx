@@ -1,11 +1,10 @@
-import { memo, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { AudioLines, BookmarkPlus, Pause, Pencil, Play, Trash2 } from 'lucide-react';
 import type { Preset } from '../types';
-import { artworkFor, presetSoundIds, type Artwork } from '../lib/scenes';
+import { artworkFor, presetSoundIds, type Artwork, type Scene, type SceneArt } from '../lib/scenes';
+import { RowControls, SceneCard } from './Landscape';
 import CoverPicker from './CoverPicker';
 import './ShelfCards.css';
-
-const layerCount = (n: number) => `${n} layer${n === 1 ? '' : 's'}`;
 
 interface MixActions {
   onPlay: (preset: Preset) => void;
@@ -16,32 +15,47 @@ interface MixActions {
 
 interface CollectionProps extends MixActions {
   presets: Preset[];
+  favorites: Scene[];
+  sceneArt: SceneArt;
+  onFavorite: (id: string) => void;
   currentId: string | null;
   visiting: boolean;
   navigate: (destination: 'Sounds') => void;
 }
 
-export function MixCollection({ presets, currentId, visiting, navigate, ...actions }: CollectionProps) {
-  const empty = presets.length === 0;
-  if (!visiting && empty) return null;
+export function SavedCollection({ presets, favorites, sceneArt, onFavorite, currentId, visiting, navigate, ...actions }: CollectionProps) {
+  const count = presets.length + favorites.length;
+  const strip = useRef<HTMLDivElement>(null);
+  const newest = presets[presets.length - 1]?.id;
+  useLayoutEffect(() => {
+    if (newest) strip.current?.scrollTo({ left: 0, behavior: 'instant' });
+  }, [newest]);
+  if (!visiting && !count) return null;
 
   return (
-    <section id="Mixes" className="section collection" aria-labelledby="mixes-title">
+    <section id="Saved" className="section shelves collection" aria-labelledby="saved-title">
       <div className="section-head">
-        <h2 id="mixes-title" tabIndex={-1} className="section-title">Mixes</h2>
-        <button type="button" className="build-mix" onClick={() => navigate('Sounds')}>
-          <AudioLines size={18} aria-hidden="true" /> Mix sounds
-        </button>
+        <h2 id="saved-title" tabIndex={-1} className="section-title">Saved</h2>
+        <div className="browse-actions">
+          <button type="button" className="build-mix" onClick={() => navigate('Sounds')}>
+            <AudioLines size={18} aria-hidden="true" /> Mix sounds
+          </button>
+          {count > 0 && <RowControls strip={strip} count={count} label="saved items" />}
+        </div>
       </div>
-      {empty ? (
+      {count === 0 ? (
         <div className="empty-mixes">
           <BookmarkPlus size={24} aria-hidden="true" />
-          <p>Choose sounds below, then tap <strong>Save mix</strong> in the player.</p>
+          <p>Tap the heart on a scene or choose sounds and tap <strong>Save mix</strong>.</p>
         </div>
       ) : (
-        <div className="mix-list" role="list" aria-labelledby="mixes-title">
-          {presets.map(preset => (
+        <div className="scene-row" ref={strip} role="list" aria-labelledby="saved-title">
+          {[...presets].reverse().map(preset => (
             <MixCard key={preset.id} preset={preset} current={currentId === preset.id} {...actions} />
+          ))}
+          {favorites.map(scene => (
+            <SceneCard key={scene.id} scene={scene} artwork={sceneArt[scene.id]} saved onFavorite={onFavorite}
+              current={currentId === scene.id} playing={actions.isPlaying} onPlay={actions.onPlay} />
           ))}
         </div>
       )}
@@ -49,16 +63,13 @@ export function MixCollection({ presets, currentId, visiting, navigate, ...actio
   );
 }
 
-// Keep playback, edit and delete as siblings. Native dialog handles the focus
-// trap and returns focus to the edit button without interrupting playback.
 const MixCard = memo(function MixCard({ preset, current, isPlaying, onPlay, onEdit, onDelete }: MixActions & {
   preset: Preset;
   current: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const layers = presetSoundIds(preset);
-  const cover = artworkFor(preset.artworkId, layers[0]);
+  const cover = artworkFor(preset.artworkId, presetSoundIds(preset)[0]);
   const [draft, setDraft] = useState(preset.name);
   const name = draft.trim();
   const [artwork, setArtwork] = useState<Artwork | null>(null);
@@ -66,38 +77,29 @@ const MixCard = memo(function MixCard({ preset, current, isPlaying, onPlay, onEd
   const pause = current && isPlaying;
   const Transport = pause ? Pause : Play;
   return (
-    <div role="listitem" className={`mix-card${current ? ' current' : ''}`}>
+    <div role="listitem" className="scene-item mix-card">
       <button
         type="button"
-        className="mix-card-body"
+        className={`scene-card mix-card-body${current ? ' current' : ''}`}
         onClick={() => onPlay(preset)}
         aria-label={`${pause ? 'Pause' : 'Play'} mix ${preset.name}`}
       >
-        <span className="mix-thumb">
-          <img src={cover.thumbnail} alt="" className="scene-cover" draggable={false} />
-          <Transport size={15} fill="currentColor" aria-hidden="true" />
+        <img src={cover.thumbnail} alt="" className="scene-cover" draggable={false} />
+        {current && <span className="scene-status">{pause ? <AudioLines size={15} /> : <Pause size={14} />}{pause ? 'Playing' : 'Paused'}</span>}
+        <span className="scene-info">
+          <span className="scene-name mix-name" dir="auto" title={preset.name}>{preset.name}</span>
         </span>
-        <span className="mix-name" dir="auto" title={preset.name}>{preset.name}</span>
-        <span className="mix-count">
-          {current && (pause ? 'Playing · ' : 'Paused · ')}
-          {layerCount(layers.length)}
-        </span>
+        <span className="scene-action"><Transport size={15} fill="currentColor" aria-hidden="true" /></span>
       </button>
-      <div className="mix-tools">
-        <button type="button" aria-label={`Edit mix ${preset.name}`} aria-haspopup="dialog"
-          title="Edit mix" onClick={() => {
-            setDraft(preset.name);
-            setArtwork(cover);
-            dialog.current?.showModal();
-            input.current?.select();
-          }}>
-          <Pencil size={17} aria-hidden="true" />
-        </button>
-        <button type="button" className="mix-del" onClick={() => onDelete(preset.id)}
-          aria-label={`Delete mix ${preset.name}`} title="Delete mix">
-          <Trash2 size={17} aria-hidden="true" />
-        </button>
-      </div>
+      <button type="button" className="card-heart mix-edit-button" aria-label={`Edit mix ${preset.name}`} aria-haspopup="dialog"
+        title="Edit mix" onClick={() => {
+          setDraft(preset.name);
+          setArtwork(cover);
+          dialog.current?.showModal();
+          input.current?.select();
+        }}>
+        <Pencil size={17} aria-hidden="true" />
+      </button>
       <dialog ref={dialog} className="mix-edit" aria-label="Edit mix"
         onClose={() => setArtwork(null)}
         onPointerDown={e => { if (e.target === dialog.current) dialog.current?.close(); }}>
@@ -107,7 +109,20 @@ const MixCard = memo(function MixCard({ preset, current, isPlaying, onPlay, onEd
           dialog.current?.close();
           onEdit(preset.id, name, artwork.id);
         }}>
-          <h3>{artwork && <img src={artwork.cover} alt="" />}Edit mix</h3>
+          <div className="edit-header">
+            <h3>{artwork && <img src={artwork.cover} alt="" />}Edit mix</h3>
+            <button type="button" className="mix-del" aria-label={`Delete mix ${preset.name}`}
+              onClick={() => {
+                dialog.current?.close();
+                onDelete(preset.id);
+                requestAnimationFrame(() => {
+                  const heading = document.getElementById('saved-title') ?? document.getElementById('scene-heading');
+                  heading?.focus({ preventScroll: true });
+                });
+              }}>
+              <Trash2 size={16} aria-hidden="true" /> Delete
+            </button>
+          </div>
           <label>
             Mix name
             <input ref={input} value={draft} type="text" dir="auto" maxLength={40}

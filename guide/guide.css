@@ -141,7 +141,8 @@ footer::before { content: ''; width: 100%; height: 1px; background: var(--line);
 .leaves { --painting: url('../src/art/sound-leaves.webp'); }
 .dryer { --painting: url('../src/art/sound-dryer.webp'); }
 .vinyl { --painting: url('../src/art/sound-vinyl.webp'); }
-.tent { --painting: url('../src/art/sound-tent.webp'); }
+.boat { --painting: url('../src/art/sound-boat.webp'); }
+.pencil { --painting: url('../src/art/sound-pencil.webp'); }
 .drive { --painting: url('../src/art/sound-drive.webp'); }
 .typing { --painting: url('../src/art/sound-typing.webp'); }
 .example { display: grid; align-items: center; gap: 1.4rem; margin: 1.75rem 0; padding: 1.5rem; border-block: 1px solid var(--line); }

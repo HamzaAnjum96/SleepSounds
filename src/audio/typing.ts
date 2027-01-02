@@ -1,4 +1,4 @@
-import { Filter, NoiseBand } from './voiceFilters';
+import { NoiseBand } from './voiceFilters';
 
 // Difference of two decays. A new strike adds equal amounts to both,
 // starting at zero and leaving earlier strikes free to ring out.
@@ -31,108 +31,148 @@ function cushion(x: number) {
   return excess <= 0 ? x : Math.sign(x) * (.155 + excess / (1 + 4 * excess));
 }
 
+// A plastic keycap rings at a slightly different pitch on every stroke.
+// The damped sine begins at zero. Two slots let the downstroke ring out
+// while the key rises back to its stop.
+class Keycap {
+  private a = 0;
+  private b = 0;
+  private x = 0;
+  private y = 0;
+  private remaining = 0;
+  pan = 0;
+
+  strike(rate: number, frequency: number, decay: number, gain: number, pan: number) {
+    const angle = 2 * Math.PI * frequency / rate;
+    const r = Math.exp(-1 / (rate * decay));
+    this.a = 2 * r * Math.cos(angle);
+    this.b = r * r;
+    this.x = 0;
+    this.y = r * Math.sin(angle) * gain;
+    this.pan = pan;
+    this.remaining = Math.ceil(rate * decay * 7);
+  }
+
+  sample() {
+    if (this.remaining <= 0) return 0;
+    this.remaining--;
+    const next = this.a * this.y - this.b * this.x;
+    this.x = this.y;
+    this.y = next;
+    return this.x;
+  }
+}
+
 export class TypingVoice {
-  private readonly distance: Filter;
-  private readonly returnSound: Impact;
-  private readonly rattle: NoiseBand;
+  private readonly down = new Keycap();
+  private readonly up = new Keycap();
   private readonly desk: Impact;
   private readonly cap: Impact;
   private readonly tip: Impact;
   private readonly edge: Impact;
   private readonly floor: NoiseBand;
   private readonly room: NoiseBand;
-  private readonly board: NoiseBand;
   private readonly frame: NoiseBand;
   private readonly shell: NoiseBand;
   private readonly plastic: NoiseBand;
-  private readonly hollow: NoiseBand;
+  private readonly stop: NoiseBand;
   private readonly spring: NoiseBand;
-  private readonly switchTop: NoiseBand;
-  private readonly switchBase: NoiseBand;
   private readonly brush: NoiseBand;
+  private readonly reflections: Float32Array;
+  private readonly early: number;
+  private head = 0;
+  private smooth = 0;
+  private readonly damp: number;
   private gap = 0;
   private release = 0;
   private lift = 0;
   private run = 0;
   private stride = 1;
   private pan = 0;
+  private pitch = 1;
 
   constructor(private readonly rate: number, private readonly random: () => number) {
-    this.distance = new Filter(rate, 'low', 6080, .72);
-    this.returnSound = new Impact(rate, .00032, .009);
-    this.rattle = new NoiseBand(rate, 2390, 34);
-    this.desk = new Impact(rate, .005, .034);
-    this.cap = new Impact(rate, .0018, .014);
-    this.tip = new Impact(rate, .00028, .0053);
-    this.edge = new Impact(rate, .00028, .0053);
-    this.floor = new NoiseBand(rate, 48, 3);
-    this.room = new NoiseBand(rate, 96, 1.7);
-    this.board = new NoiseBand(rate, 143, 6);
-    this.frame = new NoiseBand(rate, 213, 10);
-    this.shell = new NoiseBand(rate, 356, 6);
-    this.plastic = new NoiseBand(rate, 563, 10);
-    this.hollow = new NoiseBand(rate, 777, 12);
-    this.spring = new NoiseBand(rate, 1220, 2.5);
-    this.switchTop = new NoiseBand(rate, 2230, 10);
-    this.switchBase = new NoiseBand(rate, 2800, 9);
-    this.brush = new NoiseBand(rate, 6320, 3);
+    this.reflections = new Float32Array(Math.ceil(.0179 * rate));
+    this.early = Math.ceil(.0083 * rate);
+    this.damp = 1 - Math.exp(-2 * Math.PI * 4100 / rate);
+    this.desk = new Impact(rate, .002, .021);
+    this.cap = new Impact(rate, .0009, .007);
+    this.tip = new Impact(rate, .00035, .0041);
+    this.edge = new Impact(rate, .00035, .0041);
+    this.floor = new NoiseBand(rate, 138, 1.6);
+    this.room = new NoiseBand(rate, 540, .55);
+    this.frame = new NoiseBand(rate, 198, 5);
+    this.shell = new NoiseBand(rate, 461, 11);
+    this.plastic = new NoiseBand(rate, 1040, 1.7);
+    this.stop = new NoiseBand(rate, 2590, 3.3);
+    this.spring = new NoiseBand(rate, 6110, 1.63);
+    this.brush = new NoiseBand(rate, 8950, 1.66);
   }
 
   private contact(force: number, taps: number, thud: number, up: boolean) {
-    const { random } = this;
-    const tap = (.52 + 1.14 * taps) * force;
-    const tick = tap * ((up ? .92 : .22) + .9 * random());
-    // A lifting key excites a narrower, longer ring at the top of
-    // the switch. The downstroke transfers more force to the desk.
-    if (up) this.returnSound.strike(tick);
+    const { random, pitch, rate, pan } = this;
+    const tap = (.54 + 1.1 * taps) * force;
+    // A brighter strike excites less of the hollow cap. The release
+    // mostly excites the switch and barely disturbs the desk.
+    const edge = random();
+    const tick = tap * (up ? .8 + .32 * edge : .28 + .91 * edge);
     this.tip.strike(tick);
-    this.edge.strike(tick * this.pan);
-    this.cap.strike(tap * ((up ? .47 : .48) + .86 * random()));
-    this.desk.strike((.35 + 1.3 * thud) * force * (up ? .07 : .13 + 1.43 * random() ** 1.5));
+    this.edge.strike(tick * pan);
+    this.cap.strike(tap * (.73 + .7 * random() - .51 * edge));
+    this.desk.strike((.24 + 1.4 * thud) * force * (up ? .08 : .5 + .86 * random()));
+    const key = up ? this.up : this.down;
+    key.strike(rate, (up ? 1140 : 725) * pitch, .0028 + .0032 * random(), tap * (up ? -.11 : .059), pan);
   }
 
   private press(speed: number, taps: number, thud: number) {
     const { random, rate } = this;
-    // Pick a pace per word. A heavier, more central space bar ends
-    // each run, usually with a short hesitation, occasionally a rest.
+    // Keep a pace for a short phrase before a more central space bar
+    // and a hesitation. Each key gets a pitch and position for both
+    // directions of travel.
     if (this.run === 0) {
-      this.run = 3 + Math.floor(8 * random());
-      this.stride = .78 + .39 * random();
+      this.run = 7 + Math.floor(10 * random());
+      this.stride = .75 + .45 * random();
     }
     const space = --this.run === 0;
-    const pace = .14 + speed * .225;
-    const span = (.021 + .031 * random()) * this.stride / pace;
-    const pause = space ? .032 + .38 * random() ** 4 : 0;
+    const span = (.071 + .109 * random()) * this.stride / (.56 + speed * 1.03);
+    const pause = space ? .084 + .37 * random() ** 2 : 0;
     this.gap = rate * (span + pause);
-    this.release = rate * Math.min(span * .86, .055 + .043 * random());
-    this.pan = (random() - .5) * (space ? .42 : 1.42);
-    const force = (.62 + .66 * random()) * (space ? 1.16 : 1);
-    this.lift = force * (.38 + .57 * random());
-    this.contact(force, taps, space ? thud * 1.8 : thud, false);
+    this.release = rate * Math.min(span * .82, .033 + .047 * random());
+    this.pan = (random() - .5) * (space ? .55 : 1.23);
+    this.pitch = (space ? .65 : .73) + .58 * random();
+    const force = (.31 + 1.13 * random() ** 1.36) * (space ? 1.16 : 1);
+    this.lift = force * (.075 + .117 * random());
+    this.contact(force, taps, thud, false);
   }
 
   render(left: Float32Array, right: Float32Array, speed: number, taps: number, thud: number) {
     const random = this.random;
     for (let i = 0; i < left.length; i++) {
-      // Edits affect future contacts only. Existing tails keep their
-      // amplitudes and positions until they die away.
+      // Edits affect future contacts. Keys already ringing keep their
+      // original levels, positions and pitches.
       if (--this.gap <= 0) this.press(speed, taps, thud);
       if (this.release > 0 && --this.release <= 0) this.contact(this.lift, taps, thud, true);
-
-      const shell = this.shell.sample(2 * random() - 1);
+      const down = this.down.sample(), up = this.up.sample();
       const desk = this.desk.sample();
-      const thump = .4 * this.board.sample(2 * random() - 1) + .77 * this.frame.sample(2 * random() - 1);
-      const cap = .53 * this.plastic.sample(2 * random() - 1) + .67 * this.hollow.sample(2 * random() - 1)
-        + .37 * this.spring.sample(2 * random() - 1);
-      const switchNoise = 2 * random() - 1;
-      const tip = this.distance.sample(.61 * this.switchTop.sample(switchNoise)
-        + .6 * this.switchBase.sample(2 * random() - 1) + .53 * this.brush.sample(2 * random() - 1));
-      const returning = this.returnSound.sample() * this.rattle.sample(switchNoise);
-      const mid = .0205 * this.floor.sample(2 * random() - 1) + .105 * desk * (thump + .37 * shell)
-        + .134 * this.cap.sample() * cap + .22 * this.tip.sample() * tip + .093 * returning;
-      const side = .024 * desk * shell + .0084 * this.room.sample(2 * random() - 1) + .232 * this.edge.sample() * tip;
-      left[i] = cushion(mid + side);
-      right[i] = cushion(mid - side);
+      const frame = this.frame.sample(2 * random() - 1);
+      const shell = this.shell.sample(2 * random() - 1);
+      const cap = this.cap.sample() * this.plastic.sample(2 * random() - 1);
+      const tip = .112 * this.stop.sample(2 * random() - 1)
+        + .185 * this.spring.sample(2 * random() - 1) + .215 * this.brush.sample(2 * random() - 1);
+      const mid = .0056 * this.floor.sample(2 * random() - 1) + desk * (.026 * frame + .03 * shell)
+        + down + up + .094 * cap + this.tip.sample() * tip;
+      const side = .0031 * this.room.sample(2 * random() - 1) + .012 * desk * (.7 * shell - frame)
+        + down * this.down.pan + up * this.up.pan + this.edge.sample() * tip;
+      // Two soft reflections give the switch a short, diffuse tail.
+      const early = this.reflections[(this.head + this.early) % this.reflections.length];
+      const late = this.reflections[this.head];
+      this.smooth += this.damp * (mid - this.smooth);
+      this.reflections[this.head] = this.smooth + .27 * late;
+      if (++this.head === this.reflections.length) this.head = 0;
+      const centre = mid + .23 * early - .18 * late;
+      const spread = side + .17 * late + .12 * early;
+      left[i] = cushion(1.53 * (centre + spread));
+      right[i] = cushion(1.53 * (centre - spread));
     }
   }
 }

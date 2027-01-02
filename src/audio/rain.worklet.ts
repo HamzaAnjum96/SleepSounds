@@ -1,17 +1,17 @@
-import { RainVoice, rainDefaults } from './rain';
+import { RainLayer, rainLayerDefaults } from './rainLayer';
 
 declare const sampleRate: number;
 declare class AudioWorkletProcessor {}
 declare function registerProcessor(name: string, processor: typeof AudioWorkletProcessor): void;
 
-const keys = Object.keys(rainDefaults);
+const keys = Object.keys(rainLayerDefaults);
 class RainProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors() {
-    return Object.entries({ ...rainDefaults, running: 0 }).map(([name, defaultValue]) =>
+    return Object.entries({ ...rainLayerDefaults, running: 0 }).map(([name, defaultValue]) =>
       ({ name, defaultValue, minValue: 0, maxValue: 1, automationRate: 'k-rate' }));
   }
 
-  private readonly voice = new RainVoice(sampleRate, Math.random);
+  private readonly voice = new RainLayer(sampleRate, Math.random);
   private readonly settings: Record<string, number> = {};
   private readonly fade = 1 / (.025 * sampleRate);
   private level = 0;

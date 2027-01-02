@@ -60,15 +60,15 @@ function measure(settings: readonly number[]) {
 it('clusters taps around the recorded pace with occasional longer pauses', () => {
   const { hits, fraction, level } = measure(defaults);
   const gaps = hits.slice(1).map((t, i) => t - hits[i]);
-  // Eight seconds of the Omnikey recording have 82 contacts, 34% high-pass power.
-  expect(hits.length).toBeGreaterThan(70);
-  expect(hits.length).toBeLessThan(100);
+  // Eight seconds of the laptop recording have 61 contacts and 67% high-pass power.
+  expect(hits.length).toBeGreaterThan(50);
+  expect(hits.length).toBeLessThan(90);
   expect(Math.min(...gaps)).toBeLessThan(50);
   expect(Math.max(...gaps)).toBeGreaterThan(300);
-  expect(fraction).toBeGreaterThan(.28);
-  expect(fraction).toBeLessThan(.4);
-  expect(level).toBeGreaterThan(-28);
-  expect(level).toBeLessThan(-24);
+  expect(fraction).toBeGreaterThan(.55);
+  expect(fraction).toBeLessThan(.72);
+  expect(level).toBeGreaterThan(-31);
+  expect(level).toBeLessThan(-26);
 });
 
 it('adjusts pace, key taps and low desk resonance independently', () => {

@@ -84,6 +84,16 @@ test('one live rain generator follows roof and window scenes and fine-tuning off
   await page.getByRole('slider', { name: 'softness', exact: true }).press('End');
   await page.getByRole('slider', { name: 'close drops', exact: true }).press('Home');
   await expect.poll(live).toEqual({ ...preset('Downpour'), intensity: 1, softness: 1, drops: 0 });
+  await expect(page.locator('[data-sound-id="tent"]')).toHaveCount(0);
+  const editor = page.locator('#sound-editor-rain');
+  await editor.getByRole('button', { name: 'In a Tent' }).click();
+  await expect.poll(live).toEqual(preset('In a Tent'));
+  await expect(editor.getByRole('slider')).toHaveCount(3);
+  await editor.getByRole('slider', { name: 'fabric rumble' }).press('ArrowRight');
+  await expect.poll(live).toEqual({ ...preset('In a Tent'), fabric: .49 });
+  await editor.getByRole('button', { name: 'Steady', exact: true }).click();
+  await expect.poll(live).toEqual(preset('Steady'));
+  await expect(editor.getByRole('slider')).toHaveCount(9);
   expect(await page.evaluate(() => (window as Traced).rainStops)).toBe(0);
   expect(await page.evaluate(() => (window as Traced).rainRenders)).toBe(0);
 });

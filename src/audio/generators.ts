@@ -7,7 +7,7 @@ import {
   whiteNoise, brownNoise, pinkNoise, random, seedRandom, hashSeed,
 } from './dsp';
 
-import { rainDefaults, RainVoice } from './rain';
+import { RainLayer, rainLayerDefaults } from './rainLayer';
 import { renderFire } from './fire';
 import { ambient, type AmbientId } from './ambient';
 import { NoiseVoice, controls, defaults, type Colour } from './noise';
@@ -167,8 +167,8 @@ function genFan(params?: Record<string, number>): string {
 }
 
 function genRain(params: Record<string, number> = {}): string {
-  const voice = new RainVoice(SR, random);
-  const settings = { ...rainDefaults, ...params };
+  const voice = new RainLayer(SR, random);
+  const settings = { ...rainLayerDefaults, ...params };
   const left = new Float32Array(N), right = new Float32Array(N);
   for (let i = 0; i < N; i += 128) {
     voice.render(left.subarray(i, i + 128), right.subarray(i, i + 128), settings);
@@ -500,9 +500,10 @@ const generatorMap: Record<string, (params?: Record<string, number>) => string> 
   leaves: params => genAmbient('leaves', params),
   dryer: params => genAmbient('dryer', params),
   vinyl: params => genAmbient('vinyl', params),
-  tent: params => genAmbient('tent', params),
   drive: params => genAmbient('drive', params),
   typing: params => genAmbient('typing', params),
+  boat: params => genAmbient('boat', params),
+  pencil: params => genAmbient('pencil', params),
   airplane: genAirplane,
   birdsong: genBirdsong,
   heartbeat: genHeartbeat,

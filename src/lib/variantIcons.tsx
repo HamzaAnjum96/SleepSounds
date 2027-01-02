@@ -740,6 +740,7 @@ const MARKS: Record<string, () => ReactNode> = {
   drop2: () => <Drops count={2} />,
   drop3: () => <Drops count={3} />,
   roof: () => <Roof />,
+  tent: () => <Svg><path d="M1 13 9 2M15 13 7 2M2 12.5h12M5.5 12.5 8 8l2.5 4.5" /></Svg>,
   window: () => <Window />,
   tin: () => <Tin />,
   puddles: () => <Puddles />,

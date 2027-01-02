@@ -39,6 +39,8 @@ const frames = {
   'sound-tent': [50, 46, 92],
   'sound-drive': [49, 47, 94],
   'sound-typing': [45, 50, 100],
+  'sound-boat': [44, 48, 96],
+  'sound-pencil': [38, 50, 100],
   'alt-northern-lights': [66, 47, 94],
   'alt-ocean-night': [62, 36, 72],
   'alt-rainfall': [69, 42, 84],
