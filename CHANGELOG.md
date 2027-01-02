@@ -12,6 +12,52 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.29.0
+
+- Rebuilt seven sounds: Fan, Thunder, Windy Forest, Train, Airplane, Wind
+  Chimes and Ticking Clock. All seven play live, so nothing comes round
+  again during the night. Five of them used to repeat every 32 seconds.
+  Saved mixes keep their settings, and every slider does the same job.
+- **Thunder** now builds and fades at the pace of a recorded storm. A roll
+  peaks about 5 seconds in, where the old ones peaked within 2 and sank
+  into a rumble too low for a phone to play. The first roll comes 5–10
+  seconds after you press play, where it used to take 9–21. Turning up
+  Activity in a long rest brings the next roll within about 20 seconds.
+  The strongest surges are eased back before you hear them, and tests hold
+  both the default and the heaviest storm to that limit.
+- **Windy Forest** puts five trees around you and lets each gust cross from
+  one to the next. A single speaker now keeps 85% of its power, up from 50%.
+- **Train** has the roar of a real carriage, with wheels that land as dull
+  knocks. Most of the old sound sat below 125 Hz, where a phone can't play
+  it. A phone speaker now loses 5.5 dB, down from 9.6 dB.
+- **Airplane** is a muffled roar with far less hiss. Only 4% of the power in
+  Cruise now sits above 1 kHz, down from 28%. A real 737 had 1%. Like the
+  real thing, it is quieter on a phone's own speaker. The two engines still
+  drift slowly in and out of step.
+- **Fan** blades now shape the air they push, so the rush flutters gently
+  and the drone keeps pace with the blades. The top of the rush is softer,
+  in line with four fans recorded at home. The four presets sound like four
+  machines.
+- **Wind Chimes** hang five tubes around one swinging clapper. Each strike
+  starts bright, then settles to a low note that shimmers as it fades, the
+  way recorded tubes do. Notes gather when the breeze picks up and leave
+  real silence when it drops.
+- **Ticking Clock** rings the metal of a longcase clock behind each tick,
+  with a softer tock. Beats vary slightly in strength, a little less than
+  the real clock's.
+- The research notes for [Thunder](docs/research/starlight-029-thunder.md),
+  [Windy Forest](docs/research/starlight-029-forest.md),
+  [Train](docs/research/starlight-029-train.md),
+  [Airplane](docs/research/starlight-029-airplane.md),
+  [Fan](docs/research/starlight-029-fan.md),
+  [Wind Chimes](docs/research/starlight-029-chimes.md) and
+  [Ticking Clock](docs/research/starlight-029-clock.md) compare each one with
+  the old version and real recordings. Each sound has its own set of tests,
+  and the browser tests now cover live playback as well as the loops that
+  older browsers use.
+- Recordings and before-and-after clips no longer live in the repository.
+  The research notes keep the figures and link to each source.
+
 ### 0.28.1
 
 - Starting a drag while a sound editor opens now stops the reveal scroll
