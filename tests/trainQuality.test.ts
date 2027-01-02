@@ -108,3 +108,16 @@ it('deepens with Rumble, opens up with Speed, and lifts the joints with Rail cla
   expect(contrast(.35)).toBeGreaterThan(1.25 * contrast(0));
   expect(contrast(1)).toBeGreaterThan(2 * contrast(0));
 });
+
+// In 0.29 one joint could lift the whole carriage by 6 dB in a fifth of a second.
+it.each([
+  ['Sleeper Car', [.5, .5, .35], 4.3],
+  ['Old Local', [.25, .6, .72], 5.2],
+  ['Express', [.85, .55, .45], 4.6],
+] as const)('swells into each joint and never lurches: %s', (_, sliders, most) => {
+  const signal = render(60, [...sliders]);
+  const levels = powers(signal, .2).slice(1).map(x => 10 * Math.log10(x));
+  expect(Math.max(...levels.slice(1).map((x, i) => x - levels[i]))).toBeLessThan(most);
+  // Each blow used to push the sound a little to one side and leave it there.
+  expect(Math.abs(mean(Array.from(signal)))).toBeLessThan(.0005);
+});
