@@ -58,6 +58,20 @@ export class ClockVoice {
     // A clock is never perfectly in beat. Lean a little towards one side.
     this.span = 1 + (side ? -.022 : .022) * contrast + .003 * (random() - .5);
 
+    // Larger movements have more play between the parts. Between the main
+    // contacts, the tooth slides along the pallet in tiny catches. The main
+    // ones barely vary: a clock repeats itself far more exactly than a hand.
+    const play = 2 ** (.7 * (.5 - pace));
+    const swing = .97 + .06 * random();
+    const contacts: Contact[] = [];
+    const add = (ms: number, force: number, crutch: boolean) =>
+      contacts.push({ at: Math.round(ms * play * .001 * rate), force: force * swing, crutch });
+    for (const [ms, force] of PALLET[side]) add(ms + .05 * random(), force * (.96 + .08 * random()), false);
+    for (const [ms, force] of CRUTCH[side]) add(ms + .2 * random(), force * (.9 + .2 * random()), true);
+    for (let i = 0; i < SLIDES; i++) add(.8 + 17 * random(), .05 + .13 * random(), false);
+    contacts.sort((p, q) => p.at - q.at);
+    const drop = contacts.filter(contact => !contact.crutch);
+
     // A harder contact is shorter, so it reaches further up the range.
     const soft = SOFT * 2 ** (1.5 - 3 * brightness);
     this.soften = 1 - Math.exp(-1 / (soft * rate));
@@ -76,26 +90,31 @@ export class ClockVoice {
       const level = 10 ** (db / 20) / ring * (1 + (2 * Math.PI * hz * SOFT) ** 2) * (m * 5 % 8 < 4 ? 1 : -1);
       const heard = level / (1 + (2 * Math.PI * hz * pitch * soft) ** 2);
       power += heard * heard * ring;
-      this.pallet[m] = level * (.82 + .36 * random());
-      this.crutch[m] = level * (.5 + 1.2 * random()) * (hz < 2000 ? 1.5 : .6);
+      // Contacts a fraction of a cycle apart reinforce or cancel each other,
+      // and the measured peaks already include that. Follow this mode through
+      // the beat to find its energy, and undo the difference. Every beat is
+      // then as strong as the last, whatever its fine grain.
+      let re = 0, im = 0, energy = 0, alone = 0;
+      for (let i = 0; i < drop.length; i++) {
+        re += drop[i].force;
+        alone += drop[i].force ** 2;
+        const gap = i + 1 < drop.length ? drop[i + 1].at - drop[i].at : Infinity;
+        const kept = Math.exp(-gap / (ring * rate));
+        energy += (re * re + im * im) * (1 - kept * kept);
+        if (!kept) break;
+        const cos = kept * Math.cos(angle * gap), sin = kept * Math.sin(angle * gap);
+        [re, im] = [re * cos - im * sin, re * sin + im * cos];
+      }
+      this.pallet[m] = level * (.94 + .12 * random()) * Math.min(2, Math.sqrt(alone / energy));
+      this.crutch[m] = level * (.9 + .4 * random()) * (hz < 2000 ? 1.5 : .6);
     });
-    const gain = (side ? 1 - .3 * contrast : 1) / Math.sqrt(power);
+    const gain = (side ? 1 - .4 * contrast : 1) / Math.sqrt(power);
     for (let m = 0; m < MODES.length; m++) {
       this.pallet[m] *= gain;
       this.crutch[m] *= gain;
     }
 
-    // Larger movements have more play between the parts. Between the main
-    // contacts, the tooth slides along the pallet in tiny catches.
-    const play = 2 ** (.7 * (.5 - pace));
-    const swing = .9 + .2 * random();
-    const contacts: Contact[] = [];
-    const add = (ms: number, force: number, crutch: boolean) =>
-      contacts.push({ at: ms * play * .001 * rate, force: force * swing, crutch });
-    for (const [ms, force] of PALLET[side]) add(ms + .5 * random(), force * (.88 + .24 * random()), false);
-    for (const [ms, force] of CRUTCH[side]) add(ms + 1.4 * random(), force * (.7 + .6 * random()), true);
-    for (let i = 0; i < SLIDES; i++) add(.8 + 17 * random(), .05 + .13 * random(), false);
-    this.contacts = contacts.sort((p, q) => p.at - q.at);
+    this.contacts = contacts;
     this.elapsed = 0;
     this.ringing = .45 * rate;
   }

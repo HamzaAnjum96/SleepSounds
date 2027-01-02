@@ -86,3 +86,12 @@ it('deepens with Rumble, and darkens with Distance', () => {
   expect(storm(1, .5).brightness).toBeLessThan(.8 * storm(0, .5).brightness);
   expect(storm(.6, 1).brightness).toBeLessThan(.6 * storm(.6, 0).brightness);
 });
+
+it.each([
+  ['the default', [.18, .6, .72]],
+  ['a heavy storm close by', [1, 1, 0]],
+] as [string, [number, number, number]][])('never lets one surge tower over the storm: %s', (_, sliders) => {
+  for (let seed = 1; seed <= 3; seed++) {
+    expect(Math.max(...levels(render(120, sliders, seed), .5))).toBeLessThan(-18);
+  }
+});

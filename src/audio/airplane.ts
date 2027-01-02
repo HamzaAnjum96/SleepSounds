@@ -100,7 +100,8 @@ export class AirplaneVoice {
     // smoother sky always follows.
     const patch = Math.min(1, Math.max(0, (this.patch.advance(dt) - .62 + .5 * turbulence) / .35));
     const lurch = this.lurch.advance(dt), jolt = this.jolt.advance(dt);
-    const rough = turbulence * patch * lurch * (.35 + 1.3 * lurch * jolt);
+    const force = turbulence * patch * lurch * (.35 + 1.3 * lurch * jolt);
+    const rough = force / (1 + .7 * force);
     const top = 360 * (.72 + .56 * high) * (1 + .08 * flow);
     this.roarMid.tune(top);
     this.roarSide.tune(top);
@@ -108,7 +109,7 @@ export class AirplaneVoice {
     this.hushSide.tune(2500 + 1200 * high);
     targets[0] = (.86 + .28 * high) * (1 + .1 * sky + .08 * flow + .6 * rough);
     targets[1] = .1 + .52 * cabin ** 1.6;
-    targets[2] = .2 * (1 + .3 * sky + 6 * rough);
+    targets[2] = .2 * (1 + .3 * sky + 5.5 * rough);
     targets[3] = .5 * rough * rough * this.rattle.advance(dt);
     // Two engines never hold quite the same speed. They slide in and out of
     // step every few seconds, and the drone swells and eases with them.

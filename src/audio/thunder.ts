@@ -199,7 +199,49 @@ class Valley {
   }
 }
 
-// Now and then a surge stacks up far above the rest. Ease it back.
+// Now and then many stretches land together and a surge towers over the rest.
+// Real storms do that, but here it could wake someone. Listen a quarter of a
+// second ahead and ease the strongest ones back before they are heard.
+class Ease {
+  private readonly mids: Float32Array;
+  private readonly sides: Float32Array;
+  private readonly follow: number;
+  private readonly glide: number;
+  private readonly release: number;
+  private at = 0;
+  private power = 0;
+  private held = 0;
+  private target = 1;
+  private gain = 1;
+  mid = 0;
+  side = 0;
+
+  constructor(rate: number) {
+    this.mids = new Float32Array(Math.round(.25 * rate));
+    this.sides = new Float32Array(this.mids.length);
+    this.follow = 1 - Math.exp(-1 / (.08 * rate));
+    this.glide = 1 - Math.exp(-1 / (.05 * rate));
+    this.release = Math.exp(-STEP / (1.2 * rate));
+  }
+
+  advance() {
+    this.held = Math.max(this.power, this.held * this.release);
+    // Above about -23 dB, each extra 3 dB from the storm comes out as 1.
+    this.target = (1 + (this.held / .0045) ** 2) ** (-1 / 6);
+  }
+
+  sample(mid: number, side: number) {
+    const { mids, sides, at } = this;
+    this.power += this.follow * (mid * mid + side * side - this.power);
+    this.gain += this.glide * (this.target - this.gain);
+    this.mid = this.gain * mids[at];
+    this.side = this.gain * sides[at];
+    mids[at] = mid;
+    sides[at] = side;
+    this.at = at + 1 === mids.length ? 0 : at + 1;
+  }
+}
+
 function limit(x: number) {
   const over = Math.abs(x) - .2;
   return over <= 0 ? x : Math.sign(x) * (.2 + over / (1 + 2.4 * over));
@@ -210,6 +252,7 @@ export class ThunderVoice {
   private readonly centre: Scatter;
   private readonly edges: Scatter;
   private readonly valley: Valley;
+  private readonly ease: Ease;
   private readonly highPass: number;
   private remaining = 0;
   private wait: number;
@@ -226,6 +269,7 @@ export class ThunderVoice {
     this.centre = new Scatter(rate, [.0073, .0127, .0211, .0347]);
     this.edges = new Scatter(rate, [.0089, .0149, .0233, .0379]);
     this.valley = new Valley(rate);
+    this.ease = new Ease(rate);
     this.highPass = 1 - Math.exp(-2 * Math.PI * 110 / rate);
     // Never open with a strike.
     this.wait = 5 + 5 * random();
@@ -256,10 +300,11 @@ export class ThunderVoice {
     this.valley.tune(3.2 + 3.6 * distance, 900 - 560 * distance);
     this.wet = .09 + .14 * distance;
     for (const strike of this.strikes) if (strike.active) strike.advance();
+    this.ease.advance();
   }
 
   render(left: Float32Array, right: Float32Array, storm: number, rumble: number, distance: number) {
-    const { strikes, valley } = this;
+    const { strikes, valley, ease } = this;
     for (let i = 0; i < left.length; i++) {
       if (!this.remaining) {
         this.advance(storm, rumble, distance);
@@ -283,10 +328,9 @@ export class ThunderVoice {
       // Spread the scattered sound, but keep its lowest notes in the centre.
       const wide = spread + .7 * this.wet * valley.side;
       this.bass += this.highPass * (wide - this.bass);
-      const mid = middle + this.wet * valley.mid;
-      const side = wide - this.bass;
-      left[i] = limit(.11 * (mid + side));
-      right[i] = limit(.11 * (mid - side));
+      ease.sample(.155 * (middle + this.wet * valley.mid), .155 * (wide - this.bass));
+      left[i] = limit(ease.mid + ease.side);
+      right[i] = limit(ease.mid - ease.side);
     }
   }
 }

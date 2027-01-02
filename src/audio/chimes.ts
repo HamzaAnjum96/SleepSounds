@@ -139,7 +139,7 @@ export class ChimesVoice {
     this.contact = .0018 * .2 ** tone;
     // A soft touch on a still evening would otherwise be lost in the mix. This
     // is set blow by blow, so moving a slider never jolts a tube in mid-ring.
-    this.level = .42 * (1.1 - .25 * activity) * (1.27 - .6 * tone);
+    this.level = .42 * (1.3 - .72 * activity) * (1.27 - .6 * tone);
     const gust = this.gust.advance(dt), heading = 4 * Math.PI * this.heading.advance(dt);
     const pushX = this.flurryX.advance(dt) - .5, pushY = this.flurryY.advance(dt) - .5;
     // Calm air is truly calm. The wind only carries the clapper across in a gust.
