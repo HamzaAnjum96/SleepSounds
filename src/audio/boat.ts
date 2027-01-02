@@ -103,6 +103,7 @@ class Rigging {
   private readonly line: NoiseBand;
   private readonly grain: NoiseBand;
   private readonly cut: Filter;
+  private readonly attack: number;
   private readonly release: number;
   private state: number;
   private wait: number;
@@ -111,15 +112,17 @@ class Rigging {
   private left = 0;
   private slip = 0;
   private rub = 0;
+  private pressure = 0;
   pan = 0;
 
   constructor(private readonly rate: number, seed: number) {
     this.state = Math.floor(seed * 4294967296);
     this.wait = .44 + .38 * this.random();
     this.board = new NoiseBand(rate, 326, 6.7);
-    this.line = new NoiseBand(rate, 694, 4.6);
+    this.line = new NoiseBand(rate, 655, 3.8);
     this.grain = new NoiseBand(rate, 990, 1.7);
     this.cut = new Filter(rate, 'low', 1720, .69);
+    this.attack = 1 - Math.exp(-1 / (.004 * rate));
     this.release = Math.exp(-1 / (.028 * rate));
   }
 
@@ -138,7 +141,7 @@ class Rigging {
       this.length = this.left = Math.ceil(this.rate *
         (this.rope ? .36 + .41 * this.random() : .66 + .70 * this.random()));
       this.pan = .48 * this.random() - .24;
-      this.rub = this.slip = 0;
+      this.pressure = this.rub = this.slip = 0;
     }
 
     // A pull gathers and releases gradually. Short, overlapping catches
@@ -150,12 +153,15 @@ class Rigging {
       this.rub = .35 + .58 * this.random();
     }
     this.rub *= this.release;
+    // A catch changes the pressure on the line over a few milliseconds.
+    // Stepping the gain on an already vibrating surface can click.
+    this.pressure += this.attack * (this.rub - this.pressure);
     const material = this.rope ? this.line : this.board;
     const tone = material.sample(2 * this.random() - 1);
     const friction = this.grain.sample(2 * this.random() - 1);
     const texture = this.cut.sample(tone + friction * (this.rope ? .83 : .42));
     const level = this.rope ? .53 * rope : .73 * wood;
-    return level * tension * tension * (.35 + this.rub) * texture;
+    return level * tension * tension * (.35 + this.pressure) * texture;
   }
 }
 

@@ -102,9 +102,9 @@ export class TypingVoice {
     this.desk = new Impact(rate, .002, .021);
     // A fingertip settles on a cushioned switch. The bright edge builds
     // over several milliseconds and disperses before the key springs back.
-    this.cap = new Impact(rate, .0026, .012);
-    this.tip = new Impact(rate, .0037, .0155);
-    this.edge = new Impact(rate, .0037, .0155);
+    this.cap = new Impact(rate, .0035, .014);
+    this.tip = new Impact(rate, .0055, .018);
+    this.edge = new Impact(rate, .0055, .018);
     this.floor = new NoiseBand(rate, 138, 1.6);
     this.room = new NoiseBand(rate, 540, .55);
     this.frame = new NoiseBand(rate, 198, 5);
@@ -112,7 +112,7 @@ export class TypingVoice {
     this.plastic = new NoiseBand(rate, 1040, 1.7);
     this.stop = new NoiseBand(rate, 2590, 3.3);
     this.spring = new NoiseBand(rate, 5230, 1.47);
-    this.brush = new NoiseBand(rate, 7980, 1.57);
+    this.brush = new NoiseBand(rate, 7490, 1.57);
   }
 
   private contact(force: number, taps: number, thud: number, up: boolean) {
@@ -151,7 +151,7 @@ export class TypingVoice {
     // Keep the space bar only slightly heavier than neighbouring letters.
     // Narrow the range of forces at the source, leaving the room floor alone.
     const force = this.contactGain * (.49 + .54 * random() ** 1.22) * (space ? 1.05 : 1);
-    this.lift = force * (.075 + .117 * random());
+    this.lift = force * (.11 + .117 * random());
     this.contact(force, taps, thud, false);
   }
 

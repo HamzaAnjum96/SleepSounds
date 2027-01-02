@@ -37,22 +37,24 @@ function measure(settings: readonly number[], seconds = 8) {
   }
   const rms = Math.sqrt(power / (2 * left.length));
   const hits: number[] = [];
-  let last = -rate;
+  let last = -rate, brightest = 0;
   for (let i = 0; i < left.length; i++) {
     l += step * (left[i] - l);
     r += step * (right[i] - r);
     const a = left[i] - l, b = right[i] - r;
     high += a * a + b * b;
-    if (Math.max(Math.abs(a), Math.abs(b)) > 2 * rms) {
+    const bright = Math.max(Math.abs(a), Math.abs(b));
+    brightest = Math.max(brightest, bright);
+    if (bright > 2 * rms) {
       if (i - last > .002 * rate) hits.push(i);
       last = i;
     }
   }
-  return { hits, rms, high, fraction: high / power, crest: peak / rms };
+  return { hits, rms, high, brightest: brightest / rms, fraction: high / power, crest: peak / rms };
 }
 
 it('keeps a low bed with irregular soft ticks at the measured runout rate', () => {
-  const { hits, fraction, crest } = measure(defaults);
+  const { hits, fraction, crest, brightest } = measure(defaults);
   // The reference has 61 distinct peaks in eight seconds.
   expect(hits.length).toBeGreaterThan(40);
   expect(hits.length).toBeLessThan(85);
@@ -62,6 +64,8 @@ it('keeps a low bed with irregular soft ticks at the measured runout rate', () =
   expect(fraction).toBeGreaterThan(.02);
   expect(fraction).toBeLessThan(.06);
   expect(crest).toBeLessThan(9);
+  // Check the sharpest contact separately from peaks in the low rumble.
+  expect(brightest).toBeLessThan(3.5);
 });
 
 it('adjusts tick density, surface noise and low rumble independently', () => {

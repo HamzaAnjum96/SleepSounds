@@ -117,7 +117,7 @@ it('rounds the loudest taps in every preset without filling the pauses with nois
     power.sort((a, b) => a - b);
     const crest = 10 * Math.log10(power[power.length - 1] / power[power.length / 2]);
     const quiet = 10 * Math.log10(power[Math.floor(.05 * power.length)]);
-    expect(crest, preset.name).toBeLessThan(20);
+    expect(crest, preset.name).toBeLessThan(18);
     expect(crest, preset.name).toBeGreaterThan(10);
     expect(quiet, preset.name).toBeLessThan(-39);
   }

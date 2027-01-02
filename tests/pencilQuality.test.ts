@@ -67,7 +67,8 @@ it('alternates brief strokes and rests at the recorded pace', () => {
   expect(Math.min(...gaps)).toBeLessThan(120);
   expect(Math.max(...gaps)).toBeGreaterThan(400);
   expect(fraction).toBeGreaterThan(.32);
-  expect(fraction).toBeLessThan(.42);
+  // Limit the bright scrape while leaving the strokes distinguishable.
+  expect(fraction).toBeLessThan(.35);
   expect(level).toBeGreaterThan(-28);
   expect(level).toBeLessThan(-24);
 });

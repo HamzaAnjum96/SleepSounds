@@ -50,19 +50,21 @@ function mono(water: number, wood: number, rope: number, seconds = 12) {
 // Count active 10 ms windows and compare high-frequency content.
 function measure(signal: Float32Array, base: Float32Array) {
   const size = rate / 100;
-  let energy = 0, changes = 0, previous = 0, active = 0;
+  let energy = 0, changes = 0, previous = 0, active = 0, step = 0, peak = 0;
   for (let i = 0; i < signal.length; i += size) {
     let power = 0;
     for (let j = i; j < i + size; j++) {
       const x = signal[j] - base[j];
       power += x * x;
       changes += (x - previous) ** 2;
+      step = Math.max(step, Math.abs(x - previous));
+      peak = Math.max(peak, Math.abs(x));
       previous = x;
     }
     energy += power;
     if (power > .001) active++;
   }
-  return { energy, brightness: changes / energy, activity: active * size / signal.length };
+  return { energy, step, peak, brightness: changes / energy, activity: active * size / signal.length };
 }
 
 it('keeps water continuous between darker timber creaks and shorter, brighter rope pulls', () => {
@@ -75,6 +77,9 @@ it('keeps water continuous between darker timber creaks and shorter, brighter ro
   expect(wood.activity).toBeLessThan(.2);
   expect(rope.activity).toBeGreaterThan(.01);
   expect(rope.activity).toBeLessThan(wood.activity);
+  // Catching a taut line or loading a board should not step its gain.
+  expect(wood.step).toBeLessThan(.19 * wood.peak);
+  expect(rope.step).toBeLessThan(.19 * rope.peak);
   expect(rope.brightness).toBeGreaterThan(1.2 * wood.brightness);
   expect(wood.energy).toBeLessThan(.35 * wash.energy);
   expect(rope.energy).toBeLessThan(.25 * wash.energy);

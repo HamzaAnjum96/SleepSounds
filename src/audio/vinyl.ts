@@ -28,14 +28,15 @@ class Stylus {
     const wear = this.turn < .12 ? 1 - Math.abs(this.turn / .06 - 1) : 0;
     const count = (9 + 78 * crackle) * this.density * (.86 + 2.35 * wear);
     this.gap = rate * (.001 - Math.log(1 - random()) / count);
-    const hz = 1700 + 5100 * random();
+    const hz = 1700 + 4300 * random();
     const angle = 2 * Math.PI * hz / rate;
     const damping = hz / (rate * (.20 + .17 * random()));
     const decay = Math.exp(-damping);
     const a = 2 * decay * Math.cos(angle);
     const b = decay * decay;
     const pan = .08 + .84 * random();
-    const size = (.017 + .33 * random() ** 3) * (.52 + .72 * crackle);
+    // More medium contacts keep the groove audible without a few loud pops.
+    const size = (.017 + .277 * random() ** 2.1) * (.52 + .72 * crackle);
     const gain = (random() < .5 ? -1 : 1) * size * Math.E * damping;
     const l = gain * Math.sqrt(1 - pan), r = gain * Math.sqrt(pan);
     let x = 0, y = decay * Math.sin(angle);
@@ -94,8 +95,8 @@ export class VinylVoice {
     // A second pass keeps platter vibration out of the stylus hiss.
     this.platter = new NoiseBand(rate, 50, 1.52);
     this.roll = new NoiseBand(rate, 50, 1.52, 'band');
-    this.arm = new NoiseBand(rate, 100, 1.25);
-    this.armTail = new NoiseBand(rate, 100, 1.25, 'band');
+    this.arm = new NoiseBand(rate, 110, 1.25);
+    this.armTail = new NoiseBand(rate, 110, 1.25, 'band');
     this.groove = new NoiseBand(rate, 316, 3.5);
     this.noise = new NoiseBand(rate, 6900, .33);
     this.side = new NoiseBand(rate, 6900, .33);
@@ -124,9 +125,9 @@ export class VinylVoice {
       this.phase += this.spindleStep;
       if (this.phase >= 2 * Math.PI) this.phase -= 2 * Math.PI;
       const hum = .60 * Math.sin(this.phase) + .14 * Math.sin(2 * this.phase);
-      const mid = this.motor * (.78 * platter + .20 * groove + hum)
+      const mid = this.motor * (.705 * platter + .215 * groove + hum)
         + .72 * this.surface * this.noise.sample(2 * random() - 1);
-      const side = .32 * this.motor * arm + .69 * this.surface * this.side.sample(2 * random() - 1);
+      const side = .36 * this.motor * arm + .69 * this.surface * this.side.sample(2 * random() - 1);
       left[i] = soften(left[i] + mid + side);
       right[i] = soften(right[i] + mid - side);
     }
