@@ -36,6 +36,7 @@
 ## Installation and privacy
 
 - [Download and installation](https://starlight.rest/download/): Use Safari's Add to Home Screen on iPhone or iPad. On Android choose Install web app or download the signed APK for Android 8 and later. The web app needs an initial online visit to cache its files. The APK works offline on first launch.
+- [Support us](https://starlight.rest/support-us/): Starlight is a free app with nothing behind a paywall. This page lists affiliates for people who would like to support it. They may pay Starlight for a sign-up or purchase.
 - [Privacy policy](https://starlight.rest/privacy.html): Mixes, favourite scenes and settings stay on the device. Browser and APK storage are separate. Clearing site or app data removes those saved choices.
 - [Terms of use](https://starlight.rest/terms.html): Safe listening, playback and software notices.
 

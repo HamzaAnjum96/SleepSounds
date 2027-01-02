@@ -91,3 +91,26 @@ it('keeps guide metadata and the text index aligned with each published address'
     expect(index, path).toContain('](' + url + ')');
   }
 });
+
+it('says the app is free and gives each affiliate its own section with a marked link', () => {
+  const page = read('support-us/index.html');
+  expect(page).toContain('Starlight is a free app, with nothing behind a paywall.');
+  const affiliates = [...page.matchAll(/<section class="affiliate">([\s\S]*?)<\/section>/g)].map(match => match[1]);
+  expect(affiliates.length).toBeGreaterThan(0);
+  for (const section of affiliates) {
+    const [, id, name] = section.match(/<h2 id="([^"]+)" tabindex="-1">([^<]+)<\/h2>/)!;
+    expect(page, name).toContain('<a href="#' + id + '">' + name + '</a>');
+    expect(section, name).toMatch(/<p class="type">[^<]+<\/p>\s*<p>[^<]+<\/p>/);
+    expect(section, name).toMatch(/<a class="visit" href="https:\/\/[^"]+" rel="sponsored">Visit /);
+  }
+  // Every link that leaves Starlight belongs to an affiliate’s section.
+  expect(page.match(/<a [^>]*href="https:/g)).toHaveLength(affiliates.length);
+});
+
+it('links each guide to the full Support us address, which the Android reader opens in the browser', () => {
+  for (const path of guidePaths) {
+    const html = read(path + 'index.html');
+    expect(html, path).toContain('<a href="https://starlight.rest/support-us/">Support us</a>');
+    expect(html, path).not.toContain('href="/support-us/"');
+  }
+});

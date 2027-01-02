@@ -28,6 +28,8 @@ test('Android syncs playback, drift and stop without a browser session or SW', a
   });
 
   await page.goto(origin + '/');
+  // The APK sends this link to the browser. A local address would do nothing.
+  await expect(page.locator('.footer-support')).toHaveAttribute('href', 'https://starlight.rest/support-us/');
   await page.getByRole('button', { name: 'Play scene Rainfall' }).click();
   await expect.poll(() => states.at(-1)).toEqual(['Rainfall', true, true]);
   expect(details.at(-1)).toEqual(['Steady rain on a garden roof', 0x102a32]);

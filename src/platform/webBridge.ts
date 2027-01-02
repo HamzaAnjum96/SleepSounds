@@ -1,8 +1,6 @@
 import type { MediaMeta, PlatformBridge } from './PlatformBridge';
 import { logger } from '../utils/logger';
 
-const SUPPORT_URL = 'https://github.com/HamzaAnjum96/SleepSounds';
-
 interface WakeLockSentinel extends EventTarget {
   readonly released: boolean;
   release: () => Promise<void>;
@@ -72,10 +70,6 @@ class WebBridge implements PlatformBridge {
     } catch (err) {
       logger.debug('media metadata failed:', err);
     }
-  }
-
-  openSupport(): void {
-    window.open(SUPPORT_URL, '_blank', 'noopener,noreferrer');
   }
 }
 

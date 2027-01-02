@@ -7,7 +7,7 @@ test('a link scraper can read the cover, canonical address and icons without Jav
     const page = await ctx.newPage();
     const titles = new Set<string>();
     const descriptions = new Set<string>();
-    const urls = ['', 'privacy.html', 'terms.html', 'download/', ...guides];
+    const urls = ['', 'privacy.html', 'terms.html', 'download/', 'support-us/', ...guides];
     for (const path of urls) {
       await page.goto('./' + path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);

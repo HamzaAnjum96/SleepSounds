@@ -1,5 +1,4 @@
 import type { PlatformBridge } from './PlatformBridge';
-import { webBridge } from './webBridge';
 
 interface AndroidHost {
   playback(title: string, playing: boolean, active: boolean, artwork: string, subtitle: string, color: number): void;
@@ -19,6 +18,5 @@ export function androidBridge(): PlatformBridge | null {
     async releaseWakeLock() { host.keepScreenOn(false); },
     setPlaybackState: (title, playing, active, artwork, subtitle, theme) =>
       host.playback(title, playing, active, artwork, subtitle, parseInt(theme.slice(1), 16)),
-    openSupport: () => webBridge.openSupport(),
   };
 }

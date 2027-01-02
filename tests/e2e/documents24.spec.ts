@@ -24,6 +24,7 @@ test.describe('static documents without JavaScript', () => {
     ['/privacy.html', 'Privacy policy'],
     ['/terms.html', 'Terms of use'],
     ['/download/', 'Get Starlight'],
+    ['/support-us/', 'Support us'],
     ['/guide/', 'Sleep sounds guide'],
     ['/guide/drift/', 'Drift mode'],
     ['/guide/troubleshooting/', 'Troubleshooting'],

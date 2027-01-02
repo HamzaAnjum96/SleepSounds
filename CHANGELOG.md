@@ -12,6 +12,21 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.28.5
+
+- Added a [Support us](https://starlight.rest/support-us/) page. It explains
+  that Starlight is a free app with nothing behind a paywall, and gives each
+  affiliate its own section for anyone who’d like to support it. ZedX Apps is
+  the first.
+- You can open the page from the footer of the player, the guides and the
+  download page. It works offline on the website. The Android app opens it in
+  the browser, so new affiliates appear without an app update.
+- The page loads nothing from an affiliate. The privacy policy explains what an
+  affiliate can see if you follow its link.
+- Browser tests check that the fifth footer link fits on small phones and at
+  large text sizes, and that an affiliate learns only that the visit came from
+  starlight.rest.
+
 ### 0.28.4
 
 - [Wooden Boat](docs/research/starlight-0284-boat.md) now starts with gentle water. The boards and ropes move much less often, and only one sounds at a time. Set either slider to zero to silence it, or choose Sheltered Cove for water alone.

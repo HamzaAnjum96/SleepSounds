@@ -1,5 +1,5 @@
 // One seam for everything platform-specific (screen wake lock, the OS media
-// session, opening external links) shared by the web app and Android host.
+// session) shared by the web app and Android host.
 
 export interface MediaMeta {
   title: string;
@@ -22,7 +22,4 @@ export interface PlatformBridge {
 
   /** For platforms that accept custom browser artwork. */
   setMediaMetadata?(meta: MediaMeta | null): void;
-
-  /** Open the supporter / external link in a new context. */
-  openSupport(): void;
 }

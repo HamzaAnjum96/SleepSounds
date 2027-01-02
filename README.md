@@ -8,7 +8,9 @@ offline without accounts, ads or tracking.
 Browse the [listening guide](https://starlight.rest/guide/), try the
 [rain presets](https://starlight.rest/guide/rain/), compare
 [white, pink and brown noise](https://starlight.rest/guide/noise/) or
-[install Starlight](https://starlight.rest/download/).
+[install Starlight](https://starlight.rest/download/). The app is free, with
+nothing behind a paywall. You can [support us](https://starlight.rest/support-us/)
+through our affiliates.
 
 The repository is `SleepSounds`. Earlier releases were called *drift away*.
 

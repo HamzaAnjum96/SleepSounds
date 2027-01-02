@@ -13,6 +13,9 @@ installed web app and Android package. The two source documents are
 - GitHub Pages serves the website and receives ordinary web requests, including
   the visitor’s IP address. GitHub logs IP addresses for security. The browser
   can request updates after installation. See [GitHub’s privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+- The [Support us](https://starlight.rest/support-us/) page links to affiliates
+  and loads nothing from them. If you follow a link, that company can see you
+  came from starlight.rest, and its own privacy policy applies.
 - The Android APK bundles the app and has no internet permission. Media controls
   may show sound names on the lock screen. A browser tab may show a mix name.
 - To remove local data, clear site data for Starlight in the browser or clear

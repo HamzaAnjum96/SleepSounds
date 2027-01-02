@@ -108,7 +108,7 @@ test('keyboard focus stays trapped inside the open modals', async ({ page }) => 
 });
 
 // Static documents have a separate palette from the app.
-for (const name of ['privacy.html', 'terms.html', ...guides]) {
+for (const name of ['privacy.html', 'terms.html', 'support-us/', ...guides]) {
   test(`the ${name} page has no serious accessibility violations`, async ({ page }) => {
     await page.goto(`./${name}`);
     await expect(page.locator('main h1')).toBeVisible();

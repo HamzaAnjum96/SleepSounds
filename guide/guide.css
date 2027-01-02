@@ -98,6 +98,10 @@ footer::before { content: ''; width: 100%; height: 1px; background: var(--line);
   .pairs { gap: .15rem; }
   .pairs dd + dt { margin-top: .8rem; }
   nav { font-size: .92rem; }
+  /* Share the links between two rows evenly when one row is too narrow. */
+  footer { display: block; text-align: center; text-wrap: balance; }
+  footer::before { display: block; }
+  footer a { margin-inline: .6rem; }
 }
 @media (max-width: 23rem) {
   .open { padding: 0; border-color: transparent; background: none; }
@@ -166,3 +170,37 @@ footer::before { content: ''; width: 100%; height: 1px; background: var(--line);
     mask-image: linear-gradient(transparent 2.8rem, #000 5rem);
   }
 }
+/* The Support us page gives each affiliate its own section. */
+.support { --painting: url('../src/art/cover-greenhouse.webp'); }
+.support .hero p { text-wrap: balance; }
+/* Keep the painted moon clear of the player link. Common phone widths hide it behind the pill. */
+@media (max-width: 66rem) {
+  .support .hero::before { background-position: center, center, right 10%; background-size: auto, auto, max(100%, 56rem) auto; }
+}
+@media (max-width: 43rem) {
+  .support .hero::before { background-position: center, right 10%; background-size: auto, 49rem auto; }
+}
+@media (max-width: 28rem) {
+  .support .hero::before { background-position: center, right; background-size: auto, cover; }
+}
+/* Widen the word gap so a two-word name doesn’t read as one. */
+.affiliate h2 { margin-bottom: .2em; word-spacing: .07em; }
+.affiliate .type { margin-top: 0; color: #bccbdf; font-weight: 650; }
+.visit {
+  display: inline-flex;
+  align-items: center;
+  gap: .5em;
+  min-height: 3rem;
+  margin-top: 1.5rem;
+  padding: .6rem min(1.4rem, 7vw);
+  border: 1px solid transparent;
+  border-radius: 2rem;
+  background: var(--mint);
+  color: #081b2b;
+  font-weight: 750;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.visit:focus-visible { border-radius: 2rem; }
+.visit svg { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .visit:hover { background: #e3fff7; } }

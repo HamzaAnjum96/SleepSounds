@@ -61,6 +61,11 @@ verifies the published release against that record before deployment.
 The service worker stores the installation guide and bypasses requests
 for the APK. Android omits the download directory from its own bundle.
 
+`/support-us/` is a static page that uses the guide stylesheet and works
+offline on the website. The guides and the APK link to its full address, which
+the APK opens in the browser. Its list of affiliates can then change without a
+new APK.
+
 The fifteen HTML pages under `/guide/` share a stylesheet. Vite resolves
 their local art. The service worker caches the directory URLs and registers
 even if someone first visits a guide. The initial player HTML links all
