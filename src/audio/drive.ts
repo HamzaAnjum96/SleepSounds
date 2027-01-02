@@ -1,4 +1,4 @@
-import { NoiseBand } from './voiceFilters';
+import { Filter, NoiseBand } from './voiceFilters';
 
 // Update road position independently of the size of a render call.
 const STEP = 128;
@@ -77,6 +77,7 @@ export class DriveVoice {
   private readonly cabin: Resonance;
   private readonly roof: Resonance;
   private readonly tread: Resonance;
+  private readonly lining: Filter;
   private readonly doors: Resonance;
   private readonly centre: WindowWind;
   private readonly side: WindowWind;
@@ -107,7 +108,8 @@ export class DriveVoice {
     this.wheels = new Resonance(rate, 84, 3.35);
     this.cabin = new Resonance(rate, 115, 2.55);
     this.roof = new Resonance(rate, 132, 3.2);
-    this.tread = new Resonance(rate, 246, 1.84);
+    this.tread = new Resonance(rate, 310, 1.42);
+    this.lining = new Filter(rate, 'low', 350, .72);
     this.doors = new Resonance(rate, 146, 1.95);
     this.centre = new WindowWind(rate);
     this.side = new WindowWind(rate);
@@ -126,7 +128,7 @@ export class DriveVoice {
     // The engine follows gentle changes in load. Keep the oscillator
     // phase through edits and derive all the partials from one rotation.
     const load = Math.tanh(this.grade);
-    const hz = 46 + 14 * engine + 2.35 * load;
+    const hz = 46 + 14 * engine + 2.25 * load;
     this.speed += (first ? 1 : 2.7 * dt) * (hz - this.speed);
     const angle = 2 * Math.PI * this.speed / rate;
     this.cos = Math.cos(angle);
@@ -155,7 +157,7 @@ export class DriveVoice {
     const patch = this.weight * (Math.exp(-front * front) + .84 * Math.exp(-rear * rear));
     this.humTarget = (.05 + .57 * engine) * (1 + .36 * load);
     const grain = Math.tanh(this.surface);
-    this.rollTarget = (.4 + 1.06 * road) * (1 + (.16 + .62 * road) * grain + 1.06 * road * patch);
+    this.rollTarget = (.4 + 1.06 * road) * (1 + (.12 + .7 * road) * grain + 1.06 * road * patch);
     this.windTarget = (.21 + 1.34 * wind) * (1 + .32 * Math.tanh(this.breeze) + .24 * grain + .24 * patch);
     if (first) {
       this.hum = this.humTarget;
@@ -188,10 +190,12 @@ export class DriveVoice {
       // more steadily, even over the smoothest stretches of road.
       const body = .515 * this.cabin.sample(2 * random() - 1) + .34 * this.roof.sample(2 * random() - 1);
       const tyre = 2 * random() - 1;
-      const tread = .172 * this.tread.sample(tyre);
+      // Let the tread carry through the cabin as the floor rumble subsides.
+      // The lining damps the upper edge of the road noise.
+      const tread = (.132 + .143 * this.roll) * this.lining.sample(this.tread.sample(tyre));
       const trim = this.trim.sample(tyre);
       // Keep the engine and the lowest floor vibrations in the centre.
-      const mid = motor + trim + this.roll * (rumble + tread) + (.65 + .32 * this.roll) * body
+      const mid = motor + trim + this.roll * rumble + tread + (.65 + .32 * this.roll) * body
         + this.wind * this.centre.sample(random);
       const side = .26 * (.42 + .58 * this.roll) * this.doors.sample(2 * random() - 1)
         + .7 * this.wind * this.side.sample(random);

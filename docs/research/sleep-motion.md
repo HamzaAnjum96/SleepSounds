@@ -41,15 +41,23 @@ bursts from the trim. In Passenger Seat, the engine follows changes in
 load more slowly. The floor and roof resonances are a little broader.
 Each axle still excites the window trim, about 135 ms apart, but the
 softer contact builds over 2 ms and leaves a longer panel vibration.
-Window wind now sits closer to the recording in the midrange.
+The tyres carry a little more of the road around 310 Hz. The cabin
+lining damps the upper edge so the wind stays close to the recording
+in the midrange.
 
 | Measure | Car | Previous | Updated |
 | --- | ---: | ---: | ---: |
-| Median power frequency | 108 Hz | 105 Hz | 105 Hz |
-| 500 Hz–1 kHz relative to total power | −22.85 dB | −21.47 dB | −22.56 dB |
-| 4–12 kHz maximum above mean, 10 ms levels in dB | 18.01 dB | 13.24 dB | 10.46 dB |
-| 200 ms spread | 4.09 dB | 3.10 dB | 2.38 dB |
-| Standard deviation of successive 200 ms changes | 1.31 dB | 1.40 dB | 1.04 dB |
+| Median power frequency | 108 Hz | 105 Hz | 108 Hz |
+| 250–550 Hz relative to total power | −15.47 dB | −15.63 dB | −13.09 dB |
+| 500 Hz–1 kHz relative to total power | −22.85 dB | −21.47 dB | −22.43 dB |
+| 4–12 kHz maximum above mean, 10 ms levels in dB | 18.01 dB | 13.24 dB | 10.73 dB |
+| 200 ms spread | 4.09 dB | 3.10 dB | 2.54 dB |
+| Standard deviation of successive 200 ms changes | 1.31 dB | 1.40 dB | 1.16 dB |
+| Level loss through a simulated small speaker | 17.12 dB | 17.85 dB | 15.51 dB |
+
+The small-speaker check averages both channels and applies a fourth-order
+Butterworth band-pass from 320 Hz to 8 kHz. Loss compares the filtered
+signal with the original stereo RMS. Actual phone speakers vary.
 
 ## Tumble Dryer
 
@@ -99,13 +107,13 @@ with their mean power.
 | Voice | Previous | Updated | Updated RMS | Mono power |
 | --- | ---: | ---: | ---: | ---: |
 | Night Road | 2.26 dB | 1.81 dB | −26.18 dBFS | 86.5% |
-| Passenger Seat | 5.29 dB | 4.07 dB | −25.37 dBFS | 91.8% |
+| Passenger Seat | 5.29 dB | 4.67 dB | −25.31 dBFS | 91.9% |
 | Cotton Sheets | 2.94 dB | 2.27 dB | −26.25 dBFS | 98.0% |
 | Under the Trees | 3.21 dB | 2.37 dB | −23.78 dBFS | 85.0% |
 
 Separate six-second runs at 32, 44.1, 48 and 96 kHz covered all eight
 slider extremes and cycling through them every 128 frames, with seed
-32. The highest absolute samples were 0.632 for traffic, 0.338 for
+32. The highest absolute samples were 0.632 for traffic, 0.371 for
 the car, 0.305 for the dryer and 0.696 for leaves.
 
 For the WAV fallback, I rendered all 16 presets at 32 kHz with the
@@ -113,6 +121,6 @@ app’s sound and parameter seeds, using an empty parameter object for
 each default. I simulated a 1.4-second equal-power overlap on each
 32-second file. Across the resulting loops, all 16 had a narrower
 200 ms level spread. RMS stayed within 0.31 dB of the previous version.
-Some individual changes grew larger. The biggest 200 ms step at the
-Passenger Seat join rose from 2.72 to 3.06 dB. These are signal checks
+The biggest 200 ms step at the Passenger Seat join fell from 2.72 to
+2.27 dB. Some individual steps elsewhere grew larger. These are signal checks
 on specific renders. They do not measure device playback or sleep.

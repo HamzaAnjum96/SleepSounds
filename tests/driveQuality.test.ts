@@ -102,3 +102,23 @@ it('lets seams move the cabin without a sharp tick at the window', () => {
   expect(crest).toBeGreaterThan(7);
   expect(crest).toBeLessThan(13.5);
 });
+
+it('keeps the road audible when a small mono speaker rolls off the bass', () => {
+  const rate = 32000;
+  const voice = createVoice(rate);
+  const left = new Float32Array(rate / 4), right = left.slice();
+  // Approximate steep speaker roll-off with a fourth-order Butterworth high-pass.
+  const first = new Filter(rate, 'high', 320, .5412);
+  const second = new Filter(rate, 'high', 320, 1.3066);
+  let stereo = 0, small = 0;
+  for (let block = 0; block < 32; block++) {
+    voice.render(left, right, .45, .5, .4);
+    for (let i = 0; i < left.length; i++) {
+      stereo += (left[i] ** 2 + right[i] ** 2) / 2;
+      small += second.sample(first.sample((left[i] + right[i]) / 2)) ** 2;
+    }
+  }
+  const loss = 10 * Math.log10(stereo / small);
+  expect(loss).toBeGreaterThan(13);
+  expect(loss).toBeLessThan(17);
+});
