@@ -47,11 +47,11 @@ class Wall {
     this.panels = new NoiseBand(rate, 290 * shift, .9);
     this.fittings = new NoiseBand(rate, 1050 * shift, .8);
     // Ease every blow in. A bare impulse would click like a key.
-    this.soften = 1 - Math.exp(-1 / (.00045 * rate));
-    this.muffle = 1 - Math.exp(-1 / (.0016 * rate));
-    this.swell = Math.exp(-1 / (.006 * rate));
-    this.settle = Math.exp(-1 / (.042 * rate));
-    this.soak = 1 - Math.exp(-2 * Math.PI * 1300 / rate);
+    this.soften = 1 - Math.exp(-1 / (.00063 * rate));
+    this.muffle = 1 - Math.exp(-1 / (.00195 * rate));
+    this.swell = Math.exp(-1 / (.009 * rate));
+    this.settle = Math.exp(-1 / (.053 * rate));
+    this.soak = 1 - Math.exp(-2 * Math.PI * 1100 / rate);
   }
 
   strike(near: number, far: number) {
@@ -70,7 +70,7 @@ class Wall {
     this.slow *= this.settle;
     this.fast *= this.swell;
     const shake = this.slow - this.fast;
-    const rattle = shake * (4.6 * this.panels.sample(noise) + 1.3 * loose * this.fittings.sample(noise));
+    const rattle = shake * (4.35 * this.panels.sample(noise) + 1.14 * loose * this.fittings.sample(noise));
     // Panels and seats soak up the sharp edge, or it would hiss.
     this.dull += this.soak * (rattle - this.dull);
     let sum = this.dull;
@@ -146,7 +146,7 @@ export class TrainVoice {
     const track = .84 + .32 * this.track.advance(dt) + .14 * (this.grit.advance(dt) - .5);
     // No wheel is perfectly round. Two of them drift in and out of step.
     const turn = 2 * Math.PI * this.travelled / WHEEL;
-    const round = 1 + .09 * (Math.sin(turn) + Math.sin(1.013 * turn));
+    const round = 1 + .068 * (Math.sin(turn) + Math.sin(1.013 * turn));
     this.deep = .25 + 1.5 * rumble;
     targets[0] = ROAR[0][2] * this.deep * sway;
     targets[1] = ROAR[1][2] * (.4 + .6 * this.deep) * sway * round;
@@ -155,7 +155,10 @@ export class TrainVoice {
     this.cut = 1 - Math.exp(-2 * Math.PI * (350 + 1250 * fast + 1300 * clatter) / rate);
     this.humStep = 2 * Math.PI * (46 + 28 * fast) / rate;
     this.humLevel = .12 * (1.1 - .8 * fast);
-    this.force = 2.5 * clatter ** .88 * (.8 + .4 * fast);
+    // The padded floor spreads the shock over a longer interval.
+    // Keep the four axle contacts, with less force on the hardest joints.
+    const knock = clatter * (1.48 - .48 * clatter);
+    this.force = 2.08 * knock * (.86 + .22 * fast);
     this.loose = .3 + .9 * clatter;
     // With everything up at once, step back a little to keep clear of the limiter.
     const ease = 1 - .28 * (fast * rumble) ** 2 * clatter;
@@ -173,7 +176,7 @@ export class TrainVoice {
       const [at, strength, side] = joints[passed[axle]];
       if (at + AXLES[axle] > travelled) continue;
       passed[axle]++;
-      const force = this.force * strength * (.75 + .4 * random()) * (axle & 1 ? .75 : 1);
+      const force = this.force * strength * (.79 + .30 * random()) * (axle & 1 ? .75 : 1);
       if (axle < 2) {
         this.left.strike(force * (1 - .5 * side), 0);
         this.right.strike(force * (1 + .5 * side), 0);

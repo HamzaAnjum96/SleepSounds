@@ -115,3 +115,12 @@ it('climbs with Altitude, hushes with Cabin hush, and lurches with Turbulence', 
   expect(spread(smooth, .5)).toBeLessThan(2.5);
   expect(spread(rough, .5)).toBeGreaterThan(1.8 * spread(smooth, .5));
 });
+
+it('keeps Cruise centred on the cabin roar with a steady level', () => {
+  const { mono } = render(20, [.5, .6, .3]);
+  const low = power(filtered(mono, 'low', 125)) / power(mono);
+  expect(low).toBeGreaterThan(.2);
+  expect(low).toBeLessThan(.35);
+  const windows = levels(mono, .25);
+  expect(windows[.9 * windows.length] - windows[.1 * windows.length]).toBeLessThan(2.25);
+});

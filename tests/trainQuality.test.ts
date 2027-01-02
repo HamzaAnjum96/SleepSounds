@@ -108,3 +108,10 @@ it('deepens with Rumble, opens up with Speed, and lifts the joints with Rail cla
   expect(contrast(.35)).toBeGreaterThan(1.25 * contrast(0));
   expect(contrast(1)).toBeGreaterThan(2 * contrast(0));
 });
+
+it('keeps the loudest joints rounded even with Rail clatter fully up', () => {
+  const levels = powers(render(30, [.25, .5, 1]), .03).sort((a, b) => a - b);
+  const rise = 10 * Math.log10(levels[.99 * levels.length] / levels[.5 * levels.length]);
+  expect(rise).toBeGreaterThan(6);
+  expect(rise).toBeLessThan(9);
+});
