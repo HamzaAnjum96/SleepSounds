@@ -287,6 +287,7 @@ export class ThunderVoice {
   private resting = false;
   private next = 0;
   private bass = 0;
+  private away = -1;
   private wet = 0;
   // Seconds of sound left, so that the gaps between strikes cost nothing.
   private tail = 0;
@@ -327,8 +328,10 @@ export class ThunderVoice {
       this.resting = !reply && !this.first;
       this.first = false;
     }
-    this.valley.tune(3.4 + 3.6 * distance, 850 - 540 * distance);
-    this.wet = .14 + .22 * distance;
+    // Glide, because the hills may still be ringing when Distance moves.
+    this.away = this.away < 0 ? distance : this.away + (distance - this.away) * Math.min(1, dt / .4);
+    this.valley.tune(3.4 + 3.6 * this.away, 850 - 540 * this.away);
+    this.wet = .14 + .22 * this.away;
     for (const strike of this.strikes) if (strike.active) strike.advance();
     this.ease.advance();
   }

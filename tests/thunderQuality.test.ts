@@ -133,3 +133,15 @@ it.each([1, 2, 3])('climbs into every surge and never jumps (seed %i)', seed => 
   const leaps = smooth.map((db, i) => i >= 3 && db > loudest - 15 ? db - smooth[i - 3] : 0);
   expect(Math.max(...leaps)).toBeLessThan(9);
 });
+
+// Moving Distance during a roll used to click, because the hills changed in one step.
+it('glides when Distance moves in the middle of a roll', () => {
+  const sharpest = (distance: (turn: number) => number) => {
+    const voice = createVoice(rate), left = new Float32Array(rate * 40), right = left.slice(), step = rate / 10;
+    for (let i = 0, turn = 0; i < left.length; i += step, turn++) {
+      voice.render(left.subarray(i, i + step), right.subarray(i, i + step), .7, .6, distance(turn));
+    }
+    return left.reduce((most, x, i) => i < 2 ? 0 : Math.max(most, Math.abs(x - 2 * left[i - 1] + left[i - 2])), 0);
+  };
+  expect(sharpest(turn => turn & 1)).toBeLessThan(1.5 * Math.max(sharpest(() => 0), sharpest(() => 1)));
+});
