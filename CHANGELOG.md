@@ -12,13 +12,20 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
-### 0.29.2
+### 0.30.0
 
+This release retunes 23 sounds for quieter listening. Rain, Fire and Ocean
+keep their current generators. Existing mixes keep their settings.
+
+- [Windy Forest and Thunder](docs/research/sleep-storm-and-canopy.md) keep the leaves moving through lulls and let thunder build into a longer, softer roll.
+- [Train and Airplane](docs/research/sleep-rail-and-flight.md) soften the sharpest joints and turbulence. You can still hear each pair of wheels pass over a joint.
+- [Ticking Clock and Wind Chimes](docs/research/sleep-clock-and-chimes.md) have quieter attacks, especially Slow Pendulum and Still Evening. These two presets can sound 5–7 dB quieter in saved mixes.
+- [Fan](docs/research/sleep-fan.md) eases between sizes. The motor sits farther behind the rush of air.
 - [Wind and the three noise colours](docs/research/sleep-air.md) ease between settings. Gusts pass more slowly, White and Pink have less hiss and may sound about 1 dB quieter in existing mixes. Brown has less sub-bass.
 - [Stream, Shower, Underwater and Waterfall](docs/research/sleep-water.md) have softer splashes and spray. Underwater keeps the low current with less deep rumble and gentler bubbles.
-- [Distant Traffic, Night Drive, Tumble Dryer and Rustling Leaves](docs/research/sleep-motion.md) keep the movement of each car, turn and gust with fewer sharp changes.
+- [Distant Traffic, Night Drive, Tumble Dryer and Rustling Leaves](docs/research/sleep-motion.md) keep the movement of each car, turn and gust with fewer sharp changes. The tyres in Night Drive come through more clearly on small speakers.
 - [Vinyl Crackle, Soft Typing, Wooden Boat and Pencil Writing](docs/research/sleep-details.md) soften the loudest contacts. The sliders still let you bring out the details.
-- The listening notes compare each sound with its reference. Tests cover short peaks, frequency balance and smooth preset changes.
+- The [playback checks](docs/research/sleep-playback.md) cover long sessions, preset changes and all 87 fallback loops.
 
 ### 0.29.1
 
