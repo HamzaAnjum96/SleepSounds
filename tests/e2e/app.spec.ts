@@ -381,7 +381,7 @@ test('a sound card can be reordered with the keyboard grip', async ({ page }) =>
 // writer must keep each layer's tuning, so a resumed mix comes back with the
 // character it was playing rather than reverting tuned layers to defaults.
 test('a resumed session keeps each layer\'s tuning', async ({ page }) => {
-  // Fan & Rain shapes the rain layer (the scene's quieter "at a window" bed).
+  // Fan & Rain shapes the rain layer (the scene's even shower).
   await page.locator('.scene-expand').click();
   await page.locator('.scene-card', { hasText: 'Fan & Rain' }).click();
   await expect(page.locator('.mini-player')).toBeVisible();

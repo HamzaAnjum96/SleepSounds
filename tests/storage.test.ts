@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { defaultVolumeFor, editorDefaults } from '../src/data';
+import { BUILTIN_PRESETS, defaultVolumeFor, editorDefaults } from '../src/data';
 import { SOUND_EDITOR_MODELS } from '../src/components/soundEditorDefs';
 import { migrateSavedMixes, migrateSession } from '../src/storage/migrations';
 
@@ -103,6 +103,38 @@ describe('Night Train sessions', () => {
     }
     expect(migrateSession({ ...session, mixId: 'my-train' }, sounds)?.state.rain).toEqual(rain);
     expect(migrateSavedMixes([session], sounds)[0].state.rain).toEqual(rain);
+  });
+});
+
+describe('Fan & Rain sessions', () => {
+  const sounds = new Set(['train', 'rain', 'fan']);
+  const scene = BUILTIN_PRESETS.find(p => p.id === 'builtin-fan-rain')!;
+  const windowRain = SOUND_EDITOR_MODELS.rain.variants!.find(v => v.name === 'At a Window')!.values;
+  const fan = { enabled: true, volume: .12, tuning: editorDefaults('fan') };
+  const rain = { enabled: true, volume: .75, tuning: { ...editorDefaults('rain'), ...windowRain } };
+  const session = { mixId: scene.id, state: { fan, rain }, masterVolume: .44 };
+
+  it('moves the old scene to the calmer layers while keeping the listener’s master volume', () => {
+    const result = migrateSession(session, sounds)!;
+    expect(result).toMatchObject({ mixId: scene.id, masterVolume: .44 });
+    expect(result.state.fan).toEqual(scene.state.fan);
+    expect(result.state.rain).toEqual(scene.state.rain);
+  });
+
+  it('leaves edited layers, other mixes and the current scene as they were', () => {
+    for (const state of [
+      { fan, rain: { ...rain, volume: .7 } },
+      { fan: { ...fan, tuning: { ...fan.tuning, size: .5 } }, rain },
+      { fan, rain: { ...rain, tuning: { ...rain.tuning, glass: .2 } } },
+      { fan, rain, train: { enabled: true, volume: .2 } },
+      { fan: scene.state.fan, rain: scene.state.rain },
+    ]) {
+      const result = migrateSession({ ...session, state }, sounds)!;
+      expect(result.mixId).toBe(scene.id);
+      expect(result.state).toMatchObject(state);
+    }
+    expect(migrateSession({ ...session, mixId: 'my-fan' }, sounds)!.state).toMatchObject({ fan, rain });
+    expect(migrateSavedMixes([session], sounds)[0].state).toMatchObject({ fan, rain });
   });
 });
 

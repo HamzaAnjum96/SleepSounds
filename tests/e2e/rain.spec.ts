@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SOUND_EDITOR_MODELS } from '../../src/components/soundEditorDefs';
+import { BUILTIN_PRESETS } from '../../src/data';
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
@@ -34,7 +35,7 @@ async function openOffline(page: Page) {
   await page.reload();
 }
 
-test('one live rain generator follows roof and window scenes and fine-tuning offline without a WAV', async ({ page }) => {
+test('one live rain generator follows roof and fan scenes and fine-tuning offline without a WAV', async ({ page }) => {
   await page.addInitScript(() => {
     const trace = window as Traced;
     trace.rainNodes = [];
@@ -76,7 +77,8 @@ test('one live rain generator follows roof and window scenes and fine-tuning off
   expect(await page.evaluate(() => (window as Traced).initialRain))
     .toEqual({ ...preset('On a Roof'), running: 0 });
   await page.getByRole('button', { name: 'Play scene Fan & Rain' }).click();
-  await expect.poll(live).toEqual(preset('At a Window'));
+  const shower = BUILTIN_PRESETS.find(p => p.id === 'builtin-fan-rain')!.state.rain.tuning;
+  await expect.poll(live).toEqual({ ...defaults, ...shower });
   await page.locator('[data-sound-id="rain"] .card-editor-icon').click();
   const puddles = page.getByRole('button', { name: 'Puddles', exact: true });
   await puddles.click();

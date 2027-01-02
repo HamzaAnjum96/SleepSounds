@@ -12,6 +12,14 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.31.0
+
+- [Fan & Rain](docs/research/fan-and-rain.md) is easier to sleep to. The
+  fan is deeper, and the taps on the window have given way to an even
+  shower outside. It plays about 5 dB louder, level with most other
+  scenes. Untouched sessions resume with the new sound. Saved mixes and
+  hand-edited layers keep theirs. At a Window is still in the Rain editor.
+
 ### 0.30.2
 
 - Night Train plays just the train. The Rain filter and guide now list

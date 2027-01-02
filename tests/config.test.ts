@@ -89,7 +89,7 @@ describe('built-in presets', () => {
       }
     }
     const scene = BUILTIN_PRESETS.find(p => p.id === 'builtin-fan-rain')!;
-    expect([scene.state.fan.volume, scene.state.rain.volume]).toEqual([.12, .75]);
+    expect([scene.state.fan.volume, scene.state.rain.volume]).toEqual([.25, .63]);
   });
 
   it('plays just the train in Night Train at its original levels', () => {

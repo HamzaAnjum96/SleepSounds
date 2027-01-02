@@ -569,7 +569,7 @@ export default function App() {
       // play() and the effect's pause() can leave it murmuring with no player.
       primeBackgroundAudio();
       // Starting a sound on its own: restore its global editor config, clearing
-      // any lingering preset override (e.g. the reduced rain bed from Fan & Rain).
+      // any lingering preset override (e.g. the even shower from Fan & Rain).
       if (WORKLET_SOUND_IDS.has(soundId)) setSoundTuning(soundId, editorValuesBySound[soundId]);
       if (isPaused) {
         // toggleSound starts just the new layer. Resume the original mix in

@@ -216,7 +216,7 @@ export const defaultVolumeFor = (id: string): number => DEFAULT_VOLUME[id] ?? 0.
 
 /** An active layer in a built-in preset: id, volume, and optional editor
  *  tuning (slider overrides) so a scene can shape a sound, not just set its
- *  level — e.g. dropping the rain bed under the fan in "Fan & Rain". */
+ *  level — e.g. an even shower behind the fan in "Fan & Rain". */
 type ActiveLayer = [string, number] | [string, number, Record<string, number>];
 
 function builtinState(active: ActiveLayer[]): Record<string, SoundState> {
@@ -259,7 +259,13 @@ export const BUILTIN_PRESETS: Preset[] = [
   { id: 'builtin-distant-storm', name: 'Distant Storm', createdAt: '', masterVolume: 0.78, state: builtinState([['thunder', 0.62], ['rain', 0.68], ['wind', 0.16]]) },
   { id: 'builtin-curled-up', name: 'Window Seat', createdAt: '', masterVolume: 0.75, state: builtinState([['clock', 0.20], ['rain', 0.78, character('rain', 'Drizzle')]]) },
   { id: 'builtin-deep-rest', name: 'Deep Rest', createdAt: '', masterVolume: 0.7, state: builtinState([['brown-noise', 0.50], ['wind', 0.15]]) },
-  { id: 'builtin-fan-rain', name: 'Fan & Rain', createdAt: '', masterVolume: 0.8, state: builtinState([['fan', 0.12], ['rain', 0.75, character('rain', 'At a Window')]]) },
+  // A low fan about 4 dB in front of an even shower. Single drops stay
+  // under the wash, because a tap on one side is what wakes a light sleeper.
+  { id: 'builtin-fan-rain', name: 'Fan & Rain', createdAt: '', masterVolume: 0.8,
+    state: builtinState([
+      ['fan', 0.25, { speed: 0.06, hum: 0.62, airflow: 0.12, size: 0.32 }],
+      ['rain', 0.63, { softness: 0.84, intensity: 0.80, heaviness: 0.12, surface: 0.55, bed: 0.90, drops: 0.05, movement: 0.30, space: 0.40 }],
+    ]) },
   { id: 'builtin-underwater', name: 'Underwater', createdAt: '', masterVolume: 0.75, state: builtinState([['underwater', 0.60]]) },
   { id: 'builtin-evening-porch', name: 'Evening Porch', createdAt: '', masterVolume: 0.78, state: builtinState([['chimes', 0.52], ['wind', 0.24, character('wind', 'Night Breeze')]]) },
 ];

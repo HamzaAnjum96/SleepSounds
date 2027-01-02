@@ -28,7 +28,7 @@ const moods: Record<string, string> = {
   'builtin-night-train': 'Rhythmic rails',
   'builtin-hidden-falls': 'Rushing creek · Forest canopy',
   'builtin-moonlit-lake': 'Soft waves · Pines · Night breeze',
-  'builtin-fan-rain': 'Whirring fan · Rain on glass',
+  'builtin-fan-rain': 'Steady fan hum · Soft rain outside',
   'builtin-rainfall': 'Steady rain on a garden roof',
   'builtin-distant-storm': 'Distant thunder · Steady rain · Wind',
   'builtin-windy-forest': 'Rustling pines · Mountain air',

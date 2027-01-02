@@ -1,4 +1,4 @@
-import { defaultVolumeFor, editorDefaults } from '../data';
+import { BUILTIN_PRESETS, defaultVolumeFor, editorDefaults } from '../data';
 import { SOUND_EDITOR_MODELS } from '../components/soundEditorDefs';
 import type { Preset, SoundState } from '../types';
 
@@ -98,6 +98,20 @@ export function migrateSavedMixes(raw: unknown, validIds: Set<string>): Preset[]
   return out;
 }
 
+/** Whether a resumed scene still has the layers it once shipped with: every
+ *  level, and either the named character or the sound's own defaults. */
+function untouched(
+  state: Record<string, SoundState>, enabledCount: number, layers: Record<string, [volume: number, character?: string]>,
+): boolean {
+  return enabledCount === Object.keys(layers).length && Object.entries(layers).every(([id, [volume, name]]) => {
+    const layer = state[id];
+    const character = SOUND_EDITOR_MODELS[id].variants?.find(v => v.name === name)?.values;
+    const expected: Record<string, number> = { ...editorDefaults(id), ...character };
+    return layer?.enabled && layer.volume === volume
+      && Object.entries(layer.tuning ?? {}).every(([key, value]) => value === expected[key]);
+  });
+}
+
 /** Normalise the resume-your-night session. Returns null when nothing playable
  *  survives (no known, enabled sounds). */
 export function migrateSession(
@@ -115,16 +129,17 @@ export function migrateSession(
   // Night Train used to include window rain. Only replace the untouched
   // scene on resume. Keep hand edits as a separate mix with the same cover.
   if (mixId === 'builtin-night-train' && state.rain?.enabled) {
-    const windowRain = SOUND_EDITOR_MODELS.rain.variants?.find(v => v.name === 'At a Window');
-    const unchanged = (layer: SoundState, expected: Record<string, number>) =>
-      Object.entries(layer.tuning ?? {}).every(([key, value]) => value === expected[key]);
-    if (enabledCount === 2 && state.train?.enabled && state.train.volume === .34 && state.rain.volume === .54
-      && unchanged(state.train, editorDefaults('train'))
-      && unchanged(state.rain, { ...editorDefaults('rain'), ...windowRain?.values })) {
+    if (untouched(state, enabledCount, { train: [.34], rain: [.54, 'At a Window'] })) {
       state.rain = { enabled: false, volume: defaultVolumeFor('rain') };
     } else {
       return { state, masterVolume, artworkId: artworkId ?? mixId };
     }
+  }
+  // Fan & Rain used to tap on a window over a thinner fan. An untouched
+  // session moves to the calmer layers. Edited ones keep what they had.
+  if (mixId === 'builtin-fan-rain' && untouched(state, enabledCount, { fan: [.12], rain: [.75, 'At a Window'] })) {
+    const scene = BUILTIN_PRESETS.find(p => p.id === mixId)!;
+    for (const id of ['fan', 'rain']) state[id] = scene.state[id];
   }
   return { state, masterVolume, mixId, artworkId };
 }
