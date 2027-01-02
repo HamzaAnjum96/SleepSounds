@@ -185,7 +185,7 @@ const features: Record<string, LucideIcon[]> = {
   'builtin-starfall': [AudioLines, Bell, Wind],
   'builtin-snowfall': [Waves, Flame, Trees],
   'builtin-moonlit-lake': [Waves, Trees, Wind],
-  'builtin-night-train': [TrainFront, CloudRain],
+  'builtin-night-train': [TrainFront],
   'builtin-desert-moon': [Wind, AudioLines],
   'builtin-hidden-falls': [Waves, Trees],
   'builtin-fan-rain': [Fan, CloudRain],

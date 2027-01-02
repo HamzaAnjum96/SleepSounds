@@ -92,6 +92,13 @@ describe('built-in presets', () => {
     expect([scene.state.fan.volume, scene.state.rain.volume]).toEqual([.12, .75]);
   });
 
+  it('plays just the train in Night Train at its original levels', () => {
+    const scene = BUILTIN_PRESETS.find(p => p.id === 'builtin-night-train')!;
+    expect(presetSoundIds(scene)).toEqual(['train']);
+    expect(scene.state.train.volume).toBe(.34);
+    expect(scene.masterVolume).toBe(.76);
+  });
+
   it('uses only sounds offered in the current library', () => {
     const released = new Set(releasableSounds(false).map(s => s.id));
     expect(released.size).toBe(26);

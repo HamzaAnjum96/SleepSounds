@@ -45,7 +45,7 @@ test('one live rain generator follows roof and window scenes and fine-tuning off
         if (id !== 'rain-gen') return;
         trace.initialRain = options!.parameterData!;
         trace.rainNodes.push(this);
-        // Isolate the rain signal even while Night Train's other layers play.
+        // Isolate the rain signal even while the fan plays.
         trace.rainMeter = ctx.createAnalyser();
         this.connect(trace.rainMeter);
         const running = this.parameters.get('running')!;
@@ -75,7 +75,7 @@ test('one live rain generator follows roof and window scenes and fine-tuning off
   // The first drops should hit the roof, even on a cold start.
   expect(await page.evaluate(() => (window as Traced).initialRain))
     .toEqual({ ...preset('On a Roof'), running: 0 });
-  await page.getByRole('button', { name: 'Play scene Night Train' }).click();
+  await page.getByRole('button', { name: 'Play scene Fan & Rain' }).click();
   await expect.poll(live).toEqual(preset('At a Window'));
   await page.locator('[data-sound-id="rain"] .card-editor-icon').click();
   const puddles = page.getByRole('button', { name: 'Puddles', exact: true });
@@ -109,6 +109,19 @@ test('one live rain generator follows roof and window scenes and fine-tuning off
   await expect.poll(live).toEqual(preset('On a Roof'));
   expect(await page.evaluate(() => (window as Traced).rainStops)).toBe(0);
   expect(await page.evaluate(() => (window as Traced).rainRenders)).toBe(0);
+});
+
+test('Night Train starts with just the train and lets the listener add rain', async ({ page }) => {
+  await page.goto('./?scene=builtin-night-train&start=paused');
+  await expect(page.locator('.feature-mood')).toHaveText('Rhythmic rails');
+  await page.locator('.mp-play').click();
+  await expect.poll(() => page.evaluate(() => (window as Traced).__driftMasterPeak?.() ?? 0)).toBeGreaterThan(.002);
+  const active = page.locator('.sound-card-toggle[aria-pressed="true"] .card-name');
+  await expect(active).toHaveText(['Train']);
+  await page.locator('[data-sound-id="rain"] .sound-card-toggle').click();
+  await expect(active).toHaveText(['Rain', 'Train']);
+  await page.reload();
+  await expect(active).toHaveText(['Rain', 'Train']);
 });
 
 test('rain still plays and retunes offline when AudioWorklet is unavailable', async ({ page }) => {

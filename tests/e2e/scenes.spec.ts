@@ -287,7 +287,9 @@ test('scene filters change the gallery without disturbing a mix', async ({ page 
   const filters = page.getByRole('group', { name: 'Filter scenes' });
   const cards = page.locator('#scenes .scene-card');
   await filters.getByRole('button', { name: 'Rain' }).tap();
-  await expect(cards.locator('.scene-name')).toHaveText(['Rainfall', 'Night Train', 'Distant Storm', 'Window Seat', 'Fan & Rain']);
+  await expect(cards.locator('.scene-name')).toHaveText(['Rainfall', 'Distant Storm', 'Window Seat', 'Fan & Rain']);
+  await filters.getByRole('button', { name: 'Cozy' }).tap();
+  await expect(cards.filter({ hasText: 'Night Train' })).toHaveCount(1);
   await filters.getByRole('button', { name: 'Water' }).tap();
   await expect(cards.locator('.scene-name')).toHaveText(['Snowfall', 'Hidden Falls', 'Ocean Night', 'Underwater', 'Northern Lights']);
   await expect(page.locator('.mp-title')).toHaveText('Northern Lights');

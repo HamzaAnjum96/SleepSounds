@@ -1,96 +1,126 @@
-import { Filter, NoiseBand } from './voiceFilters';
+import { Filter, Mode, NoiseBand } from './voiceFilters';
 
-// A little air caught under the hull rings briefly as the water recedes.
-class Mode {
-  private a = 0;
-  private b = 0;
-  private drive = 0;
-  private y1 = 0;
-  private y2 = 0;
-
-  tune(rate: number, frequency: number, decay: number) {
-    const angle = 2 * Math.PI * frequency / rate;
-    const r = Math.exp(-1 / (decay * rate));
-    this.a = 2 * r * Math.cos(angle);
-    this.b = -r * r;
-    this.drive = Math.sin(angle);
-  }
-
-  sample(force: number) {
-    const y = this.a * this.y1 + this.b * this.y2 + this.drive * force;
-    this.y2 = this.y1;
-    this.y1 = y;
-    return y;
-  }
-}
-
-// Each side of the boat has its own little surges. The hull carries a
-// low wash even in the gaps. The higher splash rises with each lap.
+// Each side of the hull takes a little pressure, then sheds the water.
+// The boards answer first. Air escapes and spray falls a moment later.
+// All three belong to the water, even with the creaks and ropes turned off.
 class Lap {
-  private readonly hollow = new Mode();
   private readonly deep: NoiseBand;
   private readonly body: NoiseBand;
+  private readonly plank: NoiseBand;
+  private readonly rim: NoiseBand;
   private readonly ripple: NoiseBand;
   private readonly foam: NoiseBand;
+  private readonly hollow = new Mode();
+  private readonly board = new Mode();
+  private readonly edge = new Mode();
   private readonly cut: Filter;
   private readonly rise: number;
   private readonly fall: number;
+  private readonly drain: number;
+  private readonly breakUp: number;
+  private readonly contact: number;
   private readonly scatter: number;
   private readonly settle: number;
-  private froth = 0;
-  private spray = 0;
-  private remaining = 0;
-  private next = 0;
+  private remaining: number;
+  private onset = 0;
+  private delay = 0;
+  private sheet = 0;
+  private follow = 0;
+  private strength = 0;
   private fast = 0;
   private slow = 0;
+  private runOff = 0;
+  private froth = 0;
+  private spray = 0;
+  private next = 0;
 
-  constructor(private readonly rate: number, private readonly random: () => number) {
-    this.deep = new NoiseBand(rate, 135, 1.2);
-    this.body = new NoiseBand(rate, 338, 1.78);
-    this.ripple = new NoiseBand(rate, 1290, 1.45);
-    this.foam = new NoiseBand(rate, 2860, 1.15);
+  constructor(private readonly rate: number, private readonly random: () => number, side: -1 | 1) {
+    this.deep = new NoiseBand(rate, 144, 1.35);
+    this.body = new NoiseBand(rate, 365, 1.6);
+    // Two short, broad resonances excited by the same moving patch of water.
+    this.plank = new NoiseBand(rate, 310 + side * 17, 5.8);
+    this.rim = new NoiseBand(rate, 735 - side * 36, 4.4);
+    this.board.tune(rate, 265 + side * 12, .029);
+    this.edge.tune(rate, 620 - side * 31, .017);
+    this.ripple = new NoiseBand(rate, 1400, 1.45);
+    this.foam = new NoiseBand(rate, 2920, 1.15);
     this.cut = new Filter(rate, 'low', 4900, .74);
-    this.rise = Math.exp(-1 / (.09 * rate));
-    this.fall = Math.exp(-1 / (.48 * rate));
+    this.rise = Math.exp(-1 / (.031 * rate));
+    this.fall = Math.exp(-1 / (.19 * rate));
+    this.drain = Math.exp(-1 / (.38 * rate));
+    this.contact = Math.exp(-1 / (.0045 * rate));
+    this.breakUp = Math.exp(-1 / (.065 * rate));
     this.scatter = Math.exp(-1 / (.007 * rate));
     this.settle = Math.exp(-1 / (.042 * rate));
-    this.remaining = rate * .55 * random();
+    this.remaining = rate * ((side < 0 ? .12 : .63) + .35 * random());
   }
 
   sample(swell: number) {
+    let strike = 0;
     if (--this.remaining <= 0) {
-      this.remaining += this.rate * (.33 + 1.08 * this.random());
-      const strength = .53 + .84 * this.random();
-      this.fast += strength;
-      this.slow += strength;
+      // A second lip of water often catches the same board before the
+      // first has drained. Leave irregular spaces between pairs.
+      this.remaining += this.rate * (.97 + 1.54 * this.random());
+      this.strength = .68 + .56 * this.random();
+      this.follow = this.random() < .62 ? Math.ceil(this.rate * (.18 + .29 * this.random())) : 0;
+      this.delay = Math.ceil(this.rate * (.12 + .20 * this.random()));
+      strike = this.strength * (.36 + .64 * this.random());
+      this.fast += this.strength;
+      this.slow += this.strength;
+    } else if (this.follow > 0 && --this.follow === 0) {
+      const echo = this.strength * (.28 + .48 * this.random());
+      strike = echo * this.random();
+      this.fast += echo;
+      this.slow += echo;
     }
     this.fast *= this.rise;
     this.slow *= this.fall;
-    const lift = (this.slow - this.fast) * swell;
-    // As a lap breaks, some air pockets leave a small burst of spray.
-    // Let that detail subside much sooner than the weight of the wave.
+    const pressure = (this.slow - this.fast) * swell;
+    // The water unpeels from the side some way behind the pressure front.
+    // A glancing wave can still throw a lively little sheet of water.
+    if (this.delay > 0 && --this.delay === 0) {
+      const amount = .24 + .41 * this.random();
+      this.sheet += amount;
+      this.runOff += amount;
+    }
+    this.sheet *= this.breakUp;
+    this.runOff *= this.drain;
+    const wash = (this.runOff - this.sheet) * swell;
+    // A wetted plank takes the load over several milliseconds. Round
+    // the front of the impact so the resonances never start with a click.
+    if (strike) this.onset = 1;
+    this.onset *= this.contact;
+    const knock = (1 - this.onset) * (this.board.sample(strike) + .68 * this.edge.sample(strike));
     this.froth *= this.scatter;
     this.spray *= this.settle;
     let bubble = 0;
     if (--this.next <= 0) {
-      const hz = 366 + 1270 * this.random() ** 2;
-      this.hollow.tune(this.rate, hz, 2.18 / hz);
-      this.next += this.rate * (.009 + .036 * this.random());
+      // Larger trapped pockets give way to smaller ones as the hull lifts.
+      const hz = 360 + 1140 * this.random() ** 2 + 710 * Math.max(0, wash - pressure);
+      this.hollow.tune(this.rate, hz, 4.2 / hz);
+      this.next += this.rate * (11 / hz + .036 * this.random());
       const size = this.random();
-      bubble = (.07 + .89 * lift) * (.28 + 1.19 * size);
-      if (size > .7) {
-        const burst = lift * (size - .7) * 4;
+      // Limit the drive of a large bubble before it rings. A hard cap
+      // on the final mix would also flatten the quieter wash behind it.
+      const force = (.04 + 3.45 * wash) * (.23 + 1.32 * size);
+      bubble = force / Math.sqrt(1 + .36 * force * force);
+      if (size > .67) {
+        const burst = wash * (size - .67) * 5;
         this.froth += burst;
         this.spray += burst;
       }
     }
     const spray = this.spray - this.froth;
-    const water = this.deep.sample(2 * this.random() - 1) * (.183 + .06 * lift)
-      + this.body.sample(2 * this.random() - 1) * (.164 + .115 * lift)
-      + this.ripple.sample(2 * this.random() - 1) * (.107 + .131 * lift + .116 * spray)
-      + this.foam.sample(2 * this.random() - 1) * (.113 + .245 * lift + .249 * spray)
+    const push = 2 * this.random() - 1;
+    const timber = .48 * this.plank.sample(push) + .47 * this.rim.sample(push);
+    const water = this.deep.sample(2 * this.random() - 1) * (.171 + .126 * pressure)
+      + this.body.sample(2 * this.random() - 1) * (.159 - .075 * wash)
+      + timber * pressure + .77 * knock * swell
+      + this.ripple.sample(2 * this.random() - 1) * (.081 + .38 * wash + .25 * spray)
+      + this.foam.sample(2 * this.random() - 1) * (.098 + .56 * wash + .46 * spray)
       + this.hollow.sample(bubble);
-    return this.cut.sample(water);
+    // Match the previous wash at the library’s 15% starting level.
+    return 1.26 * this.cut.sample(water);
   }
 }
 
@@ -180,8 +210,8 @@ export class BoatVoice {
   private rope = 0;
 
   constructor(rate: number, random: () => number) {
-    this.port = new Lap(rate, random);
-    this.starboard = new Lap(rate, random);
+    this.port = new Lap(rate, random, -1);
+    this.starboard = new Lap(rate, random, 1);
     this.rigging = new Rigging(rate, random());
     this.ease = 1 - Math.exp(-1 / (.047 * rate));
   }

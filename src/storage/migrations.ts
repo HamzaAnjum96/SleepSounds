@@ -1,4 +1,5 @@
-import { defaultVolumeFor } from '../data';
+import { defaultVolumeFor, editorDefaults } from '../data';
+import { SOUND_EDITOR_MODELS } from '../components/soundEditorDefs';
 import type { Preset, SoundState } from '../types';
 
 // Migrations: turn whatever is in localStorage (possibly from an older build,
@@ -110,7 +111,22 @@ export function migrateSession(
     ? clamp01(raw.masterVolume)
     : 0.8;
   const mixId = typeof raw.mixId === 'string' ? raw.mixId : undefined;
-  return { state, masterVolume, mixId, artworkId: migrateArtworkId(raw.artworkId) };
+  const artworkId = migrateArtworkId(raw.artworkId);
+  // Night Train used to include window rain. Only replace the untouched
+  // scene on resume. Keep hand edits as a separate mix with the same cover.
+  if (mixId === 'builtin-night-train' && state.rain?.enabled) {
+    const windowRain = SOUND_EDITOR_MODELS.rain.variants?.find(v => v.name === 'At a Window');
+    const unchanged = (layer: SoundState, expected: Record<string, number>) =>
+      Object.entries(layer.tuning ?? {}).every(([key, value]) => value === expected[key]);
+    if (enabledCount === 2 && state.train?.enabled && state.train.volume === .34 && state.rain.volume === .54
+      && unchanged(state.train, editorDefaults('train'))
+      && unchanged(state.rain, { ...editorDefaults('rain'), ...windowRain?.values })) {
+      state.rain = { enabled: false, volume: defaultVolumeFor('rain') };
+    } else {
+      return { state, masterVolume, artworkId: artworkId ?? mixId };
+    }
+  }
+  return { state, masterVolume, mixId, artworkId };
 }
 
 /** A unique id that never throws: `crypto.randomUUID` is undefined in insecure

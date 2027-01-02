@@ -248,7 +248,7 @@ export const BUILTIN_PRESETS: Preset[] = [
     state: builtinState([['stream', 0.22, { flow: 0.43, sparkle: 0.06, depth: 0.78 }], ['fire', 0.44, character('fire', 'Hearth')], ['forest', 0.24]]) },
   { id: 'builtin-rainfall', name: 'Rainfall', createdAt: '', masterVolume: 0.8, state: builtinState([['rain', 0.62, character('rain', 'On a Roof')]]) },
   { id: 'builtin-night-train', name: 'Night Train', createdAt: '', masterVolume: 0.76,
-    state: builtinState([['train', 0.34], ['rain', 0.54, character('rain', 'At a Window')]]) },
+    state: builtinState([['train', 0.34]]) },
   { id: 'builtin-desert-moon', name: 'Desert Moon', createdAt: '', masterVolume: 0.72,
     state: builtinState([['wind', 0.42, { gusts: 0.3, whistle: 0.04, tone: 0.3 }], ['pink-noise', 0.19, { warmth: 0.88, focus: 0.25, air: 0.10 }]]) },
   { id: 'builtin-hidden-falls', name: 'Hidden Falls', createdAt: '', masterVolume: 0.76,

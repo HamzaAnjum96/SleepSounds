@@ -29,6 +29,8 @@ it('keeps the listening guide and plain-text index aligned with the released lib
   const targets = scenes.map(id => id + '&start=paused');
   expect(links(guide).sort()).toEqual(targets.sort());
   for (const target of links(rain + noise)) expect(targets).toContain(target);
+  const rainLinks = BUILTIN_PRESETS.filter(scene => scene.state.rain.enabled).map(scene => scene.id + '&start=paused');
+  expect(links(rain).sort()).toEqual(rainLinks.sort());
 });
 
 it('documents every Rain preset and names real tone presets for each noise colour', () => {

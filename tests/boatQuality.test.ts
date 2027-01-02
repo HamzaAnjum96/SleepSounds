@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { ambient } from '../src/audio/ambient';
 import { SOUND_EDITOR_MODELS } from '../src/components/soundEditorDefs';
 import { BoatVoice } from '../src/audio/boat';
+import { Filter } from '../src/audio/voiceFilters';
 
 function createVoice(rate: number) {
   let state = 32;
@@ -128,4 +129,31 @@ it('Sheltered Cove leaves just water, including after switching from loud riggin
   quiet.render(a, b, water, 0, 0);
   // After the short level ramp, the same laps continue at the same samples.
   expect(l.every((x, i) => i < rate || (x === a[i] && r[i] === b[i]))).toBe(true);
+});
+
+// Compare 50 ms envelopes after folding down to a single speaker. The
+// old water simply raised the hollow bottom and bright spray in sync.
+it('lets a wave meet the hull before the water runs back down', () => {
+  const samples = mono(...ambient.boat.defaults, 32);
+  function envelope(hz: number, q: number) {
+    const band = new Filter(rate, 'band', hz, q);
+    const frames: number[] = [];
+    let energy = 0;
+    for (let i = 0; i < samples.length; i++) {
+      energy += band.sample(samples[i]) ** 2;
+      if ((i + 1) % (rate / 20) === 0) {
+        if (i >= rate / 2) frames.push(Math.log(energy));
+        energy = 0;
+      }
+    }
+    const mean = frames.reduce((sum, x) => sum + x, 0) / frames.length;
+    const scale = Math.sqrt(frames.reduce((sum, x) => sum + (x - mean) ** 2, 0));
+    return frames.map(x => (x - mean) / scale);
+  }
+  const wood = envelope(310, 2.5);
+  const spray = envelope(2900, 1.6);
+  const match = (lag: number) => wood.slice(0, -10).reduce((sum, v, i) => sum + v * spray[i + lag], 0);
+  const trailing = Math.max(...[4, 5, 6, 7].map(match));
+  expect(trailing).toBeGreaterThan(.35);
+  expect(trailing).toBeGreaterThan(match(0) + .12);
 });

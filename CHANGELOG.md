@@ -12,6 +12,16 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.30.2
+
+- Night Train plays just the train. The Rain filter and guide now list
+  only scenes that include Rain. Untouched Night Train sessions resume
+  with the train alone. Saved mixes and hand-edited layers keep their rain.
+- [Wooden Boat](docs/research/boat-at-anchor.md) has a soft hollow sound
+  as a wave meets the side, followed by water draining away. Creaks and
+  ropes remain occasional and can be switched off. A new test checks that
+  you can still hear the two stages of each lap in mono.
+
 ### 0.30.1
 
 - New sounds start close to Rain’s loudness. Fan and Airplane used to

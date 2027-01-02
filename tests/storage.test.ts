@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { defaultVolumeFor } from '../src/data';
+import { defaultVolumeFor, editorDefaults } from '../src/data';
+import { SOUND_EDITOR_MODELS } from '../src/components/soundEditorDefs';
 import { migrateSavedMixes, migrateSession } from '../src/storage/migrations';
 
 const ids = new Set(['rain', 'fire', 'fan']);
@@ -71,6 +72,37 @@ describe('migrateSession', () => {
     );
     // Only finite numbers survive; the string and NaN are dropped.
     expect(s!.state.rain.tuning).toEqual({ intensity: 0.2, drops: 0.55 });
+  });
+});
+
+describe('Night Train sessions', () => {
+  const sounds = new Set(['train', 'rain', 'fan']);
+  const windowRain = SOUND_EDITOR_MODELS.rain.variants!.find(v => v.name === 'At a Window')!.values;
+  const train = { enabled: true, volume: .34, tuning: editorDefaults('train') };
+  const rain = { enabled: true, volume: .54, tuning: { ...editorDefaults('rain'), ...windowRain } };
+  const session = { mixId: 'builtin-night-train', state: { train, rain }, masterVolume: .29 };
+
+  it('updates the old scene on resume while keeping the listener’s master volume', () => {
+    const result = migrateSession(session, sounds)!;
+    expect(result.mixId).toBe(session.mixId);
+    expect(result.masterVolume).toBe(.29);
+    expect(result.state.train).toEqual(train);
+    expect(result.state.rain).toEqual({ enabled: false, volume: defaultVolumeFor('rain') });
+  });
+
+  it('keeps edited layers as a custom mix with the train artwork and leaves named mixes alone', () => {
+    for (const state of [
+      { train, rain: { ...rain, volume: .49 } },
+      { train: { ...train, tuning: { ...train.tuning, speed: .6 } }, rain },
+      { train, rain: { ...rain, tuning: { ...rain.tuning, glass: .5 } } },
+      { train, rain, fan: { enabled: true, volume: .12 } },
+    ]) {
+      const result = migrateSession({ ...session, state }, sounds)!;
+      expect(result).toMatchObject({ state, artworkId: session.mixId });
+      expect(result.mixId).toBeUndefined();
+    }
+    expect(migrateSession({ ...session, mixId: 'my-train' }, sounds)?.state.rain).toEqual(rain);
+    expect(migrateSavedMixes([session], sounds)[0].state.rain).toEqual(rain);
   });
 });
 

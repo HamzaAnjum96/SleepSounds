@@ -41,7 +41,7 @@ test('Android syncs playback, drift and stop without a browser session or SW', a
   await expect.poll(() => states.at(-1)?.slice(1)).toEqual([false, true]);
   await transport('next');
   await expect.poll(() => states.at(-1)).toEqual(['Night Train', false, true]);
-  expect(details.at(-1)).toEqual(['Rhythmic rails · Rain on glass', 0x021d3e]);
+  expect(details.at(-1)).toEqual(['Rhythmic rails', 0x021d3e]);
   expect(covers.at(-1)).toMatch(/\/assets\/night-train-album-[\w-]{8}\.webp$/);
   await transport('previous');
   await expect.poll(() => states.at(-1)).toEqual(['Rainfall', false, true]);
