@@ -12,6 +12,27 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.28.3
+
+- Rain has a new Through glass control. At a Window brings out the short taps on the pane and softens the wash behind it. The other outdoor presets start with the glass effect off. In a Tent keeps its separate controls.
+- Stream now mixes two independent currents. Shower has softer reflections from the tiled room. Underwater has a deeper current and clusters of bubbles that rise together.
+- Added offline guides for Stream, Shower and Underwater with preset and slider examples.
+
+### 0.28.2
+
+- Rain’s Stereo width now moves the drops without changing their timing
+  or the level of the shower. Narrowing the sound keeps the runoff from
+  the roof. The fine spray moves independently on each side.
+- Waterfall has softer high spray and separate splashes on each bank.
+  Passing cars in Distant Traffic move more gently between ears. The
+  rear tyres now follow the front wheels over the same patch of road.
+- Live sounds start with the selected preset or saved slider positions
+  on the first audio block. Later edits still ease in during playback.
+- Added [Rain](docs/research/starlight-0282-rain.md),
+  [Waterfall](docs/research/starlight-0282-waterfall.md) and
+  [Distant Traffic](docs/research/starlight-0282-traffic.md) comparisons
+  with field recordings, plus tests for stereo balance and cold starts.
+
 ### 0.28.1
 
 - Starting a drag while a sound editor opens now stops the reveal scroll

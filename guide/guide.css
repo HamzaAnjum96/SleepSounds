@@ -143,6 +143,9 @@ footer::before { content: ''; width: 100%; height: 1px; background: var(--line);
 .ocean { --painting: url('../src/art/sound-ocean.webp'); }
 .fire { --painting: url('../src/art/sound-fire.webp'); }
 .waterfall { --painting: url('../src/art/sound-waterfall.webp'); }
+.stream { --painting: url('../src/art/sound-stream.webp'); }
+.shower { --painting: url('../src/art/sound-shower.webp'); }
+.underwater { --painting: url('../src/art/sound-underwater.webp'); }
 .traffic { --painting: url('../src/art/sound-traffic.webp'); }
 .leaves { --painting: url('../src/art/sound-leaves.webp'); }
 .dryer { --painting: url('../src/art/sound-dryer.webp'); }

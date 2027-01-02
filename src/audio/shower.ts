@@ -1,5 +1,7 @@
+import { Filter, NoiseBand } from './voiceFilters';
+
 // Short, damped reflections from an enclosed tile room. The four delays mix
-// with an orthogonal matrix on each pass. Only diffuse energy returns, so
+// with an orthogonal matrix on each pass. Most of the return is diffuse, so
 // neither channel is a tap of the other and the mono spray stays intact.
 class TileRoom {
   private readonly a: Float32Array;
@@ -19,17 +21,17 @@ class TileRoom {
     this.damping = 1 - Math.exp(-2 * Math.PI * 4400 / sr);
   }
 
-  reflect(left: number, right: number, feedback: number) {
-    const k = this.damping;
+  reflect(left: number, right: number, feedback: number, steam: number) {
+    const k = this.damping * (1 - .43 * steam);
     const a = this.one += k * (this.a[this.ia] - this.one);
     const b = this.two += k * (this.b[this.ib] - this.two);
     const c = this.three += k * (this.c[this.ic] - this.three);
     const d = this.four += k * (this.d[this.id] - this.four);
     this.a[this.ia] = left + feedback * (a + b + c + d);
     this.b[this.ib] = right + feedback * (a - b + c - d);
-    this.c[this.ic] = -right + feedback * (a + b - c - d);
-    this.d[this.id] = left + feedback * (a - b - c + d);
-    this.left = (a + c - d) * .5;
+    this.c[this.ic] = left + feedback * (a + b - c - d);
+    this.d[this.id] = right + feedback * (a - b - c + d);
+    this.left = (a + b - c) * .5;
     this.right = (b + d - a) * .5;
     if (++this.ia === this.a.length) this.ia = 0;
     if (++this.ib === this.b.length) this.ib = 0;
@@ -38,93 +40,115 @@ class TileRoom {
   }
 }
 
-export class ShowerVoice {
-  private readonly sr: number;
-  private readonly random: () => number;
-  private readonly room: TileRoom;
-  private readonly rateGain: number;
-  private readonly low: number;
-  private readonly body: number;
-  private readonly patterDecay: number;
-  private readonly impactDecay: number;
-  private pipe = 0; private floor = 0;
-  private mist = 0; private veil = 0;
-  private spray = 0; private air = 0;
-  private airBass = 0;
-  private hitsLeft = 0; private hitsRight = 0;
-  private nextHit = 0; private nextSplash = 0;
-  private y1 = 0; private y2 = 0;
-  private ring = 0; private pan = 0;
-  private drift = 0; private target = 0; private hold = 0;
+// One half of the spray footprint. Drops excite a little cloud of spray
+// and a slower splash where they hit the tray. Many can ring out at once.
+class Jets {
+  private readonly spray: NoiseBand;
+  private readonly edge: Filter;
+  private readonly rolloff: Filter;
+  private readonly scatterAir: NoiseBand;
+  private readonly sprayMotion: number;
+  private patch = 0;
+  private hold = 0;
+  private target = 0;
+  private readonly tray: NoiseBand;
+  private readonly base: NoiseBand;
+  private readonly attack: number;
+  private readonly scatter: number;
+  private readonly drain: number;
+  private next = 0;
+  private burst = 0;
+  private mist = 0;
+  private splash = 0;
+  diffuse = 0;
+  high = 0;
+  low = 0;
+  basin = 0;
 
-  constructor(sr: number, random: () => number) {
-    this.sr = sr;
-    this.random = random;
+  constructor(private readonly sr: number) {
+    this.spray = new NoiseBand(sr, 4380, .73);
+    this.edge = new Filter(sr, 'high', 1850, .73);
+    this.rolloff = new Filter(sr, 'low', 12000, .82);
+    this.scatterAir = new NoiseBand(sr, 3430, .62);
+    this.sprayMotion = 1 - Math.exp(-1 / (.040 * sr));
+    this.tray = new NoiseBand(sr, 1740, 1.07);
+    this.base = new NoiseBand(sr, 451, 1.3);
+    this.attack = 1 - Math.exp(-1 / (.00032 * sr));
+    this.scatter = Math.exp(-1 / (.0014 * sr));
+    this.drain = 1 - Math.exp(-1 / (.004 * sr));
+  }
+
+  sample(random: () => number, rate: number, pressure: number) {
+    if ((this.next -= rate) <= 0) {
+      this.next += .06 - .94 * Math.log(1 - random());
+      this.burst += (.27 + .86 * random() ** 2) / (.77 + .46 * pressure);
+    }
+    this.burst *= this.scatter;
+    this.mist += this.attack * (this.burst - this.mist);
+    this.splash += this.drain * (this.mist - this.splash);
+    // Different parts of the cone split up into smaller drops. Let
+    // only the fine spray follow these patches, keeping the tray steady.
+    if (--this.hold <= 0) {
+      this.hold = this.sr * (.041 + .13 * random());
+      this.target = .16 * (random() - .5);
+    }
+    this.patch += this.sprayMotion * (this.target - this.patch);
+    const spray = .8 + .25 * this.mist + this.patch;
+    const fresh = this.spray.sample(2 * random() - 1);
+    this.high = this.rolloff.sample(this.edge.sample(fresh)) * spray;
+    this.diffuse = this.scatterAir.sample(2 * random() - 1) * spray;
+    this.low = this.tray.sample(2 * random() - 1) * (.67 + .43 * this.splash);
+    this.basin = this.base.sample(2 * random() - 1) * (.7 + .39 * this.splash);
+  }
+}
+
+export class ShowerVoice {
+  private readonly room: TileRoom;
+  private readonly a: Jets;
+  private readonly b: Jets;
+  private readonly ease: number;
+  private pressure = -1;
+  private steam = 0;
+  private space = 0;
+
+  constructor(private readonly sr: number, private readonly random: () => number) {
     this.room = new TileRoom(sr);
-    this.rateGain = Math.sqrt(sr / 44100);
-    this.low = 1 - Math.exp(-2 * Math.PI * 190 / sr);
-    this.body = 1 - Math.exp(-2 * Math.PI * 1320 / sr);
-    this.patterDecay = Math.exp(-1 / (.0022 * sr));
-    this.impactDecay = Math.exp(-1 / (.0054 * sr));
+    this.a = new Jets(sr);
+    this.b = new Jets(sr);
+    this.ease = 1 - Math.exp(-1 / (.018 * sr));
   }
 
   render(left: Float32Array, right: Float32Array, pressure: number, steam: number, room: number) {
-    const sr = this.sr, random = this.random;
-    const top = 1 - Math.exp(-2 * Math.PI * (3850 + pressure * 2050 - steam * 2450) / sr);
-    const driftStep = 1 / (sr * .33);
-    const spacing = sr / (82 + pressure * 225);
-    const feedback = .5 * (.36 + room * .42);
-    const wet = .15 + room * .54;
-    const gain = (.335 + pressure * .128) / (1 + .28 * wet);
+    const { a, b, random, ease, sr } = this;
+    if (this.pressure < 0) {
+      this.pressure = pressure;
+      this.steam = steam;
+      this.space = room;
+    }
     for (let i = 0; i < left.length; i++) {
-      if (--this.hold <= 0) {
-        this.target = random() - .5;
-        this.hold = sr * (.32 + random() * 1.35);
-      }
-      this.drift += driftStep * (this.target - this.drift);
-      const flow = 1 + this.drift * .20;
-      const center = (random() * 2 - 1) * this.rateGain;
-      const side = (random() * 2 - 1) * this.rateGain;
-      this.pipe += this.low * (center - this.pipe);
-      this.floor += this.body * (center - this.pipe - this.floor);
-      this.mist += top * (center - this.pipe - this.mist);
-      this.veil += top * (this.mist - this.veil);
-      this.airBass += this.body * (side - this.airBass);
-      this.spray += top * (side - this.airBass - this.spray);
-      this.air += top * (this.spray - this.air);
-      // Clusters of jets hitting the tray excite very short patches of
-      // broad spray. The two ears share the impact but hear different spray.
-      if (--this.nextHit <= 0) {
-        const position = random();
-        const force = .10 + .34 * random();
-        this.hitsLeft += force * (1 - position);
-        this.hitsRight += force * position;
-        this.nextHit = spacing * (.09 - .91 * Math.log(1 - random())) / flow;
-      }
-      this.hitsLeft *= this.patterDecay;
-      this.hitsRight *= this.patterDecay;
+      this.pressure += ease * (pressure - this.pressure);
+      this.steam += ease * (steam - this.steam);
+      this.space += ease * (room - this.space);
+      const p = this.pressure, s = this.steam, size = this.space;
+      const rate = (385 + 1020 * p) / sr;
+      a.sample(random, rate, p);
+      b.sample(random, rate, p);
 
-      // A larger drop occasionally excites a muted basin resonance. Use
-      // a damped recurrence between events, with a zero first sample.
-      if (--this.nextSplash <= 0) {
-        const phase = 2 * Math.PI * (310 + random() * 1150) / sr;
-        this.ring = 2 * this.impactDecay * Math.cos(phase);
-        this.y1 = 0;
-        this.y2 = -Math.sin(phase) * (.125 + random() * .27);
-        this.pan = random() - .5;
-        this.nextSplash = sr * (.031 + random() * .056) / (.75 + pressure);
-      }
-      const ring = this.ring * this.y1 - this.impactDecay ** 2 * this.y2;
-      this.y2 = this.y1;
-      this.y1 = ring;
-      const hit = ring * Math.min(1, this.nextSplash * (800 / sr));
-      const jet = this.veil * (.15 + pressure * .145) + this.floor * .59;
-      const detail = this.air * (.14 + .04 * pressure);
-      const l = jet + detail + (this.veil + this.air) * this.hitsLeft + hit * (.8 - this.pan);
-      const r = jet - detail + (this.veil - this.air) * this.hitsRight + hit * (.8 + this.pan);
-      this.room.reflect(l, r, feedback);
-      left[i] = Math.tanh(gain * flow * (l + this.room.left * wet));
-      right[i] = Math.tanh(gain * flow * (r + this.room.right * wet));
+      // Fine mist spreads around the listener. The tray sounds closer
+      // to the middle and the deeper basin is shared by both ears.
+      const mist = (1.06 + .53 * p) * (1 - .66 * s);
+      const wet = .075 + .79 * size;
+      const tray = .335 + .21 * s;
+      const low = (.113 + .093 * s) * (a.basin + b.basin);
+      const l = low + mist * (.91 * a.high + .44 * b.high) + tray * (.83 * a.low + .56 * b.low);
+      const r = low + mist * (.91 * b.high + .44 * a.high) + tray * (.83 * b.low + .56 * a.low);
+      // The many reflected jets follow the direct spray’s envelopes
+      // with fresh fine detail. Only a faint direct tap reaches the tile
+      // network, avoiding strong comb filtering on a single speaker.
+      this.room.reflect(.13 * l + a.diffuse * mist, .13 * r + b.diffuse * mist, .16 + .21 * size, s);
+      const gain = .0418 * (1 + .23 * p + .36 * s) / (1 + .15 * wet);
+      left[i] = gain * (l + this.room.left * wet);
+      right[i] = gain * (r + this.room.right * wet);
     }
   }
 }

@@ -1,5 +1,7 @@
+import { Filter } from './voiceFilters';
+
 // Small eddies collect air into loose groups of bubbles, with separate
-// activity on opposite banks. The shared current underneath stays centred.
+// activity on opposite banks. Both ears hear the lower current.
 class Eddy {
   private value = 1;
   private slope = 0;
@@ -28,10 +30,13 @@ class Bubbles {
   private cursor = 0;
   private untilNext = 0;
   private readonly attack: number;
+  private group = 0;
+  private side = 0;
+  private stone = 0;
 
   constructor(private readonly rate: number, private readonly random: () => number) {
     const size = Math.ceil(rate * .040);
-    this.attack = 1 - Math.exp(-1 / (.00018 * rate));
+    this.attack = 1 - Math.exp(-1 / (.00026 * rate));
     this.left = new Float32Array(size);
     this.right = new Float32Array(size);
   }
@@ -50,7 +55,7 @@ class Bubbles {
     let b = Math.cos(phase);
     let env = 1;
     let onset = 0;
-    const l = level * (1 - pan), r = level * (1 + pan);
+    const l = level * Math.sqrt(1 - pan), r = level * Math.sqrt(1 + pan);
     let j = this.cursor;
     let spray = 0;
     for (let i = 0; i < samples; i++) {
@@ -70,23 +75,32 @@ class Bubbles {
   }
 
   mix(left: Float32Array, right: Float32Array, i: number, flow: number, sparkle: number,
-    depth: number, near: number, far: number, strength: number) {
+    depth: number, near: number, far: number, shallow: number) {
     if (this.untilNext-- <= 0) {
       const random = this.random;
-      // Faster currents entrain larger cavities. A shallow trickle
-      // exposes fine splashes that disappear under a rushing creek.
-      const fine = random() < .40 + .23 * sparkle + .5 * (1 - flow);
-      const frequency = fine
-        ? 1490 + random() * (3850 + sparkle * 3200)
-        : 390 + (1 - depth) * 580 + random() ** 2 * 1020;
-      const pan = 1.27 * (random() - .5);
+      // Air entrained beside a stone breaks up into a loose group.
+      // Each group has its own side, pitch range and local flow.
+      if (this.group === 0) {
+        this.side = 1.66 * (random() - .5);
+        this.stone = random();
+        this.group = 2 + Math.floor(random() * 5);
+      }
+      this.group--;
+      const pan = this.side + .25 * (random() - .5);
       const activity = pan < 0 ? near : far;
-      const level = strength * activity * (.55 + .77 * random() ** 2) *
-        (fine ? .135 + .13 * sparkle : .136);
+      const fine = random() < Math.min(.94, .44 + .21 * sparkle + .24 * (1 - flow) + .22 * shallow);
+      const span = 3200 + sparkle * 2800 + (3620 - 1720 * depth) * shallow;
+      const frequency = fine
+        ? 1350 + (.34 * this.stone + .66 * random()) * span
+        : 330 + (1 - depth) * 535 + (.42 * this.stone + .58 * random() ** 2) * 1020;
+      const strength = .65 + .93 * shallow + .095 * sparkle;
+      const level = strength * activity * (.52 + .86 * random() ** 2)
+        * (fine ? .138 + .125 * sparkle : .14);
       this.add(frequency, level, pan);
-      // The minimum gap bounds the compute cost of an unusually busy burst.
-      const rate = (360 + flow * 100) * (.5 * (near + far));
-      this.untilNext = Math.floor(this.rate * (.16 - .84 * Math.log(1 - random())) / rate);
+      // Shorter gaps within a group. Preserve the overall arrival rate.
+      const rate = (380 + flow * 170 + 179 * shallow) * (.5 * (near + far));
+      const gap = (.22 - .78 * Math.log(1 - random())) * (this.group ? .84 : 1.56);
+      this.untilNext = Math.floor(this.rate * gap / rate);
     }
     const j = this.cursor;
     left[i] += this.left[j];
@@ -101,63 +115,86 @@ function limit(x: number) {
   return excess <= 0 ? x : Math.sign(x) * (.55 + excess / (1 + 4 * excess));
 }
 
+// Two banks have their own currents and breaking ripples. The lower
+// wash stays relatively even while small splashes pass in groups.
+class Bank {
+  private readonly wash: Filter;
+  private readonly body: Filter;
+  private readonly pool: Filter;
+  private readonly high: Filter;
+  private readonly spray: Filter;
+  private readonly low: Filter;
+  private readonly eddy: Eddy;
+  water = 0;
+  ripple = 0;
+
+  constructor(rate: number, period: number) {
+    this.wash = new Filter(rate, 'high', 251, .74);
+    this.body = new Filter(rate, 'low', 1020, .72);
+    this.pool = new Filter(rate, 'low', 462, .66);
+    this.high = new Filter(rate, 'high', 1260, .72);
+    this.spray = new Filter(rate, 'low', 3720, .73);
+    this.low = new Filter(rate, 'low', 7150, .68);
+    this.eddy = new Eddy(rate * period, .55);
+  }
+
+  sample(random: () => number, depth: number) {
+    const activity = this.eddy.step(random);
+    const water = this.body.sample(this.wash.sample(2 * random() - 1));
+    const ripple = this.low.sample(this.spray.sample(this.high.sample(2 * random() - 1)));
+    this.water = (.92 + .08 * activity) * (water + .5 * depth * this.pool.sample(water));
+    this.ripple = ripple * (.57 + .43 * activity);
+    return activity;
+  }
+}
+
 export class StreamVoice {
   private readonly bubbles: Bubbles;
-  private readonly current: Eddy;
-  private readonly near: Eddy;
-  private readonly far: Eddy;
+  private readonly a: Bank;
+  private readonly b: Bank;
   private readonly rateGain: number;
-  private body = 0;
-  private low = 0;
-  private mid = 0;
-  private ripple = 0;
-  private rippleLow = 0;
-  private spray = 0;
-  private sprayLow = 0;
+  private readonly smooth: number;
+  private readonly left: Filter;
+  private readonly right: Filter;
+  private flow = -1;
+  private sparkle = 0;
+  private depth = 0;
 
-  constructor(private readonly sampleRate: number, private readonly random: () => number) {
-    this.bubbles = new Bubbles(sampleRate, random);
-    this.current = new Eddy(sampleRate * 1.6, .16);
-    this.near = new Eddy(sampleRate * .105, .65);
-    this.far = new Eddy(sampleRate * .135, .65);
-    this.rateGain = Math.sqrt(sampleRate / 48000);
+  constructor(rate: number, private readonly random: () => number) {
+    this.bubbles = new Bubbles(rate, random);
+    this.a = new Bank(rate, .088);
+    this.b = new Bank(rate, .113);
+    this.left = new Filter(rate, 'low', 7550, .68);
+    this.right = new Filter(rate, 'low', 7550, .68);
+    this.rateGain = Math.sqrt(rate / 48000);
+    this.smooth = 1 - Math.exp(-1 / (.024 * rate));
   }
 
   render(left: Float32Array, right: Float32Array, flow: number, sparkle: number, depth: number) {
-    const random = this.random;
-    const k = -2 * Math.PI / this.sampleRate;
-    const bass = 1 - Math.exp(k * (260 - 190 * depth));
-    const body = 1 - Math.exp(k * (660 + 580 * flow - 210 * depth));
-    const mid = 1 - Math.exp(k * (1350 + flow * 900));
-    const low = 1 - Math.exp(k * 870);
-    const high = 1 - Math.exp(k * (2300 + sparkle * 3200 + flow * 1150));
-    const bed = this.rateGain * (.02 + flow * .75 + depth * .53) * (.53 + .55 * Math.min(1, flow * 2));
-    const detail = this.rateGain * (.048 + .07 * sparkle + flow * .035);
-    const gain = 1.31 - .37 * flow;
-    const bubbles = .33 + 1.42 * (1 - flow) ** 2 + .21 * sparkle;
-
+    const { random, a, b, smooth } = this;
+    if (this.flow < 0) {
+      this.flow = flow;
+      this.depth = depth;
+      this.sparkle = sparkle;
+    }
     for (let i = 0; i < left.length; i++) {
-      const speed = this.current.step(random);
-      const near = this.near.step(random), far = this.far.step(random);
-      const x = random() * 2 - 1;
-      this.low += bass * (x - this.low);
-      this.body += body * (x - this.low - this.body);
-      this.mid += mid * (this.body - this.mid);
-
-      // Independent high-frequency spray widens the upper range
-      // while the low current stays balanced on a mono speaker.
-      const y = random() * 2 - 1;
-      this.rippleLow += low * (x - this.rippleLow);
-      this.ripple += high * (x - this.rippleLow - this.ripple);
-      this.sprayLow += low * (y - this.sprayLow);
-      this.spray += high * (y - this.sprayLow - this.spray);
-      const water = this.mid * bed * speed;
-      const hiss = detail * speed;
-      left[i] = water + hiss * (.38 + .62 * near) * (this.ripple + this.spray * 1.24);
-      right[i] = water + hiss * (.38 + .62 * far) * (this.ripple - this.spray * 1.24);
-      this.bubbles.mix(left, right, i, flow, sparkle, depth, near, far, bubbles * speed);
-      left[i] = limit(left[i] * gain);
-      right[i] = limit(right[i] * gain);
+      this.flow += smooth * (flow - this.flow);
+      this.depth += smooth * (depth - this.depth);
+      this.sparkle += smooth * (sparkle - this.sparkle);
+      const f = this.flow, s = this.sparkle, d = this.depth;
+      // A shallow trickle exposes individual bubbles and their spray.
+      // Higher flow fills the gaps and covers those little splashes.
+      const shallow = Math.max(0, Math.min(1, (.555 - f - .215 * d) / .24));
+      const bed = this.rateGain * (.119 + .9 * f + .34 * d) * (1 - (.88 - .13 * d) * shallow);
+      const detail = this.rateGain * (.08 + .158 * s + .125 * f + .121 * shallow);
+      const near = a.sample(random, d), far = b.sample(random, d);
+      // Crossfeed the banks more in the lower wash than in the spray.
+      left[i] = bed * (.88 * a.water + .48 * b.water) + detail * (.95 * a.ripple + .313 * b.ripple);
+      right[i] = bed * (.88 * b.water + .48 * a.water) + detail * (.95 * b.ripple + .313 * a.ripple);
+      this.bubbles.mix(left, right, i, f, s, d, near, far, shallow);
+      const gain = 1 - .36 * Math.max(0, 1 - 3 * f) * shallow;
+      left[i] = limit(this.left.sample(left[i]) * gain);
+      right[i] = limit(this.right.sample(right[i]) * gain);
     }
   }
 }

@@ -1,88 +1,165 @@
-// A submerged, moving field. The low current is common to both channels.
-// Short, soft air pockets surface in irregular groups, with no sustained
-// whistles or pitch sweeps. State is retained across audio render quanta.
-export class UnderwaterVoice {
-  private readonly sr: number;
-  private readonly random: () => number;
-  private readonly rateGain: number;
-  private readonly subCut: number;
-  private readonly sideCut: number;
-  private deep = 0; private pressure = 0;
-  private bass = 0; private mid = 0;
-  private side = 0; private sideTop = 0; private sideBass = 0;
-  private drift = 0; private target = 0; private change = 0;
-  private eddy = 0; private flutter = 0; private hold = 0;
-  private pending = 0; private gap = 0; private duration = 0; private age = 0;
-  private pan = 0; private position = 0;
-  private phase = 0; private rate = 0; private size = 0;
-  private bubbleTone = 0;
+import { Filter, NoiseBand } from './voiceFilters';
 
-  constructor(sr: number, random: () => number) {
-    this.sr = sr;
-    this.random = random;
-    this.rateGain = Math.sqrt(sr / 44100);
-    this.subCut = 1 - Math.exp(-2 * Math.PI * 54 / sr);
-    this.sideCut = 1 - Math.exp(-2 * Math.PI * 205 / sr);
-    this.gap = sr * (.16 + random() * .61);
+// One bank of broken water. The swell builds slowly, then the trapped air
+// breaks into smaller pockets. Keep tails in a ring so impacts can overlap.
+class Breaker {
+  private readonly water: NoiseBand;
+  private readonly foam: NoiseBand;
+  private readonly air: Float32Array;
+  private cursor = 0;
+  private gap: number;
+  private pocket = 0;
+  private seed: number;
+  private count = 0;
+  private pitch = 0;
+  private force = 0;
+  private swell = 0;
+  private hold = 0;
+  private turbulence = 0;
+  private readonly movement: number;
+  private readonly dispersal: number;
+
+  constructor(private readonly rate: number, random: () => number) {
+    this.water = new NoiseBand(rate, 370, .78);
+    this.foam = new NoiseBand(rate, 1220, 1.05);
+    this.air = new Float32Array(Math.ceil(.06 * rate));
+    this.movement = 1 - Math.exp(-1 / (.32 * rate));
+    this.dispersal = Math.exp(-1 / (.094 * rate));
+    this.gap = rate * (.17 + .5 * random());
+    this.seed = (random() * 4294967296 | 0) || 1;
+  }
+
+  // Bubble density can change without moving the next swell.
+  private readonly noise = () => {
+    let seed = this.seed;
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    this.seed = seed;
+    return (seed >>> 0) / 4294967296;
+  };
+
+  private burst(depth: number) {
+    const random = this.noise;
+    const { rate, air } = this;
+    if (!this.count) {
+      this.count = 4 + Math.floor(9 * random());
+      this.pitch = (420 + 680 * random()) * (1.35 - .55 * depth);
+      this.force = .48 + .48 * random();
+    }
+    const hz = this.pitch * (.82 + .64 * random());
+    const strength = this.force * (.43 + .57 * random());
+    this.pitch = Math.min(1730, this.pitch * (1.04 + .15 * random()));
+    this.force *= .953;
+    this.gap = --this.count > 0 ? rate * (.007 + .068 * random() ** 2)
+      : rate * (.24 + 1.2 * random());
+    this.pocket = Math.min(1.3, this.pocket + .62 * strength);
+
+    // A rounded onset, a brief upward bend and a short noisy tail.
+    // The larger, lower bubbles ring longer.
+    const life = (.0008 + 2.65 / hz) * (.62 + .72 * random());
+    const length = Math.min(air.length, Math.ceil(rate * 6 * life));
+    const decay = Math.exp(-1 / (rate * life));
+    const attack = 1 - Math.exp(-1 / (rate * .00058));
+    const pitch = 2 * Math.sin(Math.PI * hz / rate);
+    const rise = .045 + .135 * random();
+    let a = 0, b = 1, env = 1, wet = 0, onset = 0, j = this.cursor;
+    for (let i = 0; i < length; i++) {
+      const w = pitch * (1 + rise * (1 - env));
+      a += w * b;
+      b -= w * a;
+      wet += .34 * (2 * random() - 1 - wet);
+      air[j] += (a + .86 * wet) * strength * onset * env;
+      env *= decay;
+      onset += attack * (1 - onset);
+      if (++j === air.length) j = 0;
+    }
+  }
+
+  sample(random: () => number, depth: number, bubbles: number, current: number) {
+    if (--this.hold <= 0) {
+      this.swell = random() * 2 - 1;
+      this.hold = this.rate * (.24 + 1.4 * random());
+    }
+    this.turbulence += this.movement * (this.swell - this.turbulence);
+    this.gap -= this.count ? 1 : .32 + 1.25 * bubbles;
+    if (this.gap <= 0) this.burst(depth);
+    const ring = this.air[this.cursor];
+    this.air[this.cursor] = 0;
+    if (++this.cursor === this.air.length) this.cursor = 0;
+    this.pocket *= this.dispersal;
+    const flow = this.water.sample(random() * 2 - 1);
+    const mist = this.foam.sample(random() * 2 - 1);
+    const wash = flow * (.019 + .024 * current) * (1 + current * .80 * this.turbulence);
+    // Keep a few close pockets audible at small settings without
+    // letting a dense cluster mask the water at the top of the slider.
+    const amount = bubbles * (1.6 - .8 * bubbles);
+    const spray = mist * (.0038 + .092 * this.pocket * amount) + .29 * ring * amount;
+    return wash * (1.16 - .70 * depth) + spray * (1.37 - depth);
+  }
+}
+
+export class UnderwaterVoice {
+  private readonly left: Breaker;
+  private readonly right: Breaker;
+  private readonly pressure: NoiseBand;
+  private readonly low: Filter;
+  private readonly body: NoiseBand;
+  private readonly bodyCut: Filter;
+  private readonly topL: Filter;
+  private readonly topR: Filter;
+  private readonly cutL: Filter;
+  private readonly cutR: Filter;
+  private readonly ease: number;
+  private readonly slow: number;
+  private depth = -1;
+  private bubbles = 0;
+  private current = 0;
+  private drift = 0;
+  private target = 0;
+  private hold = 0;
+
+  constructor(private readonly rate: number, private readonly random: () => number) {
+    this.left = new Breaker(rate, random);
+    this.right = new Breaker(rate, random);
+    this.pressure = new NoiseBand(rate, 42, .86);
+    this.low = new Filter(rate, 'low', 97, .72);
+    this.body = new NoiseBand(rate, 138, .74);
+    this.bodyCut = new Filter(rate, 'low', 365, .69);
+    this.topL = new Filter(rate, 'low', 2600, .82);
+    this.topR = new Filter(rate, 'low', 2600, .82);
+    this.cutL = new Filter(rate, 'low', 2420, .74);
+    this.cutR = new Filter(rate, 'low', 2420, .74);
+    this.ease = 1 - Math.exp(-1 / (.022 * rate));
+    this.slow = 1 - Math.exp(-1 / (.94 * rate));
   }
 
   render(left: Float32Array, right: Float32Array, depth: number, bubbles: number, current: number) {
-    const sr = this.sr, random = this.random;
-    const cutoff = 1 - Math.exp(-2 * Math.PI * (380 - 260 * depth) / sr);
-    const detail = 1 - Math.exp(-2 * Math.PI * (840 - 470 * depth) / sr);
-    const smooth = 1 - Math.exp(-2 * Math.PI * (1270 - 500 * depth) / sr);
-    const gain = 1.46 + 1.32 * depth * depth;
-    const driftSlew = 1 / (sr * .95);
-    const eddySlew = 1 / (sr * .16);
-
+    if (this.depth < 0) {
+      this.depth = depth;
+      this.bubbles = bubbles;
+      this.current = current;
+    }
+    const { random, ease } = this;
     for (let i = 0; i < left.length; i++) {
-      if (--this.change <= 0) {
-        this.target = random() * 2 - 1;
-        this.change = sr * (1.25 + random() * 4.1) / (.72 + current * .72);
-      }
+      this.depth += ease * (depth - this.depth);
+      this.bubbles += ease * (bubbles - this.bubbles);
+      this.current += ease * (current - this.current);
       if (--this.hold <= 0) {
-        this.flutter = 2 * random() - 1;
-        this.hold = sr * (.14 + random() * .7);
+        this.hold = this.rate * (.7 + 2.4 * random());
+        this.target = random() * 2 - 1;
       }
-      this.drift += driftSlew * (this.target - this.drift);
-      this.eddy += eddySlew * (this.flutter - this.eddy);
-      const turbulence = 1 + current * (.53 * this.drift + .13 * this.eddy);
-      const x = (random() * 2 - 1) * this.rateGain;
-      const y = (random() * 2 - 1) * this.rateGain;
-      this.deep += this.subCut * (x - this.deep);
-      this.pressure += this.subCut * (x - this.deep - this.pressure);
-      this.bass += cutoff * (x - this.deep - this.pressure - this.bass);
-      this.mid += cutoff * (this.bass - this.mid);
-      this.sideBass += this.sideCut * (y - this.sideBass);
-      this.side += detail * (y - this.sideBass - this.side);
-      this.sideTop += detail * (this.side - this.sideTop);
-      const body = this.mid * gain * turbulence;
-      const water = this.sideTop * (.16 + .32 * current) * (1 + .26 * this.eddy);
-
-      if (--this.gap <= 0) {
-        if (this.pending === 0) {
-          this.position = random() - .5;
-          this.pending = 1 + Math.floor(random() * (1 + bubbles * 4));
-        }
-        this.pan = this.position + (random() - .5) * .31;
-        this.age = 0;
-        this.phase = 0;
-        this.rate = 2 * Math.PI * (285 + random() * (650 - depth * 310)) / sr;
-        this.size = bubbles * (.115 + random() * .23) * (1 - .25 * depth);
-        this.duration = sr * (.010 + random() * .016);
-        this.gap = --this.pending > 0 ? sr * (.045 + random() * .113)
-          : sr * (.31 + random() * 1.06) / (.43 + 1.5 * bubbles);
-      }
-      let air = 0;
-      if (this.age < this.duration) {
-        const t = this.age++ / this.duration;
-        this.phase += this.rate * (1 + .095 * t);
-        const window = 4 * t * (1 - t);
-        air = this.size * window * window * Math.sin(this.phase);
-      }
-      this.bubbleTone += smooth * (air - this.bubbleTone);
-      left[i] = Math.tanh(body + water + this.bubbleTone * (.83 - this.pan));
-      right[i] = Math.tanh(body - water + this.bubbleTone * (.83 + this.pan));
+      this.drift += this.slow * (this.target - this.drift);
+      // The slow pressure changes travel across both sides. Keep the
+      // underlying current steady as the surface moves.
+      const surge = this.low.sample(this.pressure.sample(random() * 2 - 1));
+      const water = this.bodyCut.sample(this.body.sample(random() * 2 - 1));
+      const low = surge * (.052 + .015 * this.depth) * (1 + .46 * this.current * this.drift)
+        + water * (.067 - .042 * this.depth);
+      const a = this.left.sample(random, this.depth, this.bubbles, this.current);
+      const b = this.right.sample(random, this.depth, this.bubbles, this.current);
+      left[i] = Math.tanh(1.08 * (low + this.cutL.sample(this.topL.sample(.99 * a + .14 * b))));
+      right[i] = Math.tanh(1.08 * (low + this.cutR.sample(this.topR.sample(.99 * b + .14 * a))));
     }
   }
 }

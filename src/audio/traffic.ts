@@ -37,6 +37,7 @@ class Lane {
   private readonly rumble = new Band();
   private readonly motor = new Band();
   private readonly overtone = new Band();
+  private readonly whine = new Band();
   private readonly tread = new Band();
   private readonly spray = new Band();
   private phase = 1;
@@ -49,6 +50,9 @@ class Lane {
   private air = 0;
   private surface = 0;
   private grain = 0;
+  private readonly road: Float32Array;
+  private position = 0;
+  private axleDelay = 0;
   private cut = 0;
   private body = 0;
   private engine = 0;
@@ -57,14 +61,14 @@ class Lane {
   private hissStep = 0;
   private detailStep = 0;
   private readonly bassCut: number;
-  private readonly topCut: number;
+  private topCut = 0;
   pan = 0;
 
   constructor(private readonly rate: number, private readonly random: () => number,
     private readonly direction: number) {
-    this.rumble.tune(155, rate, .46);
+    this.rumble.tune(140, rate, .44);
     this.spray.tune(2500, rate, .68);
-    this.topCut = 1 - Math.exp(-2 * Math.PI * 7380 / rate);
+    this.road = new Float32Array(Math.ceil(.15 * rate / STEP));
     this.bassCut = 1 - Math.exp(-2 * Math.PI * 530 / rate);
   }
 
@@ -74,6 +78,9 @@ class Lane {
       this.phase = this.duration ? this.phase - 1 : (this.direction > 0 ? .23 : .57);
       this.duration = 5.5 + 7 * random();
       this.speed = .8 + .42 * random();
+      // A 2.7 m wheelbase at about 28 m/s. Keep the axle delay
+      // independent of the density slider.
+      this.axleDelay = Math.round(.095 * rate / (this.speed * STEP));
       this.weight = .72 + .53 * random();
       this.engineHz = 64 + 57 * random();
       this.tyreHz = 865 + 391 * random();
@@ -86,29 +93,49 @@ class Lane {
     const x = time * this.speed / ((time < 0 ? .58 : 1.08) + distance * .77);
     const radial = x / Math.sqrt(1 + x * x);
     const edge = Math.min(1, 6 * Math.min(this.phase, 1 - this.phase));
-    const pass = edge * edge * (3 - 2 * edge) / (1 + x * x);
+    const taper = edge * edge * (3 - 2 * edge);
+    const pass = taper / (1 + x * x);
+    const presence = Math.sqrt(pass);
+    // A tail of finer spray follows the rear wheels. It peaks later
+    // on wet tarmac, when tyre noise is turned up.
+    const trail = x - (.11 + .36 * tyres);
+    const spray = taper / (1 + trail * trail);
     this.phase += STEP * flow / (rate * this.duration);
-    const close = (1.24 - .55 * distance) * pass * this.weight;
+    // The broader swell of the engine is audible before tyre hiss
+    // reaches the listener.
+    const level = (1.24 - .55 * distance) * this.weight;
+    const close = level * pass;
+    const body = level * taper / (1 + .72 * x * x);
     // Irregular changes of road surface ride on the passing tread.
     const k = STEP / (.067 * rate);
     this.grain += Math.sqrt(k) * .24 * (2 * random() - 1) - k * this.grain;
+    // The back wheels cross the same patches of tarmac as the front.
+    const rear = this.road[(this.position + this.road.length - this.axleDelay) % this.road.length];
+    this.road[this.position] = this.grain;
+    if (++this.position === this.road.length) this.position = 0;
+
     const pitch = 1 / (1 + .085 * this.speed * radial);
     this.motor.tune(this.engineHz * pitch, rate, 49);
     this.overtone.tune(2 * this.engineHz * pitch, rate, 34);
-    this.tread.tune(1130 + pass * (this.tyreHz * pitch - 1130), rate, 2 + .77 * pass);
+    this.whine.tune(4 * this.engineHz * pitch, rate, 23);
+    this.tread.tune(1060 + presence * (this.tyreHz * pitch - 1060), rate, 1.9 + .77 * pass);
     const far = .85 + .30 * density;
-    const level = (.47 + 1.325 * tyres) * (1.39 - .60 * distance);
-    const tread = level / (1 + .42 * Math.max(0, level - 1));
-    this.cut = 1 - Math.exp(-2 * Math.PI * (1100 + 1660 * (1 - distance) + 840 * pass) / rate);
-    this.body = .020 * far + .015 * close;
-    this.engine = .017 * close;
+    const wet = (.47 + 1.325 * tyres) * (1.39 - .60 * distance);
+    const tread = wet / (1 + .42 * Math.max(0, wet - 1));
+    // High frequencies fade faster with distance than the rumble.
+    // Open both filters briefly as the rear wheels pass.
+    this.cut = 1 - Math.exp(-2 * Math.PI * (900 + 1460 * (1 - distance) + 1620 * spray) / rate);
+    this.topCut = 1 - Math.exp(-2 * Math.PI * (1540 + 1550 * (1 - distance) + 5300 * spray) / rate);
+    this.body = .0165 * far + .020 * body;
+    this.engine = .015 * body;
     // Interpolate rapid variations in the hiss between position updates.
-    const grain = Math.max(-.35, Math.min(.35, this.grain));
-    const hiss = tread * (.016 * far + .046 * close * (1 + grain));
-    const detail = tread * (.002 * far + .024 * close * pass * (1 + 2 * grain));
+    const grain = Math.max(-.37, Math.min(.37, .83 * this.grain + .65 * rear));
+    const hiss = tread * (.015 * far + .046 * close * (1 + grain));
+    const splash = spray * spray * (1 + 2 * Math.max(-.4, Math.min(.4, rear)));
+    const detail = tread * (.0015 * far + .027 * level * splash);
     this.hissStep = (hiss - this.hiss) / STEP;
     this.detailStep = (detail - this.detail) / STEP;
-    this.pan = this.direction * (.36 + .39 * radial * pass);
+    this.pan = this.direction * (.058 + .29 * radial * presence);
   }
 
   sample() {
@@ -121,7 +148,7 @@ class Lane {
     this.air += this.cut * (tyres - this.air);
     this.surface += this.topCut * (this.air - this.surface);
     const x = random() * 2 - 1;
-    const motor = this.motor.sample(x) + .56 * this.overtone.sample(x);
+    const motor = this.motor.sample(x) + .65 * this.overtone.sample(x) + .48 * this.whine.sample(x);
     return this.body * this.low + this.engine * motor + this.surface;
   }
 }
@@ -132,6 +159,11 @@ function limit(x: number) {
 }
 
 export class TrafficVoice {
+  // A short, dispersed reflection fills the stereo field without pulling
+  // every individual car hard to one ear. It drops out in mono.
+  private readonly reflection: Float32Array;
+  private index = 0;
+  private readonly offset: number;
   private readonly near: Lane;
   private readonly far: Lane;
   private readonly smooth: number;
@@ -142,6 +174,8 @@ export class TrafficVoice {
   private started = false;
 
   constructor(rate: number, random: () => number) {
+    this.offset = Math.ceil(.0152 * rate);
+    this.reflection = new Float32Array(2 * this.offset);
     this.near = new Lane(rate, random, 1);
     this.far = new Lane(rate, random, -1);
     this.smooth = 1 - Math.exp(-STEP / (.08 * rate));
@@ -163,7 +197,13 @@ export class TrafficVoice {
       this.remaining--;
       const a = near.sample(), b = far.sample();
       const mid = a + b;
-      const side = a * near.pan + b * far.pan;
+      // Delay then scatter through a single all-pass section.
+      const late = this.reflection[this.index];
+      const early = this.reflection[(this.index + this.offset) % this.reflection.length];
+      const spread = late - .55 * early;
+      this.reflection[this.index] = a - b + .55 * early;
+      if (++this.index === this.reflection.length) this.index = 0;
+      const side = a * near.pan + b * far.pan + .38 * spread;
       left[i] = limit(mid + side);
       right[i] = limit(mid - side);
     }

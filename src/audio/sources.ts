@@ -329,8 +329,6 @@ interface WorkletConfig {
   module: string;                       // Vite URL or public/worklets filename
   processor: string;                    // registerProcessor name
   params: Record<string, number>;       // initial AudioParam values (excl. running)
-  /** Maps the 3-slider editor keys to worklet param names (identity if omitted). */
-  paramMap?: Record<string, string>;
 }
 
 /** The shared engine AudioContext (worklets + WAV both run on it now), plus a
@@ -369,11 +367,17 @@ class WorkletSource implements MixerSource {
     await loadWorkletModule(ctx, this.cfg.module);
     if (intent !== this.intent || this.node) return;
 
+    // Start at the requested surface and tuning. Ramping from the defaults
+    // can put the first drops of a saved rain mix on the wrong surface.
+    const parameterData: Record<string, number> = { running: 0 };
+    for (const [key, fallback] of Object.entries(this.cfg.params)) {
+      parameterData[key] = this.pending?.[key] ?? fallback;
+    }
     this.node = new AudioWorkletNode(ctx, this.cfg.processor, {
       numberOfInputs: 0,
       numberOfOutputs: 1,
       outputChannelCount: [2],
-      parameterData: { ...this.cfg.params, running: 0 },
+      parameterData,
     });
     this.gainNode = new GainNode(ctx, { gain: 0 });
     this.node.connect(this.gainNode);
@@ -382,7 +386,7 @@ class WorkletSource implements MixerSource {
     this.layerBus = createLayerBus();
     applyLayerShaping(ctx, this.layerBus, this._shaping);
     this.gainNode.connect(this.layerBus.input);
-    if (this.pending) { this.applyParams(this.pending); this.pending = null; }
+    this.pending = null;
   }
 
   setShaping(s: Shaping) {
@@ -390,17 +394,13 @@ class WorkletSource implements MixerSource {
     if (this.layerBus) applyLayerShaping(getWorkletCtx(), this.layerBus, s);
   }
 
-  private applyParams(values: Record<string, number>) {
+  setParams(values: Record<string, number>) {
     if (!this.node) { this.pending = { ...this.pending, ...values }; return; }
     const ctx = getWorkletCtx();
-    const map = this.cfg.paramMap;
     for (const [k, v] of Object.entries(values)) {
-      const name = map?.[k] ?? k;
-      this.node.parameters.get(name)?.setTargetAtTime(v, ctx.currentTime, 0.05);
+      this.node.parameters.get(k)?.setTargetAtTime(v, ctx.currentTime, 0.05);
     }
   }
-
-  setParams(values: Record<string, number>) { this.applyParams(values); }
 
   get volume() { return this._volume; }
   set volume(v: number) {
