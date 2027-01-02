@@ -72,8 +72,9 @@ export class ClockVoice {
     contacts.sort((p, q) => p.at - q.at);
     const drop = contacts.filter(contact => !contact.crutch);
 
-    // A harder contact is shorter, so it reaches further up the range.
-    const soft = SOFT * 2 ** (1.5 - 3 * brightness);
+    // A longer, softer landing in the slow clock reduces the sharp
+    // pallet contact but preserves the timing of the lock and drop.
+    const soft = SOFT * (1.11 + .30 * (1 - pace)) * 2 ** (1.5 - 3 * brightness);
     this.soften = 1 - Math.exp(-1 / (soft * rate));
     const pitch = 2 ** (.9 * (brightness - .5));
     let power = 0;
@@ -111,7 +112,9 @@ export class ClockVoice {
     // What's left is how hard the clock really beats, which drifts by about a
     // decibel from one swing to the next.
     const weight = 10 ** (.05 * (random() + random() - 1));
-    const gain = weight * (side ? 1 - .4 * contrast : 1) / Math.sqrt(power);
+    // A slower beat stands out against a longer stretch of silence.
+    const landing = .52 + .22 * Math.min(1, pace / .6);
+    const gain = landing * weight * (side ? 1 - .4 * contrast : 1) / Math.sqrt(power);
     for (let m = 0; m < MODES.length; m++) {
       this.pallet[m] *= gain;
       this.crutch[m] *= gain;

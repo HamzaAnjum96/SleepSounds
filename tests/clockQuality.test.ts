@@ -105,3 +105,21 @@ it('separates tick from tock with Tick–tock, and lifts the pitch with Brightne
   expect(clear.tick).toBeGreaterThan(1.8 * dark.tick);
   expect(clear.tock).toBeGreaterThan(1.8 * dark.tock);
 });
+
+it.each([
+  { name: 'Slow Pendulum', sliders: [.06, .70, .35], maxPeak: .37, maxBrightness: .12 },
+  { name: 'Bare Tick', sliders: [.50, .50, .50], maxPeak: .54, maxBrightness: .19 },
+])('keeps the pallet contact gentle in $name', ({ sliders, maxPeak, maxBrightness }) => {
+  const [pace, contrast, brightness] = sliders;
+  const signal = render(12, pace, contrast, brightness);
+  const peak = signal.reduce((max, x) => Math.max(max, Math.abs(x)), 0);
+  const starts = beats(signal).filter(i => i + rate / 5 < signal.length);
+  const edges = starts.map(i => describeBeat(signal, i).brightness).sort((a, b) => a - b);
+  expect(starts.length).toBeGreaterThan(5);
+  expect(peak).toBeGreaterThan(.2);
+  expect(peak).toBeLessThan(maxPeak);
+  // Normalized slope distinguishes softening the pallet from a volume change.
+  const median = edges[edges.length >> 1];
+  expect(median).toBeGreaterThan(.07);
+  expect(median).toBeLessThan(maxBrightness);
+});
