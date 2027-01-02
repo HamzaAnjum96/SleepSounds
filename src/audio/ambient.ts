@@ -1,7 +1,10 @@
+import { AirplaneVoice } from './airplane';
 import { BoatVoice } from './boat';
+import { ChimesVoice } from './chimes';
 import { ClockVoice } from './clock';
 import { DriveVoice } from './drive';
 import { DryerVoice } from './dryer';
+import { FanVoice } from './fan';
 import { ForestVoice } from './forest';
 import { LeavesVoice } from './leaves';
 import { OceanVoice } from './ocean';
@@ -36,7 +39,10 @@ export const ambient = {
   pencil: { Voice: PencilVoice, keys: ['pace', 'grain', 'pressure'], defaults: [.45, .5, .4] },
   forest: { Voice: ForestVoice, keys: ['leaves', 'twigs', 'breeze'], defaults: [.52, .12, .34] },
   thunder: { Voice: ThunderVoice, keys: ['stormIntensity', 'rumble', 'distance'], defaults: [.18, .6, .72] },
+  fan: { Voice: FanVoice, keys: ['speed', 'hum', 'airflow', 'size'], defaults: [.08, .5, .38, .18] },
+  airplane: { Voice: AirplaneVoice, keys: ['altitude', 'cabin', 'turbulence'], defaults: [.5, .6, .3] },
   train: { Voice: TrainVoice, keys: ['speed', 'rumble', 'clatter'], defaults: [.5, .5, .35] },
+  chimes: { Voice: ChimesVoice, keys: ['activity', 'tone', 'sustain'], defaults: [.42, .45, .5] },
   clock: { Voice: ClockVoice, keys: ['pace', 'contrast', 'brightness'], defaults: [.5, .5, .5] },
 } as const;
 export type AmbientId = keyof typeof ambient;

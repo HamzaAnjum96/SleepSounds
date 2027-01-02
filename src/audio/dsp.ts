@@ -264,10 +264,6 @@ function lockFreq(f: number): number {
   return Math.max(1, Math.round(f * SECS)) / SECS;
 }
 
-function chance(p: number): boolean {
-  return random() < p;
-}
-
 function whiteNoise(): Float32Array {
   const buf = new Float32Array(N);
   for (let i = 0; i < N; i++) buf[i] = random() * 2 - 1;
@@ -300,6 +296,6 @@ function pinkNoise(): Float32Array {
 
 export {
   SR, N, gen, genStereo, decorrelateMono,
-  lp1, hp1, bp2, smoothRandomLfo, rand, lockFreq, chance, whiteNoise, brownNoise, pinkNoise,
+  lp1, hp1, bp2, smoothRandomLfo, rand, lockFreq, whiteNoise, brownNoise, pinkNoise,
   random, seedRandom, hashSeed,
 };

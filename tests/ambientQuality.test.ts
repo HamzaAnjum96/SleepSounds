@@ -15,7 +15,9 @@ const rates = [32000, 44100, 48000, 96000];
 const ids = Object.keys(ambient) as AmbientId[];
 // These open in a lull or leave real silence between events, so two seconds
 // say little about them. Their own tests listen for longer.
-const slow: AmbientId[] = ['thunder', 'clock', 'forest'];
+const slow: AmbientId[] = ['thunder', 'clock', 'forest', 'chimes'];
+// A fan is one small thing, so it stays dead centre. Everything else has width.
+const centred: AmbientId[] = ['fan'];
 
 it.each(ids)('%s starts from the editor defaults', id => {
   const params = editorDefaults(id);
@@ -23,16 +25,16 @@ it.each(ids)('%s starts from the editor defaults', id => {
 });
 
 it.each(ids.filter(id => !slow.includes(id)))('%s keeps energy in mono and responds safely to rapid edits', id => {
-  const { Voice, defaults } = ambient[id];
+  const { Voice, keys, defaults } = ambient[id];
   for (const rate of rates) {
     const voice = new Voice(rate, seeded());
     const left = new Float32Array(128), right = new Float32Array(128);
     let energy = 0, mono = 0, peak = 0, minBlock = Infinity;
     const blocks = Math.ceil(2 * rate / left.length);
     for (let block = 0; block < blocks + 160; block++) {
-      // Cycle through all eight slider corners after two seconds at defaults.
-      const [a, b, c] = block < blocks ? defaults : [block & 1, (block >> 1) & 1, (block >> 2) & 1];
-      voice.render(left, right, a, b, c);
+      // Cycle through every slider corner after two seconds at defaults.
+      const [a, b, c, d = 0] = block < blocks ? defaults : keys.map((_, i) => (block >> i) & 1);
+      voice.render(left, right, a, b, c, d);
       let total = 0;
       for (let i = 0; i < left.length; i++) {
         const l = left[i], r = right[i];
@@ -51,7 +53,7 @@ it.each(ids.filter(id => !slow.includes(id)))('%s keeps energy in mono and respo
     expect(rms).toBeGreaterThan(-31);
     expect(rms).toBeLessThan(-15);
     expect(mono / energy).toBeGreaterThan(.80);
-    expect(mono / energy).toBeLessThan(.995);
+    if (!centred.includes(id)) expect(mono / energy).toBeLessThan(.995);
   }
 });
 

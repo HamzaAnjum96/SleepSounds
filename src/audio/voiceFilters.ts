@@ -87,4 +87,11 @@ export class Mode {
     this.y1 = y;
     return y;
   }
+
+  /** Whether any sound is left. Once it is far too faint to hear, stop dead. */
+  ringing() {
+    if (Math.abs(this.y1) + Math.abs(this.y2) > 1e-7) return true;
+    this.y1 = this.y2 = 0;
+    return false;
+  }
 }

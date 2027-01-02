@@ -75,7 +75,7 @@ describe('WAV generators', () => {
 
   // Determinism is a property of the seeded PRNG, so a representative sample
   // (event-driven + noise-bed + worklet-fallback sounds) is enough.
-  it.each(['rain', 'fire', 'ocean', 'night', 'white-noise', 'dryer', 'vinyl', 'leaves', 'boat', 'pencil', 'drive', 'typing', 'thunder', 'forest', 'clock', 'train'])(
+  it.each(['rain', 'fire', 'ocean', 'night', 'white-noise', 'dryer', 'vinyl', 'leaves', 'boat', 'pencil', 'drive', 'typing', 'thunder', 'forest', 'clock', 'train', 'fan', 'airplane', 'chimes'])(
     '%s renders identical audio for the same inputs',
     (id) => {
       expect(checksum(regenerateSound(id, {})!)).toBe(checksum(regenerateSound(id, {})!));
