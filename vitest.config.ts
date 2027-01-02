@@ -7,5 +7,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // The sound tests render minutes of audio, and a busy machine can be several
+    // times slower than a quiet one.
+    testTimeout: 15000,
   },
 });
