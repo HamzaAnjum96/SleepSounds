@@ -215,6 +215,14 @@ function Crackling() {
 }
 
 // ── ocean (shore scenes) ─────────────────────────────────────────────────────
+function Tide() {
+  return (
+    <Svg>
+      <path d="M9 2.5a3.2 3.2 0 1 0 3.6 4.1A3.7 3.7 0 0 1 9 2.5Z" />
+      <path d="M1.5 11.5q3.25 -2 6.5 0t6.5 0" />
+    </Svg>
+  );
+}
 function Lap() {
   // two small ripple lines, barely moving
   return (
@@ -751,6 +759,7 @@ const MARKS: Record<string, () => ReactNode> = {
   stove: () => <Stove />,
   crackle: () => <Crackling />,
   // ocean
+  tide: () => <Tide />,
   lap: () => <Lap />,
   farsurf: () => <FarSurf />,
   roller: () => <Roller />,

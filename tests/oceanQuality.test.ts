@@ -25,41 +25,86 @@ it.each([32000, 44100, 48000, 96000])('keeps the breakers in time across edits a
   }
 });
 
-// Follow the rise and fall of the surf in 100 ms windows. The low pass
-// estimates the weight of the undertow. Differences emphasise spray.
-function measure(size: number, foam: number, depth: number) {
+// Use 200 ms levels, as for the Kauai recording. Count a crest once
+// the sound has risen and fallen by 2.5 dB. Smooth over 600 ms so the
+// texture of foam does not get mistaken for another incoming wave.
+function measure(size: number, foam: number, depth: number, seconds = 16) {
   const rate = 32000;
   const voice = createVoice(rate), low = new Filter(rate, 'low', 125, .707);
-  const left = new Float32Array(rate / 10), right = left.slice();
-  let energy = 0, bass = 0, changes = 0, last = 0, motion = 0, previous = 0;
-  for (let block = 0; block < 160; block++) {
+  const left = new Float32Array(rate / 5), right = left.slice();
+  const levels: number[] = [], detail: number[] = [];
+  let energy = 0, bass = 0, changes = 0, last = 0;
+  for (let block = 0; block < seconds * 5; block++) {
     voice.render(left, right, size, foam, depth);
-    let sum = 0;
+    let sum = 0, spray = 0;
     for (let i = 0; i < left.length; i++) {
       const mid = (left[i] + right[i]) * .5;
       sum += mid * mid;
       bass += low.sample(mid) ** 2;
-      changes += (mid - last) ** 2;
+      spray += (mid - last) ** 2;
       last = mid;
     }
     energy += sum;
-    const db = 10 * Math.log10(sum / left.length);
-    if (block) motion += (db - previous) ** 2;
-    previous = db;
+    changes += spray;
+    levels.push(10 * Math.log10(sum / left.length));
+    detail.push(10 * Math.log10(spray / left.length));
   }
-  return { bass: bass / energy, spray: changes / energy, motion: Math.sqrt(motion / 159) };
+
+  const smooth = (a: number[]) => a.slice(1, -1).map((x, i) => (a[i] + x + a[i + 2]) / 3);
+  const water = smooth(levels), fizz = smooth(detail);
+  const crests: number[] = [];
+  let high = 0, trough = water[0], rising = false;
+  for (let i = 1; i < water.length; i++) {
+    if (!rising) {
+      trough = Math.min(trough, water[i]);
+      if (water[i] - trough < 2.5) continue;
+      rising = true;
+      high = i;
+    }
+    if (water[i] > water[high]) high = i;
+    if (water[high] - water[i] >= 2.5) {
+      crests.push(high);
+      trough = water[i];
+      rising = false;
+    }
+  }
+  const lags = crests.map(peak => {
+    const start = Math.max(0, peak - 12);
+    const near = fizz.slice(start, peak + 13);
+    return (start + near.indexOf(Math.max(...near)) - peak) / 5;
+  });
+  const steps = levels.slice(1).map((x, i) => Math.abs(x - levels[i]));
+  levels.sort((a, b) => a - b);
+  return {
+    bass: bass / energy, spray: changes / energy,
+    spread: levels[Math.floor(levels.length * .95)] - levels[Math.floor(levels.length * .05)],
+    largestStep: Math.max(...steps),
+    spacing: (crests[crests.length - 1] - crests[0]) / (5 * (crests.length - 1)),
+    lag: lags.reduce((sum, n) => sum + n, 0) / lags.length,
+  };
 }
 
-it('keeps the low crash and the detail of the breaking lip in mono', () => {
-  const waves = measure(.4, .28, .58);
+it('lets the foam follow the low swell and keeps the return audible in mono', () => {
+  const waves = measure(.4, .28, .58, 60);
   expect(waves.bass).toBeGreaterThan(.2);
   expect(waves.bass).toBeLessThan(.3);
-  expect(waves.motion).toBeGreaterThan(.95);
-  expect(waves.motion).toBeLessThan(1.6);
+  expect(waves.spacing).toBeGreaterThan(8);
+  expect(waves.spacing).toBeLessThan(13);
+  expect(waves.lag).toBeGreaterThan(.45);
+  expect(waves.lag).toBeLessThan(1.8);
+  expect(waves.spread).toBeGreaterThan(4);
+  expect(waves.spread).toBeLessThan(7.5);
+  expect(waves.largestStep).toBeLessThan(2.8);
 });
 
-it('slows the surf as wave size increases', () => {
-  expect(measure(0, .28, .58).motion).toBeGreaterThan(1.2 * measure(1, .28, .58).motion);
+it('gives Gentle Tide longer, quieter swells and responds to wave size alone', () => {
+  const tide = measure(.78, .10, .42, 60);
+  const small = measure(.10, .10, .42, 60);
+  expect(tide.spacing).toBeGreaterThan(12);
+  expect(tide.spacing).toBeGreaterThan(1.5 * small.spacing);
+  expect(tide.largestStep).toBeLessThan(2.5);
+  expect(tide.spread).toBeGreaterThan(3);
+  expect(tide.spread).toBeLessThan(6);
 });
 
 it('lifts the spray with foam and the bass with undertow', () => {

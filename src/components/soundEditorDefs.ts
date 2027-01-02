@@ -238,8 +238,7 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
     { key: 'foam', label: 'crash & foam', def: 0.28 },
     { key: 'depth', label: 'undertow', def: 0.58 },
   ), variants: vlist(
-    // Shore scenes, calm → wild: small quick laps, big surf heard from far
-    // up the beach, the default rollers, and a heavy storm shore.
+    ['Gentle Tide',   { waveSize: 0.78, foam: 0.10, depth: 0.42 }, 'tide'],
     ['Lapping Shore', { waveSize: 0.10, foam: 0.18, depth: 0.30 }, 'lap'],
     ['Distant Surf',  { waveSize: 0.65, foam: 0.06, depth: 0.85 }, 'farsurf'],
     ['Rolling Waves', {}, 'roller'],

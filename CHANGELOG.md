@@ -12,6 +12,11 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.29.1
+
+- [Ocean](docs/research/starlight-0291-ocean.md) rolls in more slowly. Foam reaches the shore a moment after the swell, then the water draws back across the sand. All four existing presets have softer peaks, including the waves in Ocean Night and Northern Lights.
+- Choose **Gentle Tide** in the Ocean editor for longer, quieter waves. Your saved mixes keep their settings.
+
 ### 0.29.0
 
 - Rebuilt seven sounds: Fan, Thunder, Windy Forest, Train, Airplane, Wind

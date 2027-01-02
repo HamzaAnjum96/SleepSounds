@@ -61,6 +61,8 @@ test('one live ocean voice follows edits, resumes with them and returns to scene
   await ocean.locator('.sound-card-toggle').click();
   await expect.poll(params).toEqual([40, 28, 58]);
   await ocean.locator('.card-editor-icon').click();
+  await page.locator('.sb-variant', { hasText: 'Gentle Tide' }).click();
+  await expect.poll(params).toEqual([78, 10, 42]);
   await page.locator('.sb-variant', { hasText: 'Storm Surf' }).click();
   await expect.poll(params).toEqual([88, 75, 70]);
   await page.keyboard.press('Escape');
