@@ -34,12 +34,12 @@
   max-height: clamp(48px, 15dvh - 70px, 96px);
 }
 .mix-covers.alternate { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-/* Fit nineteen sounds into the same four rows as before (4, 5, 5, 5). */
+/* Three rows of four, then two rows of five. Each tile keeps a 44px target. */
 .mix-covers.sounds { grid-template-columns: repeat(20, minmax(0, 1fr)); }
 .mix-covers.sounds button { grid-column: span 5; }
-.mix-covers.sounds button:nth-last-child(-n+15) { grid-column: span 4; }
+.mix-covers.sounds button:nth-last-child(-n+10) { grid-column: span 4; }
 .mix-covers.alternate button,
-.mix-covers.sounds button:nth-last-child(-n+15) { aspect-ratio: 1.28; }
+.mix-covers.sounds button:nth-last-child(-n+10) { aspect-ratio: 1.28; }
 /* Keep the subjects above the midpoint of the painted portraits in view. */
 .cover-picker .scene-cover { object-position: center 27%; }
 .cover-picker .sounds .scene-cover { object-position: 60% 42%; }

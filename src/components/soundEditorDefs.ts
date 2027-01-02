@@ -274,6 +274,36 @@ export const SOUND_EDITOR_MODELS: Record<string, SoundEditorModel> = {
     ['Wet Asphalt', { density: 0.36, distance: 0.45, tyres: 0.74 }],
     ['Ring Road',   { density: 0.88, distance: 0.51, tyres: 0.32 }],
   )},
+  leaves: { label: 'Rustling Leaves', mode: 'simple', groups: simpleGroup(
+    { key: 'breeze',    label: 'breeze',       def: 0.45 },
+    { key: 'flutter',   label: 'leaf flutter', def: 0.50 },
+    { key: 'crispness', label: 'dry leaves',   def: 0.32 },
+  ), variants: vlist(
+    ['Still Grove',     { breeze: 0.29, flutter: 0.22, crispness: 0.10 }],
+    ['Under the Trees', {}],
+    ['Aspen Path',      { breeze: 0.25, flutter: 0.65, crispness: 0.68 }],
+    ['Windy Ridge',     { breeze: 0.87, flutter: 0.83, crispness: 0.44 }],
+  )},
+  dryer: { label: 'Tumble Dryer', mode: 'simple', groups: simpleGroup(
+    { key: 'speed',  label: 'drum speed',       def: 0.50 },
+    { key: 'tumble', label: 'clothes tumbling', def: 0.45 },
+    { key: 'air',    label: 'warm air',         def: 0.40 },
+  ), variants: vlist(
+    ['Delicates',     { speed: 0.18, tumble: 0.18, air: 0.24 }],
+    ['Cotton Sheets', {}],
+    ['Bath Towels',   { speed: 0.51, tumble: 0.84, air: 0.32 }],
+    ['Laundromat',    { speed: 0.84, tumble: 0.66, air: 0.85 }],
+  )},
+  vinyl: { label: 'Vinyl Crackle', mode: 'simple', groups: simpleGroup(
+    { key: 'crackle', label: 'crackle',        def: 0.48 },
+    { key: 'hiss',    label: 'surface hiss',   def: 0.40 },
+    { key: 'rumble',  label: 'platter rumble', def: 0.52 },
+  ), variants: vlist(
+    ['Fresh Pressing',  { crackle: 0.08, hiss: 0.28, rumble: 0.28 }],
+    ['Runout Groove',   {}],
+    ['Vintage Console', { crackle: 0.62, hiss: 0.18, rumble: 0.90 }],
+    ['Dusty Sleeve',    { crackle: 0.90, hiss: 0.78, rumble: 0.36 }],
+  )},
   stream: { label: 'Stream', mode: 'simple', groups: simpleGroup(
     { key: 'flow', label: 'flow', def: 0.46 },
     { key: 'sparkle', label: 'sparkle', def: 0.22 },

@@ -4,9 +4,9 @@ import { EDITABLE_SOUND_IDS } from './soundEditorDefs';
 import { artworkFor } from '../lib/scenes';
 import { sliderFill } from '../lib/sliderFill';
 import {
-  Activity, AudioLines, Clock3, CloudLightning, createLucideIcon, Fan,
-  GripVertical, Orbit, Pause, Plane, Plus, ShowerHead, SlidersHorizontal, Sunrise,
-  TrainFront, Trees, Volume2, Waves, Wind, type LucideIcon,
+  Activity, AudioLines, Clock3, CloudLightning, createLucideIcon, Disc3, Fan,
+  GripVertical, Leaf, Orbit, Pause, Plane, Plus, ShowerHead, SlidersHorizontal, Sunrise,
+  TrainFront, Trees, Volume2, WashingMachine, Waves, Wind, type LucideIcon,
 } from 'lucide-react';
 import { formatPercent } from '../lib/format';
 import './Library.css';
@@ -23,6 +23,9 @@ export const SOUND_GLYPHS: Record<string, LucideIcon> = {
     ['path', { d: 'M9 21c-1.5-3.4 2-4.4 2.6-8 1.8 1.6 4.7 4.6 3.4 8', key: 'core' }],
   ]),
   fan: Fan,
+  leaves: Leaf,
+  dryer: WashingMachine,
+  vinyl: Disc3,
   birdsong: Sunrise,
   night: createLucideIcon('Night', [
     ['path', { d: 'M13 2a7 7 0 0 0 9 9 8 8 0 1 1-9-9M18 3v4m-2-2h4', key: 'moon' }],
@@ -70,7 +73,7 @@ export const SOUND_GLYPHS: Record<string, LucideIcon> = {
 // [v0.0.11 perf] Callbacks are id-parameterized so the parent can pass stable
 // (ref-backed) handlers, and the component is wrapped in memo() below. Together
 // these stop an unrelated re-render — a sleep-timer tick, or a volume drag on a
-// *different* card — from re-rendering all ~19 cards; only the card whose own
+// *different* card — from re-rendering the entire grid; only the card whose own
 // props actually change repaints.
 interface SoundCardProps {
   sound: Sound;

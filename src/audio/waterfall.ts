@@ -1,39 +1,4 @@
-// Broad bands measured at Rovijokkfossen. Keep the filter poles fixed and
-// change the balance of the layers so moving a slider can't retune a ring.
-class Filter {
-  private readonly b0: number;
-  private readonly b1: number;
-  private readonly b2: number;
-  private readonly a1: number;
-  private readonly a2: number;
-  private z1 = 0;
-  private z2 = 0;
-
-  constructor(rate: number, kind: 'high' | 'low' | 'band', hz: number, q: number) {
-    const angle = 2 * Math.PI * Math.min(hz / rate, .45);
-    const cos = Math.cos(angle);
-    const alpha = Math.sin(angle) / (2 * q);
-    const k = 1 / (1 + alpha);
-    this.a1 = -2 * cos * k;
-    this.a2 = (1 - alpha) * k;
-    if (kind === 'band') {
-      this.b0 = alpha * k;
-      this.b1 = 0;
-      this.b2 = -this.b0;
-    } else {
-      const sign = kind === 'low' ? 1 : -1;
-      this.b0 = this.b2 = (1 - sign * cos) * k * .5;
-      this.b1 = 2 * sign * this.b0;
-    }
-  }
-
-  sample(x: number) {
-    const y = this.b0 * x + this.z1;
-    this.z1 = this.b1 * x - this.a1 * y + this.z2;
-    this.z2 = this.b2 * x - this.a2 * y;
-    return y;
-  }
-}
+import { Filter } from './voiceFilters';
 
 // The plunging sheet and scattered water fluctuate at different speeds.
 // Smooth the randomly timed changes so adjacent blocks join without steps.

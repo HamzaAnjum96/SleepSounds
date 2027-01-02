@@ -14,6 +14,9 @@ test.describe('static documents without JavaScript', () => {
     ['/guide/ocean/', 'Ocean waves for sleep'],
     ['/guide/fire/', 'Fireplace sounds for sleep'],
     ['/guide/traffic/', 'Distant traffic sounds'],
+    ['/guide/leaves/', 'Rustling leaves'],
+    ['/guide/dryer/', 'Tumble dryer sounds'],
+    ['/guide/vinyl/', 'Vinyl crackle'],
     ['/guide/rain/', 'Rain sounds for sleep'],
     ['/guide/noise/', 'White, pink and brown noise'],
   ]) {

@@ -50,7 +50,7 @@ keeps its master volume, sleep timer and play state.
 The mixer and Drift mode take the optional square bedside image when
 available. The service worker precaches all variants and the APK bundles them.
 
-Each of the 19 released sounds has a separate painting. The library and
+Each of the 22 released sounds has a separate painting. The library and
 mix picker resolve it through `SOUND_ART`. The persisted `cover-sound-*`
 identifier also works in the media player. Explicit scene and mix artwork
 choices take precedence over the first sound in an older mix.
@@ -61,7 +61,7 @@ verifies the published release against that record before deployment.
 The service worker stores the installation guide and bypasses requests
 for the APK. Android omits the download directory from its own bundle.
 
-The nine HTML pages under `/guide/` share a stylesheet. Vite resolves
+The twelve HTML pages under `/guide/` share a stylesheet. Vite resolves
 their local art. The service worker caches the directory URLs and registers
 even if someone first visits a guide. The initial player HTML links all
 other public pages before React mounts. Links from the guide include
@@ -85,7 +85,7 @@ during playback, so a pause also pauses the countdown.
 
 ## Sound sources
 
-The library exposes 19 sounds. `HIDDEN_SOUND_IDS` filters four older sounds
+The library exposes 22 sounds. `HIDDEN_SOUND_IDS` filters four older sounds
 out of browsing while keeping their generators and identifiers available
 to existing mixes. Each layer resolves to a `MixerSource` in `audio/sources.ts`.
 
@@ -97,7 +97,8 @@ to existing mixes. Each layer resolves to a `MixerSource` in `audio/sources.ts`.
   loop. The library uses this path directly for Fan, Airplane, Train,
   Wind Chimes and Ticking Clock.
 - **`WorkletSource`** uses a live `AudioWorkletProcessor` for Rain, Fire,
-  Thunder, Windy Forest, Ocean, Stream, Wind, Shower, Underwater, Waterfall, Distant Traffic and white,
+  Thunder, Windy Forest, Ocean, Stream, Wind, Shower, Underwater, Waterfall,
+  Distant Traffic, Rustling Leaves, Tumble Dryer, Vinyl Crackle and white,
   pink and brown noise. The editor uses k-rate automation for live changes.
 - **`WorkletWithFallback`** — a worklet primary with a `CrossfadeAudio` of the
   pre-rendered WAV as a safety net. If the worklet module can't load (old
@@ -106,10 +107,10 @@ to existing mixes. Each layer resolves to a `MixerSource` in `audio/sources.ts`.
   retains custom tuning and renders a replacement when a slider changes.
   Discarding a stale render releases its URL without touching the playing deck.
 
-Vite bundles three precached audio modules from `src/audio`. The five
-water and wind voices in `ambient.ts` and three noise colours use
+Vite bundles three precached audio modules from `src/audio`. The ten
+voices in `ambient.ts` and three noise colours use
 `registerVoice.ts` to expose three controls per voice. Fire uses a separate
-processor for its wider set of parameters. All nine keep their filter state
+processor for its wider set of parameters. All fourteen keep their filter state
 across render blocks, fade over 25 ms on transport changes and skip synthesis
 once silent. Their WAV paths use the same synthesis code at 32 kHz with a
 seeded random source. These voices and Rain keep their calibrated levels

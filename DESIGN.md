@@ -1,6 +1,6 @@
 # Design
 
-## Starlight 0.25.0
+## Starlight 0.26.0
 
 **Make the guides easy to navigate.** Pair each topic with its painting.
 Offer a skip link, an outline of the page and a clear path back to the

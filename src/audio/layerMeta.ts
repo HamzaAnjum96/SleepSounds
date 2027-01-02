@@ -18,6 +18,7 @@ export interface LayerMeta {
 export const LAYER_META: Record<string, LayerMeta> = {
   // Beds — own the spectral floor; trimmed when they collide with their kin.
   fan:            { role: 'bed',    maskGroup: 'broad' },
+  dryer:          { role: 'bed',    maskGroup: 'low' },
   'white-noise':  { role: 'bed',    maskGroup: 'broad' },
   'pink-noise':   { role: 'bed',    maskGroup: 'broad' },
   'brown-noise':  { role: 'bed',    maskGroup: 'low' },
@@ -33,6 +34,7 @@ export const LAYER_META: Record<string, LayerMeta> = {
   traffic:        { role: 'motion', maskGroup: 'broad' },
   wind:           { role: 'motion', maskGroup: 'broad' },
   forest:         { role: 'motion', maskGroup: 'broad' },
+  leaves:         { role: 'motion', maskGroup: 'detail' },
   // Accents — sparse or localised; left alone.
   thunder:        { role: 'accent', maskGroup: 'low' },
   fire:           { role: 'accent', maskGroup: 'detail' },
@@ -42,6 +44,7 @@ export const LAYER_META: Record<string, LayerMeta> = {
   purr:           { role: 'accent', maskGroup: 'low' },
   chimes:         { role: 'accent', maskGroup: 'detail' },
   clock:          { role: 'accent', maskGroup: 'detail' },
+  vinyl:          { role: 'accent', maskGroup: 'detail' },
 };
 
 export interface LayerShaping {

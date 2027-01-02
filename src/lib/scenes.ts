@@ -61,6 +61,7 @@ const sky: Record<string, string> = {
   'sound-train': '#0c1e33', 'sound-chimes': '#293125', 'sound-clock': '#1d1523',
   'sound-shower': '#0f2636', 'sound-rain': '#0a2634',
   'sound-waterfall': '#0d1b2b', 'sound-traffic': '#1a294c',
+  'sound-leaves': '#101d32', 'sound-dryer': '#211c22', 'sound-vinyl': '#251622',
 };
 
 // Vite fingerprints each size independently. The previous worker may still

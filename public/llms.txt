@@ -5,20 +5,23 @@
 ## Player and listening guides
 
 - [Starlight player](https://starlight.rest/): Mix sounds, save mixes with a cover or start with Northern Lights. The web player requires JavaScript and Web Audio.
-- [Sleep sounds and scenes](https://starlight.rest/guide/): All 19 sounds, 16 scenes and their layers. Includes keyboard controls, personal mixes and offline listening.
+- [Sleep sounds and scenes](https://starlight.rest/guide/): All 22 sounds, 16 scenes and their layers. Includes keyboard controls, personal mixes and offline listening.
 - [Rain sounds](https://starlight.rest/guide/rain/): Compare the eight rain presets and adjust close drops, background, softness and movement. Rainfall uses On a Roof. Window Seat uses Drizzle and a ticking clock.
 - [White, pink and brown noise](https://starlight.rest/guide/noise/): Compare brightness and bass, choose a starting preset and adjust it on headphones or a phone speaker.
 - [Ocean waves](https://starlight.rest/guide/ocean/): Change wave size, foam and undertow. Ocean Night includes coastal wind.
 - [Fireplace sounds](https://starlight.rest/guide/fire/): Control the soft rush of the fire, crackle rate and the level of individual pops.
 - [Waterfall](https://starlight.rest/guide/waterfall/): Balance the falling water, fine spray and the low roar of the plunge pool.
 - [Distant Traffic](https://starlight.rest/guide/traffic/): Adjust passing vehicles, distance and tyre noise.
+- [Rustling Leaves](https://starlight.rest/guide/leaves/): Balance the breeze with the flutter of nearby leaves and the crisp sound of dry edges.
+- [Tumble Dryer](https://starlight.rest/guide/dryer/): Adjust the drum speed, the soft fall of laundry and the fan.
+- [Vinyl Crackle](https://starlight.rest/guide/vinyl/): Shape the crackle, hiss and low rumble of a turntable without music.
 - [Drift mode](https://starlight.rest/guide/drift/): Use a bedside clock, dim the scene or select a black background.
 - [Troubleshooting](https://starlight.rest/guide/troubleshooting/): Check audio, interrupted playback, offline access, APK updates and saved mixes.
 - [Sleep timer](https://starlight.rest/guide/#timer): Choose 1 to 480 minutes. The timer pauses with playback. Sound fades over the last 90 seconds or the whole minute for a one-minute timer.
 
 ## Library
 
-- [Sounds](https://starlight.rest/guide/#sounds) include Rain, Ocean, Underwater, Stream, Shower, Waterfall, Fan, Thunder, Wind, Fire, Windy Forest, White Noise, Pink Noise, Brown Noise, Train, Airplane, Distant Traffic, Wind Chimes and Ticking Clock.
+- [Sounds](https://starlight.rest/guide/#sounds) include Rain, Ocean, Underwater, Stream, Shower, Waterfall, Fan, Thunder, Wind, Fire, Windy Forest, Rustling Leaves, White Noise, Pink Noise, Brown Noise, Train, Airplane, Distant Traffic, Wind Chimes, Ticking Clock, Tumble Dryer and Vinyl Crackle.
 - [Scenes](https://starlight.rest/guide/#scenes) include Northern Lights, Starfall, Snowfall, Rainfall, Night Train, Desert Moon, Hidden Falls, Fireside, Ocean Night, Windy Forest, Distant Storm, Window Seat, Deep Rest, Fan & Rain, Underwater and Evening Porch. Links from the guide open paused.
 
 ## Installation and privacy

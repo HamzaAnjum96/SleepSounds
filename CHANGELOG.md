@@ -12,6 +12,20 @@ version number on its own is ambiguous, so say which era you mean.
 
 ## starlight
 
+### 0.26.0
+
+- Added Rustling Leaves, Tumble Dryer and Vinyl Crackle with four presets
+  and three sliders each. All three run on the device, including in
+  browsers that need the offline loop fallback. The library now has
+  22 sounds and 51 paintings for saved mixes.
+- Each guide explains the controls and links to the recording we used.
+  The [leaf comparison](docs/research/starlight-026-leaves.md) keeps 84.5%
+  of the generated power on a mono speaker. The [dryer](docs/research/starlight-026-dryer.md)
+  matches the recording’s 0.875 Hz laundry rhythm. In the [vinyl comparison](docs/research/starlight-026-vinyl.md),
+  the generator produces 7.88 ticks per second against 7.63 on the record
+  and softens the strongest pops. The MP3 comparisons stay in the
+  research folder, outside the player and APK.
+
 ### 0.25.0
 
 - The homepage explains offline listening, local generation, sound editing

@@ -75,6 +75,9 @@ test('one live ocean voice follows edits, resumes with them and returns to scene
 for (const { id, preset, keys, values } of [
   { id: 'waterfall', preset: 'In the Mist', keys: ['flow', 'spray', 'depth'], values: [38, 82, 27] },
   { id: 'traffic', preset: 'Wet Asphalt', keys: ['density', 'distance', 'tyres'], values: [36, 45, 74] },
+  { id: 'leaves', preset: 'Aspen Path', keys: ['breeze', 'flutter', 'crispness'], values: [25, 65, 68] },
+  { id: 'dryer', preset: 'Bath Towels', keys: ['speed', 'tumble', 'air'], values: [51, 84, 32] },
+  { id: 'vinyl', preset: 'Vintage Console', keys: ['crackle', 'hiss', 'rumble'], values: [62, 18, 90] },
 ]) {
   test(id + ' responds to all three controls offline and retains the tuning after a reload', async ({ page, context }) => {
     await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');

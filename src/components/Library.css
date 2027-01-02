@@ -24,6 +24,9 @@
 [data-sound-id="white-noise"], [data-layer-id="white-noise"] { --glyph-color: #e4e8f4; }
 [data-sound-id="pink-noise"],  [data-layer-id="pink-noise"]  { --glyph-color: #efb6d3; }
 [data-sound-id="brown-noise"], [data-layer-id="brown-noise"] { --glyph-color: #d8b295; }
+[data-sound-id="leaves"], [data-layer-id="leaves"] { --glyph-color: #efce88; }
+[data-sound-id="dryer"],  [data-layer-id="dryer"]  { --glyph-color: #f1c4a0; }
+[data-sound-id="vinyl"],  [data-layer-id="vinyl"]  { --glyph-color: #dfbde9; }
 
 .sound-card {
   position: relative;

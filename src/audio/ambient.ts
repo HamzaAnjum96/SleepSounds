@@ -1,8 +1,11 @@
+import { DryerVoice } from './dryer';
+import { LeavesVoice } from './leaves';
 import { OceanVoice } from './ocean';
 import { ShowerVoice } from './shower';
 import { StreamVoice } from './stream';
 import { TrafficVoice } from './traffic';
 import { UnderwaterVoice } from './underwater';
+import { VinylVoice } from './vinyl';
 import { WaterfallVoice } from './waterfall';
 import { WindVoice } from './wind';
 
@@ -16,5 +19,8 @@ export const ambient = {
   shower: { Voice: ShowerVoice, keys: ['pressure', 'steam', 'room'], defaults: [.6, .3, .5] },
   waterfall: { Voice: WaterfallVoice, keys: ['flow', 'spray', 'depth'], defaults: [.55, .38, .54] },
   traffic: { Voice: TrafficVoice, keys: ['density', 'distance', 'tyres'], defaults: [.5, .65, .4] },
+  leaves: { Voice: LeavesVoice, keys: ['breeze', 'flutter', 'crispness'], defaults: [.45, .5, .32] },
+  dryer: { Voice: DryerVoice, keys: ['speed', 'tumble', 'air'], defaults: [.5, .45, .4] },
+  vinyl: { Voice: VinylVoice, keys: ['crackle', 'hiss', 'rumble'], defaults: [.48, .4, .52] },
 } as const;
 export type AmbientId = keyof typeof ambient;

@@ -152,18 +152,18 @@ test('all paintings work offline when saving and editing a mix on a small phone'
   await page.locator('.mp-save').click();
   const picker = page.getByRole('group', { name: 'Cover artwork' });
   const featured = page.locator('.backdrop img[data-art]');
-  await expect(picker.getByRole('button')).toHaveCount(48);
+  await expect(picker.getByRole('button')).toHaveCount(51);
   const covers = picker.getByRole('group', { name: 'Mix covers' }).getByRole('button');
   await expect(covers).toHaveCount(8);
   const soundCovers = picker.getByRole('group', { name: 'Sound covers' }).getByRole('button');
-  await expect(soundCovers).toHaveCount(19);
+  await expect(soundCovers).toHaveCount(22);
   const images = picker.locator('img');
-  await expect(images).toHaveCount(48);
+  await expect(images).toHaveCount(51);
   const uniqueCovers = await images.evaluateAll(async elements => {
     await Promise.all(elements.map(img => img.decode()));
     return new Set(elements.map(img => img.currentSrc)).size;
   });
-  expect(uniqueCovers).toBe(48);
+  expect(uniqueCovers).toBe(51);
   const windmill = picker.getByRole('button', { name: 'Windmill' });
   const glasshouse = picker.getByRole('button', { name: 'Glasshouse' });
   await page.locator('.preset-input').fill('After midnight');
@@ -179,11 +179,11 @@ test('all paintings work offline when saving and editing a mix on a small phone'
   await expect(picker.getByRole('button', { name: 'Ocean Night (alternate)' })).toBeFocused();
   await page.keyboard.press('ArrowUp');
   await expect(soundCovers.last()).toBeFocused();
-  await expect(page.locator('.sheet-art')).toHaveAttribute('src', /sound-traffic-phone/);
+  await expect(page.locator('.sheet-art')).toHaveAttribute('src', /sound-vinyl-phone/);
   await page.keyboard.press('ArrowUp');
-  await expect(picker.getByRole('button', { name: 'Wind Chimes (sound)' })).toBeFocused();
+  await expect(picker.getByRole('button', { name: 'Shower (sound)' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(picker.getByRole('button', { name: 'Distant Traffic (sound)' })).toBeFocused();
+  await expect(picker.getByRole('button', { name: 'Vinyl Crackle (sound)' })).toBeFocused();
   await expect(picker.locator('button[tabindex="0"]')).toHaveCount(1);
   await page.keyboard.press('Home');
   await expect(windmill).toBeFocused();
