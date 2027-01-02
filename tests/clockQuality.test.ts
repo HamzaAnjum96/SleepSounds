@@ -105,3 +105,14 @@ it('separates tick from tock with Tick–tock, and lifts the pitch with Brightne
   expect(clear.tick).toBeGreaterThan(1.8 * dark.tick);
   expect(clear.tock).toBeGreaterThan(1.8 * dark.tock);
 });
+
+// In 0.29 a slow pendulum struck as hard as a quick clock, out of complete silence.
+it('lands a slow tick softly, on felt, and a quick one lightly', () => {
+  const loudest = (pace: number, contrast: number, brightness: number) => {
+    const signal = render(40, pace, contrast, brightness);
+    return 10 * Math.log10(Math.max(...beats(signal).slice(0, -1).map(start => describeBeat(signal, start).energy)));
+  };
+  const everyday = loudest(.5, .5, .5);
+  expect(loudest(.06, .7, .35)).toBeLessThan(everyday - 3);
+  expect(loudest(.95, .3, .72)).toBeLessThan(everyday - 1);
+});
