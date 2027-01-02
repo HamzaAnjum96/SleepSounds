@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 import { ForestVoice } from '../src/audio/forest';
 import { Filter } from '../src/audio/voiceFilters';
 
-function createVoice(rate: number) {
-  let state = 32;
+function createVoice(rate: number, seed = 32) {
+  let state = seed;
   return new ForestVoice(rate, () => {
     state = (Math.imul(1664525, state) + 1013904223) >>> 0;
     return state / 4294967296;
@@ -11,9 +11,9 @@ function createVoice(rate: number) {
 }
 
 const rate = 32000;
-function render(seconds: number, sliders: [number, number, number]) {
+function render(seconds: number, sliders: [number, number, number], seed?: number) {
   const left = new Float32Array(rate * seconds), right = left.slice();
-  createVoice(rate).render(left, right, ...sliders);
+  createVoice(rate, seed).render(left, right, ...sliders);
   return left.map((x, i) => (x + right[i]) / 2);
 }
 
@@ -97,4 +97,12 @@ it('adds separate creaks and knocks with Twigs', () => {
     }, 0);
   };
   expect(knocks(1)).toBeGreaterThan(knocks(0) + 10);
+});
+
+// In 0.29 a knock could land 9 dB above the wind. Now the leaves half cover it.
+it.each([32, 1, 2])('keeps every creak and knock inside the wind (seed %i)', seed => {
+  const low = new Filter(rate, 'low', 1500, .7), high = new Filter(rate, 'high', 250, .7);
+  const short = levels(render(100, [.5, 1, .5], seed).map(x => high.sample(low.sample(x))), .02);
+  const above = short.slice(200).map((db, i) => db - mean(short.slice(i + 150, i + 200)));
+  expect(Math.max(...above)).toBeLessThan(7.2);
 });

@@ -54,6 +54,7 @@ class Tree {
     // in light air.
     this.leaves.tune((1400 + 1100 * leaves + 300 * near + 400 * speed) / rate, .62);
     this.rustleTarget = near * speed ** 1.65 * (.05 + 1.1 * leaves ** 1.5) * (.55 + .9 * flutter);
+    return this.soundTarget;
   }
 
   sample(random: () => number) {
@@ -82,6 +83,8 @@ class Bough {
   private push = 0;
   private press = 0;
   private force = 0;
+  private hush = 1;
+  private sway = 0;
   private pan = 0;
   left = 0;
   right = 0;
@@ -92,26 +95,30 @@ class Bough {
     this.wait = 7 + 6 * random();
   }
 
-  advance(dt: number, wind: number, twigs: number) {
+  advance(dt: number, wind: number, twigs: number, stir: number) {
     const { random, rate, wood } = this;
+    // Wood moves with the leaves around it, so they always half cover it.
+    this.sway = .2 + 2.2 * stir;
     // Only a real gust moves the heavier wood.
     this.wait -= dt * Math.min(1, 3 * Math.max(0, wind - .2));
     if (this.wait > 0 || this.ringing > 0 || twigs < .02) return;
     this.wait = (1 + 13 * random()) / (.25 + 1.8 * twigs);
     this.pan = 1.1 * (random() - .5);
     const leaning = random() < .5;
-    this.force = (leaning ? 1 : 2.4) * (.45 + .55 * random()) * (.3 + 1.5 * twigs) * (.35 + 1.4 * wind);
     const pitch = (leaning ? 270 : 610) * 2 ** (.8 * (random() - .5));
+    // A thicker twig would knock louder. Keep them level, so none stands out.
+    this.force = (leaning ? 1 : pitch / 255) * (.66 + .26 * random()) * (.3 + 1.5 * twigs);
     const ring = leaning ? .03 : .011;
     wood[0].tune(rate, pitch, ring);
     wood[1].tune(rate, pitch * (1.75 + .2 * random()), .6 * ring);
     wood[2].tune(rate, pitch * (2.9 + .5 * random()), .4 * ring);
     if (leaning) {
       this.length = this.creak = (.5 + 1.1 * random()) * rate;
-      this.hz = 19 + 20 * random();
+      this.hz = 18 + 14 * random();
       this.ringing = this.length + .4 * rate;
     } else {
       this.taps = 1 + Math.floor(3.5 * random());
+      this.hush = .6;
       this.ringing = (.25 * this.taps + .3) * rate;
     }
   }
@@ -121,16 +128,19 @@ class Bough {
     const { random, rate, wood } = this;
     let hit = 0;
     if (this.creak > 0) {
+      // Ease into the lean and out again, so that no creak starts with a snap.
       const lean = Math.sin(Math.PI * (1 - --this.creak / this.length));
       this.phase += this.hz * (.7 + .9 * lean) / rate;
       if (this.phase >= 1) {
         this.phase -= 1 + .3 * (random() - .5);
-        hit = .6 * this.force * lean * (.5 + random());
+        hit = .66 * this.force * this.sway * lean * lean * (.75 + .5 * random());
       }
     } else if (this.taps > 0 && --this.gap <= 0) {
       this.taps--;
       this.gap = (.05 + .18 * random()) * rate;
-      hit = this.force * (.5 + .9 * random());
+      // Twigs brush together before they knock.
+      hit = this.hush * this.force * this.sway * (.7 + .4 * random());
+      this.hush = 1;
     }
     this.push += this.ease * (hit - this.push);
     this.press += this.ease * (this.push - this.press);
@@ -184,14 +194,15 @@ export class ForestVoice {
 
     // Each gust sweeps through from one side. Trees further along feel it later.
     const heading = 2 * this.direction.advance(dt) - 1;
+    let stir = 0;
     for (let i = 0; i < trees.length; i++) {
       const late = (1 + TREES[i].pan * heading) / 2 * (MEMORY - .2) / dt;
       const whole = Math.floor(late);
       const a = history[(this.at - whole + history.length) % history.length];
       const b = history[(this.at - whole - 1 + 2 * history.length) % history.length];
-      trees[i].advance(dt, a + (b - a) * (late - whole), leaves);
+      stir += trees[i].advance(dt, a + (b - a) * (late - whole), leaves) / trees.length;
     }
-    this.bough.advance(dt, wind, twigs);
+    this.bough.advance(dt, wind, twigs, stir);
   }
 
   render(left: Float32Array, right: Float32Array, leaves: number, twigs: number, breeze: number) {
