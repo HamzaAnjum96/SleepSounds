@@ -47,7 +47,7 @@ function measure(kind: Kind, settings: readonly number[], cutoff: number, second
   }
   const jump = Math.max(...levels.slice(1).map((x, i) => Math.abs(x - levels[i])));
   levels.sort((a, b) => a - b);
-  return { share: band / energy, jump,
+  return { share: band / energy, jump, level: 10 * Math.log10(energy / (seconds * rate)),
     spread: levels[Math.floor(levels.length * .95)] - levels[Math.floor(levels.length * .05)] };
 }
 
@@ -55,6 +55,9 @@ it('allows longer gusts without pumping or a sharp whistle at the eaves', () => 
   const plain = measure('wind', [.35, .08, .4], 2500, 40);
   const eaves = measure('wind', [.55, .62, .42], 2500, 40);
   const gale = measure('wind', [.85, .35, .68], 2500, 40);
+  // Open Hillside measured −21.3 dBFS here before the change. Keep
+  // Wind in balance with the other layers in existing scenes and mixes.
+  expect(Math.abs(plain.level + 21.3)).toBeLessThan(.75);
   expect(plain.spread).toBeGreaterThan(2);
   expect(plain.spread).toBeLessThan(5);
   expect(eaves.spread).toBeLessThan(7);

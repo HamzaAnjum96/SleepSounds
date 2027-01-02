@@ -36,15 +36,22 @@ Steam brings out more of the sound of the basin.
 
 [Félix Blume’s recording in Ilo harbour](starlight-0283-underwater.md),
 seconds 12–20, has strong low pressure and large surges. Gentle Current
-moves the pressure lower but keeps the changes in volume much smaller.
-A bubble now rings more softly and its foam builds over about 14 ms.
-The foam takes longer to disperse between groups.
+keeps much smaller changes in volume. A bubble now rings more softly
+and its foam builds over about 14 ms. The foam takes longer to disperse
+between groups.
+
+The first revision put more energy below 35 Hz. A 40 Hz high-pass
+now takes the deepest rumble out of the pressure band. Restoring a
+little of the remaining pressure keeps the current low and full.
+The harbour recording has considerably more sub-bass than either
+synthesised version.
 
 | Measure | Harbour | Previous | Updated |
 | --- | ---: | ---: | ---: |
-| 20 ms maximum above median, above 850 Hz | 16.52 dB | 7.35 dB | 5.70 dB |
-| 1–3 kHz power | 3.70% | 4.40% | 4.04% |
-| Centre of spectral power | 165 Hz | 200 Hz | 188 Hz |
+| 20 ms maximum above median, above 850 Hz | 16.52 dB | 7.35 dB | 5.71 dB |
+| 1–3 kHz power | 3.70% | 4.40% | 4.00% |
+| Power below 35 Hz | 40.72% | 12.75% | 4.53% |
+| Centre of spectral power | 165 Hz | 200 Hz | 192 Hz |
 
 ## Waterfall
 

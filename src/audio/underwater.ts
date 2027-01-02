@@ -110,6 +110,7 @@ export class UnderwaterVoice {
   private readonly right: Breaker;
   private readonly pressure: NoiseBand;
   private readonly low: Filter;
+  private readonly rumbleCut: Filter;
   private readonly body: NoiseBand;
   private readonly bodyCut: Filter;
   private readonly topL: Filter;
@@ -130,6 +131,7 @@ export class UnderwaterVoice {
     this.right = new Breaker(rate, random);
     this.pressure = new NoiseBand(rate, 39, .86);
     this.low = new Filter(rate, 'low', 97, .72);
+    this.rumbleCut = new Filter(rate, 'high', 40, .8);
     this.body = new NoiseBand(rate, 132, .74);
     this.bodyCut = new Filter(rate, 'low', 335, .68);
     this.topL = new Filter(rate, 'low', 2600, .82);
@@ -156,11 +158,12 @@ export class UnderwaterVoice {
         this.target = random() * 2 - 1;
       }
       this.drift += this.slow * (this.target - this.drift);
-      // The slow pressure changes travel across both sides. Keep the
-      // underlying current steady as the surface moves.
-      const surge = this.low.sample(this.pressure.sample(random() * 2 - 1));
+      // Pressure travels across both ears. Remove the deepest rumble
+      // from just this band, leaving the current and bubbles untouched.
+      const pressure = this.pressure.sample(random() * 2 - 1);
+      const surge = this.rumbleCut.sample(this.low.sample(pressure));
       const water = this.bodyCut.sample(this.body.sample(random() * 2 - 1));
-      const low = surge * (.052 + .015 * this.depth) * (1 + .33 * this.current * this.drift)
+      const low = surge * (.063 + .018 * this.depth) * (1 + .33 * this.current * this.drift)
         + water * (.067 - .042 * this.depth);
       const a = this.left.sample(random, this.depth, this.bubbles, this.current);
       const b = this.right.sample(random, this.depth, this.bubbles, this.current);

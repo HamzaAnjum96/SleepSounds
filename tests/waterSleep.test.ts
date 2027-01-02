@@ -51,6 +51,25 @@ it('keeps bubble groups audible without a large initial peak in Gentle Current',
   expect(peak).toBeLessThan(6.5);
 });
 
+it('preserves the current without concentrating pressure in sub-bass', () => {
+  const sea = new UnderwaterVoice(rate, random(83261));
+  const sub = new Filter(rate, 'low', 35, Math.SQRT1_2);
+  const l = new Float32Array(frames), r = l.slice();
+  let total = 0, rumble = 0;
+  for (let block = 0; block < 500; block++) {
+    sea.render(l, r, .6, .4, .5);
+    for (let i = 0; i < frames; i++) {
+      const mid = .5 * (l[i] + r[i]);
+      total += mid * mid;
+      rumble += sub.sample(mid) ** 2;
+    }
+  }
+  // The gradual roll-off of this filter includes some audible bass.
+  expect(rumble / total).toBeLessThan(.16);
+  expect(rumble / total).toBeGreaterThan(.08);
+  expect(Math.abs(10 * Math.log10(total / (10 * rate)) + 23)).toBeLessThan(.65);
+});
+
 // Integrate exact 50 Hz bins over 20 ms windows using Goertzel's
 // algorithm. Divide by full stereo power so turning down cannot pass.
 function bandShare(render: Render, start: number, end: number) {

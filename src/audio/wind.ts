@@ -62,6 +62,9 @@ function limit(x: number) {
 }
 
 const STEP = 128;
+// Preserve the level of Wind in existing mixes after easing the gusts.
+// Trim all bands together before the existing peak limiter.
+const MIX_GAIN = 1.16;
 
 export class WindVoice {
   private remaining = 0;
@@ -120,7 +123,7 @@ export class WindVoice {
     this.lowCut = pole(80, sr);
     this.midCut = pole(280, sr);
     this.sideCut = pole(660, sr);
-    this.rateGain = Math.sqrt(sr / 32000);
+    this.rateGain = MIX_GAIN * Math.sqrt(sr / 32000);
     this.smooth = 1 - Math.exp(-1 / (.012 * sr));
   }
 
@@ -156,10 +159,10 @@ export class WindVoice {
     // slowly than the hiss, with independent colour on either side.
     this.valley.tune((350 + 126 * this.wake + 64 * tone) / sr, 1.35);
     this.ridge.tune((620 + 246 * eddy + 138 * tone) / sr, 1.08);
-    this.rushGain = (.025 + .028 * exposure) * surge * (.92 + .19 * eddy);
+    this.rushGain = MIX_GAIN * (.025 + .028 * exposure) * surge * (.92 + .19 * eddy);
 
     // Keep the eaves audible without a hard, high-Q whistle on gusts.
-    const edge = whistle * (.017 + .079 * speed * speed);
+    const edge = MIX_GAIN * whistle * (.017 + .079 * speed * speed);
     this.nearGain = edge * (.86 + .21 * eddy);
     this.farGain = edge * (.27 + .39 * gust);
     this.near.tune((206 + 105 * tone + 84 * this.wake + 23 * eddy) / sr, 4 + 12 * whistle);

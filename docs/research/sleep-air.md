@@ -24,6 +24,12 @@ more hiss. The exposed air and quieter return change independently.
 | Around the Eaves | 614 Hz | 731 Hz | 6.30 dB | 4.05 dB |
 | Winter Gale | 872 Hz | 894 Hz | 7.21 dB | 4.37 dB |
 
+Slowing the gusts also lowered the level of Wind in saved mixes. We
+adjusted all bands together before limiting peaks. Over 30 seconds
+at 48 kHz with the same seed, the change in K-weighted stereo level
+from 0.29.1 was −0.03 dB for Night Breeze, −0.04 dB for Open Hillside,
+−0.36 dB for Around the Eaves and −0.86 dB for Winter Gale.
+
 For Around the Eaves we also checked whether one narrow whistle
 dominates the mix. In 40 seconds at the same seed, the strongest
 band accounted for 24.6% of the signal at the 95th percentile,
