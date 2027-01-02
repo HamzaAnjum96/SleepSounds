@@ -1,5 +1,6 @@
 // Run after npm run build with: node scripts/measure-noise.mjs
-// Use --ambient for water and wind, --rain for rain or --fire for the hearth.
+// Use --ambient for water, wind, trees, fan and travel, --rain for rain or
+// --fire for the hearth.
 // The legacy 32-second WAV has a 1.4 s overlap, so test the 30.6 s lag as well.
 // Measure the production worklet before mixer gain. The processor draws
 // fresh noise, so individual values will differ slightly between runs.
@@ -9,7 +10,7 @@ import { chromium } from '@playwright/test';
 
 const family = ['ambient', 'fire', 'rain'].find(name => process.argv.includes('--' + name)) ?? 'noise';
 const processors = {
-  ambient: ['ocean', 'stream', 'wind', 'shower', 'underwater'],
+  ambient: ['ocean', 'stream', 'wind', 'shower', 'underwater', 'forest', 'fan', 'airplane', 'train'],
   fire: ['fire-synth'],
   rain: ['rain-gen'],
   noise: ['white-noise', 'pink-noise', 'brown-noise'],
@@ -23,7 +24,9 @@ if (bundles.length !== 1) throw new Error('Expected one ' + family + ' worklet i
 const origin = 'https://localhost/';
 const url = origin + 'assets/' + bundles[0];
 const bundle = fileURLToPath(new URL(bundles[0], assets));
-const browser = await chromium.launch();
+// Managed environments may pre-install a browser instead of the pinned build.
+const local = '/opt/pw-browsers/chromium';
+const browser = await chromium.launch(existsSync(local) ? { executablePath: local } : {});
 try {
   const page = await browser.newPage();
   const errors = [];

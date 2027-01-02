@@ -6,21 +6,45 @@ test.beforeEach(async ({ page }) => {
   await page.goto('./');
 });
 
-test('adding to a paused mix actually resumes the original layer', async ({ page }) => {
-  // Remove the added sound and listen to the bus. The original card
-  // animated as playing even when the element itself was still paused.
-  const peak = () => page.evaluate(() =>
-    (window as unknown as { __driftMasterPeak?: () => number }).__driftMasterPeak?.() ?? 0);
-  await page.locator('[data-sound-id="fan"] .sound-card-toggle').click();
-  await expect.poll(peak, { timeout: 8000 }).toBeGreaterThan(0.002);
-  await page.locator('.mp-play').click();
-  await expect(page.locator('.mp-play')).toHaveAccessibleName('Play');
-  const rain = page.locator('[data-sound-id="rain"] .sound-card-toggle');
-  await rain.click();
-  await expect(page.locator('.mp-play')).toHaveAccessibleName('Pause');
-  await rain.click();
-  await page.waitForTimeout(1400);
-  await expect.poll(peak).toBeGreaterThan(0.002);
+// Sounds play live where they can and from a loop where they can't. Starting,
+// pausing and fading take a different route in each, so these run on both.
+for (const playback of ['live', 'fallback']) test.describe(playback, () => {
+  test.beforeEach(async ({ page }) => {
+    if (playback === 'live') return;
+    await page.evaluate(() => Object.defineProperty(AudioContext.prototype, 'audioWorklet', { get: () => undefined }));
+  });
+
+  test('adding to a paused mix actually resumes the original layer', async ({ page }) => {
+    // Remove the added sound and listen to the bus. The original card
+    // animated as playing even when the element itself was still paused.
+    const peak = () => page.evaluate(() =>
+      (window as unknown as { __driftMasterPeak?: () => number }).__driftMasterPeak?.() ?? 0);
+    await page.locator('[data-sound-id="fan"] .sound-card-toggle').click();
+    await expect.poll(peak, { timeout: 8000 }).toBeGreaterThan(0.002);
+    await page.locator('.mp-play').click();
+    await expect(page.locator('.mp-play')).toHaveAccessibleName('Play');
+    const rain = page.locator('[data-sound-id="rain"] .sound-card-toggle');
+    await rain.click();
+    await expect(page.locator('.mp-play')).toHaveAccessibleName('Pause');
+    await rain.click();
+    await page.waitForTimeout(1400);
+    await expect.poll(peak).toBeGreaterThan(0.002);
+  });
+
+  test('zeroing a layer during startup keeps it silent through its fade', async ({ page }) => {
+    const fan = page.locator('[data-sound-id="fan"]');
+    const peak = () => page.evaluate(() =>
+      (window as unknown as { __driftMasterPeak?: () => number }).__driftMasterPeak?.() ?? 0);
+    await fan.locator('.sound-card-toggle').click();
+    const slider = fan.locator('input');
+    await slider.press('Home');
+    await expect(slider).toHaveValue('0');
+    await expect(fan).toHaveClass(/playing/);
+    await page.waitForTimeout(1800);
+    expect(await peak()).toBeLessThan(0.002);
+    await slider.press('End');
+    await expect.poll(peak).toBeGreaterThan(0.01);
+  });
 });
 
 test('a last-second change survives leaving the app before the debounce', async ({ page }) => {
@@ -50,21 +74,6 @@ test('inactive sliders stay out of the keyboard path', async ({ page }) => {
   await rain.locator('.sound-card-toggle').focus();
   await page.keyboard.press('Tab');
   await expect(rain.locator('.card-editor-icon')).toBeFocused();
-});
-
-test('zeroing a layer during startup keeps it silent through its fade', async ({ page }) => {
-  const fan = page.locator('[data-sound-id="fan"]');
-  const peak = () => page.evaluate(() =>
-    (window as unknown as { __driftMasterPeak?: () => number }).__driftMasterPeak?.() ?? 0);
-  await fan.locator('.sound-card-toggle').click();
-  const slider = fan.locator('input');
-  await slider.press('Home');
-  await expect(slider).toHaveValue('0');
-  await expect(fan).toHaveClass(/playing/);
-  await page.waitForTimeout(1800);
-  expect(await peak()).toBeLessThan(0.002);
-  await slider.press('End');
-  await expect.poll(peak).toBeGreaterThan(0.01);
 });
 
 test('undoing a stopped paused mix leaves it paused', async ({ page }) => {

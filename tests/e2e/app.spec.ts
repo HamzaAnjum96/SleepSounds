@@ -659,9 +659,10 @@ test('a mix that stores cleanly confirms without a warning', async ({ page }) =>
 // [0.1.26] A layer the user deliberately switches on that fails to start used
 // to flip itself back off with no explanation, while the live region said
 // "stopped" — as if they had done it on purpose. Forcing the failure is the
-// only honest way to test it: media-element playback is what the wav-backed
-// sounds use, so rejecting play() is exactly the shape of a real failure.
+// only honest way to test it: a browser that can't run a live voice plays its
+// loop in a media element, so rejecting play() is the shape of a real failure.
 test('a sound that fails to start says so, and can be retried', async ({ page }) => {
+  await page.evaluate(forceWavFallback);
   await page.evaluate(() => {
     const w = window as unknown as { __broken: boolean };
     const real = HTMLMediaElement.prototype.play;
