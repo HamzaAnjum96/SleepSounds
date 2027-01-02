@@ -44,12 +44,9 @@ See the [bedside clock guide](https://starlight.rest/guide/drift/) or
   Chimes, Ticking Clock, Stream, Shower, Waterfall, Distant Traffic, Rustling Leaves,
   Tumble Dryer, Vinyl Crackle, Night Drive, Soft Typing, Wooden Boat and Pencil Writing.
   Older saved mixes can still play sounds that are no longer in the library.
-- **Twenty-one continuous sounds.** Ocean, Stream, Shower, Waterfall,
-  Distant Traffic, Rustling Leaves, Tumble Dryer, Vinyl Crackle, Wooden Boat, Pencil Writing,
-  Night Drive, Soft Typing, Underwater, Wind, Windy Forest, Rain, Thunder,
-  Fire and three noise colours generate fresh audio as you listen on
-  devices with AudioWorklet support. Other browsers
-  use 32-second loops with crossfaded seams. See the
+- **Every sound is continuous.** All 26 generate fresh audio as you listen
+  on devices with AudioWorklet support. Other browsers use 32-second loops
+  with crossfaded seams. See the
   [sound comparisons and measurements](docs/research/starlight-09-audio.md).
 - **One player on every screen.** Set the master volume, balance layers
   and adjust each sound with character presets and fine-tune controls.
@@ -141,7 +138,7 @@ npm run dev        # http://localhost:5173
 ├── public/
 │   ├── og-starlight-13.jpg  # social preview
 │   ├── sw.js               # service worker (precache manifest injected at build)
-│   ├── worklets/           # live AudioWorklet generators (rain, thunder, …)
+│   ├── worklets/           # older live generator (Birdsong, hidden)
 │   ├── fonts/ · fonts-v4.css  # self-hosted Newsreader and Manrope
 │   ├── privacy.html · terms.html · legal.css  # standalone offline pages
 │   └── manifest.json · llms.txt · robots.txt · sitemap.xml · icons, screenshots

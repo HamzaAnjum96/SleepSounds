@@ -75,11 +75,19 @@ it('is a low roar with quiet air on top, not a hiss', () => {
   expect(power(filtered(mono, 'high', 4000)) / total).toBeLessThan(.02);
 });
 
-it('keeps the roar in the middle and lets the vents surround you', () => {
+// The ears share low notes in a cabin and hear separate things higher up. Two
+// widths matter: lows that stay solid, and a roar that isn't stuck in the middle.
+it('shares the lows between the ears and opens out above them', () => {
   const { left, right, mono } = render(20, [.5, .6, .3]);
   const sides = left.map((x, i) => (x - right[i]) / 2);
-  expect(power(filtered(sides, 'low', 150))).toBeLessThan(.02 * power(filtered(mono, 'low', 150)));
-  expect(power(filtered(sides, 'high', 2000))).toBeGreaterThan(.3 * power(filtered(mono, 'high', 2000)));
+  const share = (low: number, high: number) => {
+    const band = (signal: Float32Array) => power(filtered(filtered(signal, 'high', low), 'low', high));
+    return band(sides) / band(mono);
+  };
+  expect(share(30, 120)).toBeLessThan(.03);
+  expect(share(500, 1000)).toBeGreaterThan(.12);
+  expect(share(500, 1000)).toBeLessThan(.5);
+  expect(share(2000, 8000)).toBeGreaterThan(.5);
 });
 
 it('swells as two engines slide in and out of step, without ever cutting out', () => {

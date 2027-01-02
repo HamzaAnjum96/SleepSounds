@@ -94,13 +94,10 @@ to existing mixes. Each layer resolves to a `MixerSource` in `audio/sources.ts`.
   loop can repeat smoothly. Both elements are reused. Web Audio schedules
   equal-power gain ramps on its audio clock, with a volume fallback for direct
   media playback. A retune starts its replacement before fading out the old
-  loop. The library uses this path directly for Fan, Airplane, Train,
-  Wind Chimes and Ticking Clock.
-- **`WorkletSource`** uses a live `AudioWorkletProcessor` for Rain, Fire,
-  Thunder, Windy Forest, Ocean, Stream, Wind, Shower, Underwater, Waterfall,
-  Distant Traffic, Rustling Leaves, Tumble Dryer, Vinyl Crackle, Wooden Boat,
-  Pencil Writing,
-  Night Drive, Soft Typing and white, pink and brown noise. The editor uses k-rate automation for live changes.
+  loop. Only three hidden sounds use this path directly: Night Insects,
+  Heartbeat and Cat Purr. Everywhere else it is the fallback.
+- **`WorkletSource`** uses a live `AudioWorkletProcessor` for every sound in
+  the library. The editor uses k-rate automation for live changes.
 - **`WorkletWithFallback`** — a worklet primary with a `CrossfadeAudio` of the
   pre-rendered WAV as a safety net. If the worklet module can't load (old
   browser, blocked module script) the source fails over seamlessly. This is why
@@ -108,14 +105,14 @@ to existing mixes. Each layer resolves to a `MixerSource` in `audio/sources.ts`.
   retains custom tuning and renders a replacement when a slider changes.
   Discarding a stale render releases its URL without touching the playing deck.
 
-Vite bundles three precached audio modules from `src/audio`. The fourteen
-voices in `ambient.ts` and three noise colours use
-`registerVoice.ts` to expose three controls per voice. Fire uses a separate
-processor for its wider set of parameters. All eighteen keep their filter state
+Vite bundles four precached audio modules from `src/audio`. The twenty-one
+voices in `ambient.ts` and three noise colours use `registerVoice.ts` to
+expose three controls per voice, or four for Fan. Fire and Rain use separate
+processors for their wider sets of parameters. All of them keep their filter state
 across render blocks, fade over 25 ms on transport changes and skip synthesis
 once silent. Their WAV paths use the same synthesis code at 32 kHz with a
-seeded random source. These voices and Rain keep their calibrated levels
-during encoding. Other loop generators use peak normalisation.
+seeded random source and keep their calibrated levels during encoding.
+The hidden loop generators use peak normalisation.
 
 Rain shares a worklet and fallback between the open air and tent surfaces.
 The stable `rain` ID covers all nine presets. Migration folds enabled legacy

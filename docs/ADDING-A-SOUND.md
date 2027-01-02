@@ -1,15 +1,21 @@
 # Adding a sound
 
-Starlight synthesizes every sound on the device. Use Wind Chimes or Ticking
-Clock as a worked example for a new generated loop.
+Starlight synthesizes every sound on the device. New sounds are live voices
+that never repeat. Browsers that can't run them play a 32-second loop made
+by the same code.
 
 ## 1. Write the generator
 
-For a continuously varying stereo sound with three controls, follow
-`src/audio/waterfall.ts` or `src/audio/traffic.ts`. Add the voice, ordered
-keys and defaults to `src/audio/ambient.ts`. Register `genAmbient` in the
-fallback generator map and `workletSound` in the library. Use the same DSP
-for both paths. Check at 32, 44.1, 48 and 96 kHz with all slider extremes.
+Write a voice with up to four controls. For a continuous bed follow
+`src/audio/waterfall.ts` or `src/audio/fan.ts`. For separate events follow
+`src/audio/chimes.ts` or `src/audio/clock.ts`. `src/audio/voiceFilters.ts`
+has the shared filters and `Mode`, a ringing resonance you strike. Add the
+voice, ordered keys and defaults to `src/audio/ambient.ts`. Register
+`genAmbient` in the fallback generator map and `workletSound` in the library.
+Use the same DSP for both paths. Check at 32, 44.1, 48 and 96 kHz with all
+slider extremes. The output must be identical whatever block size it is
+rendered in, so count samples to your own control rate rather than updating
+once per call.
 
 Start by measuring a real recording. Compare it with the generator at the same
 listening level, and check both motion and spectral balance. Write down where
@@ -22,7 +28,8 @@ so a clip you leave in the folder won't slip in by accident.
 
 ### Generated loops
 
-Add `genYourSound(params)` to `src/audio/generators.ts`, composed from the
+Only hidden sounds such as Heartbeat still work this way. Add
+`genYourSound(params)` to `src/audio/generators.ts`, composed from the
 `src/audio/dsp.ts` helpers, and register it in `generatorMap`.
 
 Rules the existing generators live by:
@@ -30,8 +37,8 @@ Rules the existing generators live by:
 - **Deterministic.** All randomness goes through `random()` — the PRNG is
   seeded per render from the sound id + params (`regenerateSound`), so the
   same inputs are byte-identical. Never use `Math.random`.
-- **Loop-clean.** Fit whole cycles into the 32 s loop, as in `genClock`'s
-  32 beats and `genOcean`'s waves. Use `lockFreq()` for raw sinusoids.
+- **Loop-clean.** Fit whole cycles into the loop. `genClock` shows how to keep
+  a steady beat across the handover. Use `lockFreq()` for raw sinusoids.
   Avoid starting events in the final 0.7 s so they can ring out before
   `gen()` or `genStereo()` blends the seam.
 - **Not on rails.** Fixed-frequency LFOs read as a cycle within minutes; use
@@ -39,7 +46,7 @@ Rules the existing generators live by:
   gusts, or drifts. Event scheduling should cluster and rest, not tick.
 - **No clicks.** Every discrete event gets an eased onset (raised-cosine
   attack) — or better, a resonator recurrence whose impulse response starts
-  at zero (see the chime strikes, the clock knock).
+  at zero (see `Mode` in `voiceFilters.ts`).
 - **Fast.** Budget a few hundred ms per render (bench against rain/ocean).
   Per-sample `Math.sin`·`Math.exp` on long tails is the usual sin — replace
   with two-tap damped-resonator recurrences (`y[n] = 2r·cos(w)·y[n-1] −
@@ -56,7 +63,7 @@ Each step is one small edit; miss one and something specific breaks:
 | Where | What | If you skip it |
 |---|---|---|
 | `src/audio/generators.ts` `generatorMap` | id → generator | sound renders nothing (and the library test fails) |
-| `src/data.ts` `SOUND_LIBRARY` | `wavSound(id, name, Category)` | not in the library |
+| `src/data.ts` `SOUND_LIBRARY` | `workletSound(id, name, Category, ambientModule, id)` | not in the library |
 | `src/components/soundEditorDefs.ts` | editor model: sliders + variants | no editor; defaults come from here (they are the single source of truth for what plays) |
 | `src/audio/layerMeta.ts` `LAYER_META` | role (`bed`/`motion`/`accent`) + mask group | masking ignores it (and config test fails) |
 | `src/components/SoundCard.tsx` | Map the sound ID to an SVG component in `SOUND_GLYPHS` | The card and player lack a matching symbol |

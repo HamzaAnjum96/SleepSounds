@@ -37,7 +37,8 @@ class Roll {
 
 /** A seat in the cabin of a twin jet, somewhere over the sea at night. */
 export class AirplaneVoice {
-  private readonly roar: Roll;
+  private readonly roarMid: Roll;
+  private readonly roarSide: Roll;
   private readonly hushMid: Roll;
   private readonly hushSide: Roll;
   private readonly floor: NoiseBand;
@@ -52,10 +53,13 @@ export class AirplaneVoice {
   private readonly far: Drift;
   private readonly smooth: number;
   private readonly seat: number;
+  private readonly head: number;
   private remaining = 0;
   private altitude = -1;
   private bassMid = 0;
   private bassSide = 0;
+  private lowMid = 0;
+  private lowSide = 0;
   private nearTurn = 0;
   private farTurn = 0;
   private nearStep = 0;
@@ -65,7 +69,8 @@ export class AirplaneVoice {
   private readonly targets = new Float64Array(6);
 
   constructor(private readonly rate: number, private readonly random: () => number) {
-    this.roar = new Roll(rate);
+    this.roarMid = new Roll(rate);
+    this.roarSide = new Roll(rate);
     this.hushMid = new Roll(rate);
     this.hushSide = new Roll(rate);
     this.floor = new NoiseBand(rate, 42, .8);
@@ -80,6 +85,7 @@ export class AirplaneVoice {
     this.far = new Drift(6, 12, random);
     this.smooth = 1 - Math.exp(-1 / (.025 * rate));
     this.seat = 1 - Math.exp(-2 * Math.PI * 140 / rate);
+    this.head = 1 - Math.exp(-2 * Math.PI * 800 / rate);
     this.nearTurn = random();
     this.farTurn = random();
   }
@@ -95,7 +101,9 @@ export class AirplaneVoice {
     const patch = Math.min(1, Math.max(0, (this.patch.advance(dt) - .62 + .5 * turbulence) / .35));
     const lurch = this.lurch.advance(dt), jolt = this.jolt.advance(dt);
     const rough = turbulence * patch * lurch * (.35 + 1.3 * lurch * jolt);
-    this.roar.tune(360 * (.72 + .56 * high) * (1 + .08 * flow));
+    const top = 360 * (.72 + .56 * high) * (1 + .08 * flow);
+    this.roarMid.tune(top);
+    this.roarSide.tune(top);
     this.hushMid.tune(2300 + 1100 * high);
     this.hushSide.tune(2500 + 1200 * high);
     targets[0] = (.86 + .28 * high) * (1 + .1 * sky + .08 * flow + .6 * rough);
@@ -113,7 +121,7 @@ export class AirplaneVoice {
   }
 
   render(left: Float32Array, right: Float32Array, altitude: number, cabin: number, turbulence: number) {
-    const { levels, targets, smooth, seat, random } = this;
+    const { levels, targets, smooth, seat, head, random } = this;
     for (let i = 0; i < left.length; i++) {
       if (!this.remaining) {
         this.advance(altitude, cabin, turbulence);
@@ -122,7 +130,7 @@ export class AirplaneVoice {
       this.remaining--;
       for (let j = 0; j < levels.length; j++) levels[j] += smooth * (targets[j] - levels[j]);
 
-      const x = 2 * random() - 1, y = 2 * random() - 1, z = 2 * random() - 1;
+      const w = 2 * random() - 1, x = 2 * random() - 1, y = 2 * random() - 1, z = 2 * random() - 1;
       const drone = (turn: number) => {
         const angle = 2 * Math.PI * turn;
         return Math.sin(angle) + .36 * Math.sin(2 * angle + 1.1) + .2 * Math.sin(3 * angle + .4);
@@ -132,15 +140,19 @@ export class AirplaneVoice {
       this.farTurn += this.farStep;
       if (this.farTurn >= 1) this.farTurn -= 1;
 
+      // The roar comes from everywhere. Both ears share its lows, and above
+      // those each hears more and more of its own.
+      const roarMid = this.roarMid.sample(x), roarSide = this.roarSide.sample(w);
+      this.lowMid += head * (roarMid - this.lowMid);
+      this.lowSide += head * (roarSide - this.lowSide);
       const hushMid = this.hushMid.sample(y), hushSide = this.hushSide.sample(z);
       this.bassMid += seat * (hushMid - this.bassMid);
       this.bassSide += seat * (hushSide - this.bassSide);
       const shiver = levels[3] * this.panel.sample(y);
-      const middle = levels[0] * this.roar.sample(x) + .7 * shiver + levels[1] * .76 * (hushMid - this.bassMid)
+      const middle = levels[0] * (roarMid - .24 * (roarMid - this.lowMid)) + .7 * shiver + levels[1] * .76 * (hushMid - this.bassMid)
         + levels[2] * this.floor.sample(x) + levels[4] * drone(this.nearTurn) + levels[5] * drone(this.farTurn);
-      // The roar and the engines fill the middle. The air from the vents comes
-      // from all around, and a loose panel shivers somewhere to the left.
-      const sides = levels[1] * .65 * (hushSide - this.bassSide) + .5 * shiver;
+      // A loose panel shivers somewhere to the left.
+      const sides = .65 * (levels[0] * (roarSide - this.lowSide) + levels[1] * (hushSide - this.bassSide)) + .5 * shiver;
       left[i] = limit(.115 * (middle + sides));
       right[i] = limit(.115 * (middle - sides));
     }

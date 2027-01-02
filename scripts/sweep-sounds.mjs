@@ -11,7 +11,7 @@
 //
 // Event-driven sounds aren't continuous, so each sound gets a listen window
 // sized to its nature; Thunder deliberately holds its first strike back
-// 9–21 s, so it gets the longest.
+// 5–10 s and the roll takes a few more to build, so it gets a long one.
 import { chromium } from '@playwright/test';
 import { existsSync, readdirSync } from 'node:fs';
 
